@@ -27,7 +27,7 @@ export function LogoutModal() {
             logout();
             router.push("/");
           }}
-          className="flex-1"
+          className="flex-1 border-warn bg-warn text-white hover:bg-warn/90"
         >
           Log out
         </Button>

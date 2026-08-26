@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef } from "react";
-import { Loader2, MapPin, Search, X } from "lucide-react";
+import { ChevronDown, Loader2, MapPin, Search, X } from "lucide-react";
 import { useAddresses } from "@/context/AddressContext";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
 
-export function LocationPicker() {
+export function LocationPicker({ compact = false }: { compact?: boolean }) {
   const {
     addresses,
     selectedAddr,
@@ -25,19 +25,47 @@ export function LocationPicker() {
     `${a.line} ${a.area}`.toLowerCase().includes(locQuery.toLowerCase()),
   );
 
+  if (compact) {
+    return (
+      <div ref={ref} className="relative">
+        <button
+          onClick={() => setLocOpen(!locOpen)}
+          className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent-tint px-3 py-1.5 text-xs font-bold text-accent-dark"
+        >
+          <MapPin size={14} />
+          {current ? `${current.type} · ${current.area}` : "Select location"}
+        </button>
+        {locOpen ? <LocationPanel /> : null}
+      </div>
+    );
+  }
+
   return (
     <div ref={ref} className="relative">
       <button
         onClick={() => setLocOpen(!locOpen)}
-        className="flex max-w-[220px] items-center gap-1.5 rounded-xl px-2 py-1.5 text-left hover:bg-black/5"
+        className="flex max-w-[220px] items-center gap-1.5 rounded-xl px-2 py-1.5 text-left hover:bg-accent-tint"
       >
         <MapPin size={18} className="shrink-0 text-accent-dark" />
-        <span className="truncate text-[13px] font-bold">
-          {current ? `${current.type} · ${current.area}` : "Select location"}
+        <span className="flex min-w-0 flex-col items-start">
+          <span className="text-[11px] font-semibold text-muted">
+            Delivery in <b className="text-accent-dark">12 min</b>
+          </span>
+          <span className="flex max-w-[200px] items-center gap-1 truncate text-[13.5px] font-bold">
+            <span className="min-w-0 truncate">
+              {current ? `${current.type} · ${current.area}` : "Select location"}
+            </span>
+            <ChevronDown size={14} className="shrink-0" />
+          </span>
         </span>
       </button>
 
-      {locOpen ? (
+      {locOpen ? <LocationPanel /> : null}
+    </div>
+  );
+
+  function LocationPanel() {
+    return (
         <div className="absolute left-0 top-[calc(100%+8px)] z-30 w-[320px] rounded-2xl border border-line bg-white p-3 shadow-2xl">
           <div className="flex items-center justify-between pb-2">
             <span className="text-sm font-extrabold">Select delivery location</span>
@@ -91,7 +119,6 @@ export function LocationPicker() {
             )}
           </div>
         </div>
-      ) : null}
-    </div>
-  );
+    );
+  }
 }

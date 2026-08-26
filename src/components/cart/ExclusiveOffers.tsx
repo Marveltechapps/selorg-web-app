@@ -8,7 +8,7 @@ export function ExclusiveOffers() {
   const { couponApplied, setCoupon, applyCoupon } = useCart();
 
   return (
-    <div className="rounded-2xl border border-line bg-white p-5">
+    <div className="rounded-2xl border border-line bg-white px-5 py-[18px]">
       <h3 className="mb-3 text-sm font-extrabold">Exclusive offers for you</h3>
       <div className="flex flex-col gap-3">
         {COUPONS.map((c) => {
@@ -19,7 +19,7 @@ export function ExclusiveOffers() {
                 <Tag size={15} className="text-accent-dark" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="text-[12.5px] font-extrabold tracking-wide">{c.code}</div>
+                <div className="text-[12.5px] font-extrabold tracking-[0.4px]">{c.code}</div>
                 <div className="text-[11.5px] text-muted">
                   {c.desc} · {c.cond}
                 </div>
@@ -32,7 +32,7 @@ export function ExclusiveOffers() {
                     setCoupon(c.code);
                     applyCoupon(c.code);
                   }}
-                  className="text-xs font-extrabold text-accent-dark"
+                  className="text-[12.5px] font-extrabold text-accent-dark"
                 >
                   Apply
                 </button>

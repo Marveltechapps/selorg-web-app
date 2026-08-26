@@ -16,6 +16,7 @@
 
   --breakpoint-xs: 520px;
   --breakpoint-sm-alt: 560px;
+  --breakpoint-pdp: 900px;
 }
 
 @layer base {

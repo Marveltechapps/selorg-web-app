@@ -41,20 +41,27 @@ export function WalletTopupModal() {
   const amount = parseInt(walletTopup, 10) || 0;
 
   return (
-    <Modal open={open} onClose={closeTopup} title="Add money to wallet">
-      <p className="mb-4 text-sm text-muted">
-        Adding <b className="text-ink">{formatMoney(amount)}</b> to your Selorg Wallet
-      </p>
+    <Modal open={open} onClose={closeTopup} className="max-w-[430px] overflow-hidden p-0">
+      <div className="flex items-center justify-between gap-3 bg-[#20241c] px-5 py-[15px] text-white">
+        <div>
+          <div className="text-sm font-extrabold">Add money to wallet</div>
+          <div className="text-[11px] opacity-70">Secure payment · encrypted</div>
+        </div>
+        <div className="text-right">
+          <div className="text-[11px] opacity-70">Amount</div>
+          <div className="text-[17px] font-extrabold">{formatMoney(amount)}</div>
+        </div>
+      </div>
 
       {topupStep === "method" ? (
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-3.5 p-5">
           <div className="flex gap-2">
             {METHODS.map((m) => (
               <button
                 key={m.id}
                 onClick={() => setTopupMethod(m.id)}
                 className={cn(
-                  "flex-1 rounded-[10px] border-[1.5px] py-2 text-sm font-bold",
+                  "flex-1 rounded-[11px] border-[1.5px] py-[11px] text-[13px] font-bold",
                   topupMethod === m.id
                     ? "border-accent bg-accent-tint text-accent-dark"
                     : "border-line",
@@ -80,7 +87,9 @@ export function WalletTopupModal() {
               inputMode="numeric"
             />
           ) : (
-            <p className="text-sm text-muted">You&apos;ll be redirected to your bank to complete this top-up.</p>
+            <p className="rounded-[11px] border border-line bg-[#f6f6f0] px-3.5 py-[13px] text-[13px] leading-relaxed text-muted">
+              You&apos;ll be redirected to your bank&apos;s secure netbanking page to authorise this transfer.
+            </p>
           )}
           {topupError ? <span className="text-xs font-semibold text-warn">{topupError}</span> : null}
           <Button onClick={() => void submitTopup()} className="w-full">
@@ -90,14 +99,14 @@ export function WalletTopupModal() {
       ) : null}
 
       {topupStep === "processing" ? (
-        <div className="flex flex-col items-center gap-3 py-8">
+        <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
           <Loader2 size={32} className="animate-spin-slow text-accent" />
           <span className="text-sm font-bold text-muted">Processing your request…</span>
         </div>
       ) : null}
 
       {topupStep === "otp" ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 px-5 py-[22px]">
           <p className="text-sm text-muted">
             Enter the 6-digit code sent to confirm. Use <b>123456</b> for this demo.
           </p>
@@ -110,7 +119,7 @@ export function WalletTopupModal() {
       ) : null}
 
       {topupStep === "success" ? (
-        <div className="flex flex-col items-center gap-3 py-6 text-center">
+        <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
           <ShieldCheck size={40} className="text-accent" />
           <span className="text-lg font-extrabold">₹{amount} added successfully</span>
           <span className="text-xs text-muted">Ref: {topupRef}</span>
@@ -121,7 +130,7 @@ export function WalletTopupModal() {
       ) : null}
 
       {topupStep === "failed" ? (
-        <div className="flex flex-col items-center gap-3 py-6 text-center">
+        <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
           <XCircle size={40} className="text-warn" />
           <span className="text-sm font-bold text-warn">{topupError}</span>
           <Button onClick={retryTopup} className="mt-2 w-full">

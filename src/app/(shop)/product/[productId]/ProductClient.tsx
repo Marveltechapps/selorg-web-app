@@ -47,7 +47,7 @@ export function ProductClient({
   }, [product.id]);
 
   return (
-    <div className="mx-auto w-full max-w-[1680px] px-4 py-6 sm:px-8">
+    <div className="mx-auto w-full max-w-[1680px] px-4 pt-5 pb-14 sm:px-8">
       <Breadcrumb
         items={[
           { label: "Home", href: "/" },
@@ -56,15 +56,15 @@ export function ProductClient({
         ]}
       />
 
-      <div className="mt-4 grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-12">
+      <div className="mt-[18px] grid grid-cols-1 items-start gap-[26px] pdp:grid-cols-[1.02fr_1fr] pdp:gap-[46px]">
         <ProductGallery product={product} hasDiscount={decorated.hasDiscount} />
 
         <div className="flex flex-col gap-4">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wide text-accent-dark">{product.brand}</span>
-            <h1 className="mt-1.5 font-sans text-2xl font-extrabold leading-tight sm:text-[32px]">{product.name}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-3.5">
-              <span className="flex items-center gap-1 rounded-lg bg-accent-tint px-2.5 py-1 text-[13px] font-extrabold text-accent-dark">
+            <span className="text-[12.5px] font-extrabold uppercase tracking-[.4px] text-accent-dark">{product.brand}</span>
+            <h1 className="mt-1.5 mb-2.5 font-sans text-2xl font-extrabold leading-[1.1] tracking-[-0.8px] sm:text-[32px]">{product.name}</h1>
+            <div className="flex flex-wrap items-center gap-3.5">
+              <span className="flex items-center gap-[5px] rounded-[9px] bg-accent-tint px-[11px] py-[5px] text-[13px] font-extrabold text-accent-dark">
                 <StarRating rating={product.rating} showValue={false} size={13} />
                 {product.rating.toFixed(1)}
               </span>
@@ -74,16 +74,16 @@ export function ProductClient({
           </div>
 
           <div>
-            <div className="flex items-baseline gap-3">
+            <div className="mb-1.5 flex items-baseline gap-3">
               <span className="font-sans text-[34px] font-extrabold">{formatMoney(variant.price)}</span>
               {selHasDiscount ? (
                 <>
                   <span className="text-lg text-muted line-through">{formatMoney(variant.mrp)}</span>
-                  <span className="text-sm font-extrabold text-warn">{formatDiscountPct(selDiscount)}</span>
+                  <span className="text-[15px] font-extrabold text-warn">{formatDiscountPct(selDiscount)}</span>
                 </>
               ) : null}
             </div>
-            <div className="mt-1 text-xs text-muted">Inclusive of all taxes</div>
+            <div className="text-xs text-muted">Inclusive of all taxes</div>
           </div>
 
           <div>
@@ -102,7 +102,8 @@ export function ProductClient({
                   qty={decorated.qty}
                   onInc={() => increment(product.id)}
                   onDec={() => decrement(product.id)}
-                  className="h-14 flex-1 justify-center rounded-2xl text-lg"
+                  size="lg"
+                  variant="outline"
                 />
                 <Button onClick={() => router.push("/checkout")} size="lg" className="flex-1">
                   Go to checkout
@@ -133,7 +134,7 @@ export function ProductClient({
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="flex items-center gap-2.5 rounded-xl border border-line p-3.5">
+            <div className="flex items-center gap-[11px] rounded-xl border border-line bg-white p-3.5">
               <Zap size={20} className="shrink-0 text-accent-dark" />
               <div>
                 <div className="text-[13px] font-extrabold">12 min delivery</div>
@@ -142,7 +143,7 @@ export function ProductClient({
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2.5 rounded-xl border border-line p-3.5">
+            <div className="flex items-center gap-[11px] rounded-xl border border-line bg-white p-3.5">
               <RefreshCw size={20} className="shrink-0 text-accent-dark" />
               <div>
                 <div className="text-[13px] font-extrabold">Easy returns</div>
@@ -151,7 +152,7 @@ export function ProductClient({
             </div>
           </div>
 
-          <div className="border-t border-line pt-4">
+          <div className="border-t border-line pt-[18px]">
             <h3 className="mb-2 text-[15px] font-extrabold">About this product</h3>
             <p className="text-sm leading-relaxed text-[#4a4d43]">
               Sourced fresh from certified organic farms, our {product.name} is handpicked for
@@ -170,14 +171,14 @@ export function ProductClient({
         </div>
       </div>
 
-      <section className="mt-12">
-        <h2 className="mb-5 text-xl font-extrabold">Ratings &amp; reviews</h2>
+      <section className="mt-[30px]">
+        <h2 className="mb-4 font-sans text-[22px] font-extrabold tracking-[-0.6px]">Ratings &amp; reviews</h2>
         <ReviewSummaryBlock summary={reviews} />
       </section>
 
       {related.length > 0 ? (
-        <section className="mt-12">
-          <h2 className="mb-5 text-xl font-extrabold">You might also like</h2>
+        <section className="mt-[30px]">
+          <h2 className="mb-4 font-sans text-[22px] font-extrabold tracking-[-0.6px]">You might also like</h2>
           <ProductGrid products={related} />
         </section>
       ) : null}

@@ -25,7 +25,7 @@ export function DialCodePicker({
       <button
         type="button"
         onClick={() => setDialOpen(!dialOpen)}
-        className="flex h-full items-center gap-1.5 py-0 pl-3.5 pr-3 text-[15px] font-bold"
+        className="flex h-full items-center gap-[7px] py-0 pl-3.5 pr-3 text-[15px] font-bold"
       >
         <span>{current.flag}</span>
         <span>{current.d}</span>

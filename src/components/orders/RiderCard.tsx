@@ -3,29 +3,26 @@ import { RIDER_PROFILE } from "@/lib/constants";
 
 export function RiderCard() {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4">
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-tint text-base font-extrabold text-accent-dark">
+    <div className="flex flex-wrap items-center gap-3.5 rounded-2xl border border-line bg-white p-4">
+      <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-accent-tint text-base font-extrabold text-accent-dark">
         {RIDER_PROFILE.initial}
       </span>
-      <div className="flex-1">
-        <div className="text-sm font-extrabold">{RIDER_PROFILE.name}</div>
-        <div className="text-xs text-muted">{RIDER_PROFILE.vehicle} · ★ {RIDER_PROFILE.rating}</div>
+      <div className="min-w-[130px] flex-1">
+        <div className="flex items-center gap-1.5 text-sm font-extrabold">
+          {RIDER_PROFILE.name}
+          <span className="text-[11.5px] font-bold text-muted">★ {RIDER_PROFILE.rating}</span>
+        </div>
+        <div className="mt-0.5 text-xs text-muted">{RIDER_PROFILE.vehicle}</div>
       </div>
-      <div className="flex gap-2">
-        <a
-          href={`tel:${RIDER_PROFILE.phone}`}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-tint text-accent-dark"
-          aria-label="Call rider"
-        >
-          <Phone size={15} />
-        </a>
-        <button
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-tint text-accent-dark"
-          aria-label="Chat with rider"
-        >
-          <MessageCircle size={15} />
-        </button>
-      </div>
+      <a
+        href={`tel:${RIDER_PROFILE.phone}`}
+        className="flex items-center gap-1.5 rounded-[11px] border-[1.5px] border-line px-4 py-2.5 text-[12.5px] font-bold text-accent-dark"
+      >
+        <Phone size={14} /> Call rider
+      </a>
+      <button className="flex items-center gap-1.5 rounded-[11px] border-[1.5px] border-line px-4 py-2.5 text-[12.5px] font-bold text-accent-dark">
+        <MessageCircle size={14} /> Chat
+      </button>
     </div>
   );
 }

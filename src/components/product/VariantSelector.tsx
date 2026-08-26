@@ -18,14 +18,14 @@ export function VariantSelector({
           key={v.label}
           onClick={() => onSelect(i)}
           className={cn(
-            "rounded-xl border-[1.5px] px-4 py-2.5 text-left text-[13px] font-bold transition-colors",
+            "min-w-[120px] rounded-xl border-[1.5px] px-4 py-[11px] text-left text-[13.5px] font-bold transition-colors",
             i === selected
-              ? "border-accent bg-accent-tint text-accent-dark"
+              ? "border-accent bg-accent-tint text-ink"
               : "border-line text-ink hover:border-accent/50",
           )}
         >
           <div>{v.label}</div>
-          <div className="text-xs font-semibold text-muted">{formatMoney(v.price)}</div>
+          <div className="mt-0.5 text-[13px] font-extrabold text-accent-dark">{formatMoney(v.price)}</div>
         </button>
       ))}
     </div>

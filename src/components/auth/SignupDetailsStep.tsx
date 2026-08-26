@@ -10,7 +10,7 @@ export function SignupDetailsStep() {
 
   return (
     <div className="animate-authStepIn">
-      <div className="mb-3.5 inline-flex animate-badgePop items-center gap-1.5 rounded-full bg-accent-tint px-3 py-1.5 text-xs font-extrabold text-accent-dark">
+      <div className="my-[14px] inline-flex animate-badgePop items-center gap-[7px] rounded-[20px] bg-accent-tint px-3 py-1.5 text-xs font-extrabold text-accent-dark">
         <CheckCircle2 size={14} />
         {dialCode} {auth.phone} verified
       </div>
@@ -19,7 +19,7 @@ export function SignupDetailsStep() {
         Tell us a little about you to finish setting up.
       </p>
 
-      <div className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-[13px]">
         <Input
           label="Full name"
           autoFocus

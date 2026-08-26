@@ -29,7 +29,7 @@ export function OtpInput({
           <div
             key={i}
             className={cn(
-              "flex h-14 w-12 items-center justify-center rounded-xl border-[1.5px] text-xl font-extrabold transition-colors",
+              "flex h-[62px] flex-1 items-center justify-center rounded-[13px] border-2 font-sans text-[26px] font-extrabold text-ink transition-colors",
               digits[i] ? "border-accent bg-accent-tint animate-otpPop" : "border-line",
               error && "border-warn",
             )}

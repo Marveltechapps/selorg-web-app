@@ -4,28 +4,27 @@ import type { OrderTimelineStep } from "@/types";
 
 export function OrderTimeline({ steps }: { steps: OrderTimelineStep[] }) {
   return (
-    <div className="flex flex-col gap-0">
-      {steps.map((step, i) => (
-        <div key={step.label} className="flex gap-3">
-          <div className="flex flex-col items-center">
-            <span
-              className={cn(
-                "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2",
-                step.done ? "border-accent bg-accent text-white" : "border-line bg-white text-transparent",
-                step.active && "ring-4 ring-accent/20",
-              )}
-            >
-              <Check size={14} />
-            </span>
-            {i < steps.length - 1 ? (
-              <span className={cn("w-0.5 flex-1", step.done ? "bg-accent" : "bg-line")} style={{ minHeight: 28 }} />
-            ) : null}
-          </div>
-          <div className="pb-7">
-            <div className={cn("text-[13.5px] font-bold", step.done ? "text-ink" : "text-muted")}>
-              {step.label}
-            </div>
-          </div>
+    <div className="relative flex justify-between">
+      <div className="absolute left-[8%] right-[8%] top-4 z-[1] h-0.5 bg-line" />
+      {steps.map((step) => (
+        <div key={step.label} className="relative z-[2] flex flex-1 flex-col items-center gap-2">
+          <span
+            className={cn(
+              "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-extrabold",
+              step.done ? "border-accent bg-accent text-white" : "border-line bg-white text-muted",
+              step.active && "ring-4 ring-accent/20",
+            )}
+          >
+            <Check size={14} />
+          </span>
+          <span
+            className={cn(
+              "max-w-[70px] text-center text-[11px] font-bold leading-[1.2]",
+              step.done ? "text-ink" : "text-muted",
+            )}
+          >
+            {step.label}
+          </span>
         </div>
       ))}
     </div>

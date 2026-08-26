@@ -9,17 +9,19 @@ export function SavedItemRow({ line }: { line: CartLine }) {
   const { moveToCart } = useCart();
 
   return (
-    <div className="flex items-center gap-3.5 rounded-2xl border border-line bg-white p-4">
-      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-line">
-        <Image src={line.product.photo} alt={line.product.name} fill sizes="64px" className="object-cover" />
+    <div className="flex items-center gap-3.5 rounded-[14px] border border-line bg-white px-4 py-3">
+      <div className="relative h-[56px] w-[56px] shrink-0 overflow-hidden rounded-[11px] bg-[#f6f6f0]">
+        <Image src={line.product.photo} alt={line.product.name} fill sizes="56px" className="object-cover" />
       </div>
-      <div className="flex flex-1 flex-col gap-1">
+      <div className="flex flex-1 flex-col gap-0.5">
         <span className="text-sm font-bold">{line.product.name}</span>
-        <span className="text-xs font-extrabold">{formatMoney(line.product.price)}</span>
+        <span className="text-[12.5px] text-muted">
+          {line.variant.label} · {formatMoney(line.product.price)}
+        </span>
       </div>
       <button
         onClick={() => moveToCart(line.product.id)}
-        className="rounded-lg border border-accent bg-accent-tint px-3.5 py-2 text-xs font-extrabold text-accent-dark"
+        className="rounded-[10px] border-[1.5px] border-accent bg-accent-tint px-4 py-[9px] text-[12.5px] font-bold text-accent-dark"
       >
         Move to cart
       </button>

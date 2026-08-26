@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Leaf, ShieldCheck, Truck, Zap } from "lucide-react";
+import { Leaf, ShieldCheck, Zap } from "lucide-react";
 
 const PERKS = [
   { Icon: Zap, title: "12-minute delivery", sub: "Lightning-fast, always fresh" },
@@ -9,7 +9,7 @@ const PERKS = [
 
 export function AuthBrandPanel() {
   return (
-    <div className="relative hidden min-h-[560px] flex-col justify-between overflow-hidden bg-gradient-to-br from-accent to-accent-dark p-10 text-white md:flex">
+    <div className="relative hidden min-h-[560px] flex-col justify-between overflow-hidden bg-gradient-to-br from-accent to-accent-dark p-[44px_40px] text-white md:flex">
       <div className="absolute inset-0 bg-gradient-to-br from-accent/95 via-accent-dark/90 to-[#284012]/95" />
       <div className="animate-glowPulse absolute -right-[90px] -top-[90px] h-[280px] w-[280px] rounded-full bg-white opacity-[0.07]" />
       <div className="animate-glowPulse absolute -bottom-[70px] -left-[60px] h-[190px] w-[190px] rounded-full bg-white opacity-[0.06]" />
@@ -25,7 +25,7 @@ export function AuthBrandPanel() {
       </div>
 
       <div className="relative">
-        <h1 className="font-sans text-[36px] font-extrabold leading-[1.04] tracking-tight">
+        <h1 className="font-sans text-[36px] font-extrabold leading-[1.04] tracking-[-1px]">
           Fresh, organic
           <br />
           groceries — fast.
@@ -33,7 +33,7 @@ export function AuthBrandPanel() {
         <p className="mt-3.5 max-w-[288px] text-[15px] leading-relaxed opacity-90">
           Join Selorg for farm-fresh produce delivered to your door in minutes.
         </p>
-        <div className="mt-6 flex flex-col gap-3">
+        <div className="mt-6 flex flex-col gap-[13px]">
           {PERKS.map(({ Icon, title, sub }) => (
             <div key={title} className="flex items-center gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-white/15">
@@ -53,12 +53,9 @@ export function AuthBrandPanel() {
           <div className="font-sans text-[22px] font-extrabold">12 min</div>
           avg delivery
         </div>
-        <div className="flex items-center gap-1.5">
-          <Truck size={16} />
-          <div>
-            <div className="font-sans text-[22px] font-extrabold">100%</div>
-            organic sourced
-          </div>
+        <div>
+          <div className="font-sans text-[22px] font-extrabold">100%</div>
+          organic sourced
         </div>
       </div>
     </div>

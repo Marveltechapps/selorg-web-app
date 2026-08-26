@@ -22,14 +22,17 @@ export function AuthClient() {
 
   return (
     <div
-      className="flex min-h-screen items-center justify-center p-4 sm:p-6"
+      className="flex min-h-screen items-center justify-center p-[26px]"
       style={{
         background: "radial-gradient(1100px 560px at 18% -10%, #eef4e6, #ffffff)",
       }}
     >
-      <div className="grid w-full max-w-[940px] animate-authCardIn grid-cols-1 overflow-hidden rounded-[26px] border border-line bg-white shadow-2xl md:grid-cols-2">
+      <div
+        className="grid w-full max-w-[940px] animate-authCardIn grid-cols-1 overflow-hidden rounded-[26px] border border-line bg-white md:grid-cols-2"
+        style={{ boxShadow: "0 34px 80px -34px rgba(40,60,20,.42)" }}
+      >
         <AuthBrandPanel />
-        <div className="flex flex-col justify-center p-6 sm:p-10">
+        <div className="flex flex-col justify-center p-6 sm:p-[44px_40px]">
           {auth.step === "phone" ? <PhoneStep /> : null}
           {auth.step === "otp" ? <OtpStep /> : null}
           {auth.step === "details" ? <SignupDetailsStep /> : null}

@@ -15,14 +15,14 @@ export function OrdersClient() {
   if (!loggedIn) return null;
 
   return (
-    <div className="mx-auto w-full max-w-[900px] px-4 py-6 sm:px-8">
-      <h1 className="mb-5 text-xl font-extrabold sm:text-2xl">Your Orders</h1>
+    <div className="mx-auto w-full max-w-[820px] px-4 pb-9 pt-[18px] sm:px-8">
+      <h1 className="mb-4 text-[28px] font-extrabold tracking-[-0.7px]">My orders</h1>
 
       {orders.length === 0 ? (
         <EmptyState
           icon={PackageSearch}
           title="No orders yet"
-          subtitle="Your placed orders will show up here."
+          subtitle="Your orders will appear here once you place them."
           action={
             <Link href="/">
               <Button>Start shopping</Button>
@@ -30,7 +30,7 @@ export function OrdersClient() {
           }
         />
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3.5">
           {orders.map((o) => (
             <OrderCard key={o.id} order={o} />
           ))}

@@ -17,8 +17,8 @@ export function BillSummary({
   title?: string;
 }) {
   return (
-    <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-5">
-      <h3 className="mb-1 text-sm font-extrabold">{title}</h3>
+    <div className="flex flex-col gap-[9px] rounded-2xl border border-line bg-white p-5">
+      <h3 className="mb-[14px] text-base font-extrabold">{title}</h3>
 
       {variant === "cart" ? (
         <>
@@ -47,19 +47,19 @@ export function BillSummary({
 
       {showWalletToggle}
 
-      <div className="mt-2 flex items-center justify-between border-t border-line pt-3 text-base font-extrabold">
+      <div className="mt-1 flex items-center justify-between border-t border-dashed border-line pt-3 text-[18px] font-extrabold">
         <span>{variant === "cart" ? "To pay" : "Total"}</span>
         <span>{formatMoney(totals.grand)}</span>
       </div>
 
       {totals.hasSavings ? (
-        <div className="mt-2 rounded-lg bg-accent-tint px-3 py-2.5 text-center text-xs font-bold text-accent-dark">
+        <div className="mt-3 rounded-[10px] bg-accent-tint px-3 py-[9px] text-center text-[12.5px] font-bold text-accent-dark">
           🎉 You saved {formatMoney(totals.savings)} on this order
         </div>
       ) : null}
 
       {totals.belowFree ? (
-        <div className="rounded-lg bg-black/5 px-3 py-2.5 text-center text-xs font-bold text-muted">
+        <div className="rounded-[10px] bg-black/5 px-3 py-[9px] text-center text-[12.5px] font-bold text-muted">
           Add {formatMoney(totals.amtToFree)} more for free delivery
         </div>
       ) : null}

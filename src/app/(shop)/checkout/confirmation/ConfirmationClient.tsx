@@ -27,58 +27,75 @@ export function ConfirmationClient() {
   if (!order) return null;
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col items-center px-4 py-14 text-center">
-      <span className="flex h-16 w-16 animate-popIn items-center justify-center rounded-full bg-accent-tint text-accent-dark">
-        <CheckCircle2 size={34} />
-      </span>
-      <h1 className="mt-5 text-2xl font-extrabold">Order confirmed!</h1>
-      <p className="mt-1.5 text-sm text-muted">
-        Order #{order.id} · {order.eta}
-      </p>
+    <div className="mx-auto w-full max-w-[720px] px-4 py-10 sm:py-14">
+      <div className="rounded-[22px] border border-line bg-white p-6 text-center sm:p-10">
+        <span className="mx-auto flex h-[88px] w-[88px] animate-popIn items-center justify-center rounded-full bg-accent-tint text-accent-dark">
+          <CheckCircle2 size={40} />
+        </span>
+        <h1 className="mt-4.5 text-2xl font-extrabold tracking-tight sm:text-[28px]">
+          Order placed successfully!
+        </h1>
+        <p className="mt-1.5 text-sm text-muted">
+          Thank you for shopping with Selorg. Your fresh picks are on the way.
+        </p>
 
-      <div className="mt-6 w-full rounded-2xl border border-line p-5 text-left">
-        <h2 className="mb-3 text-sm font-extrabold">Order summary</h2>
-        <div className="flex flex-col gap-2 text-sm">
-          {order.items.map((item, i) => (
-            <div key={i} className="flex justify-between text-muted">
-              <span>
-                {item.name} × {item.qty}
-              </span>
-              <span className="font-semibold text-ink">{formatMoney(item.price * item.qty)}</span>
-            </div>
-          ))}
-        </div>
-        <div className="mt-3 flex justify-between border-t border-line pt-3 text-sm">
-          <span className="text-muted">Delivery to</span>
-          <span className="text-right font-semibold">
-            {order.addr.line}, {order.addr.area}
-          </span>
-        </div>
-        <div className="mt-2 flex justify-between text-sm">
-          <span className="text-muted">Payment</span>
-          <span className="font-semibold">{order.payment}</span>
-        </div>
-        {payTxn ? (
-          <div className="mt-2 flex justify-between text-sm">
-            <span className="text-muted">Transaction ID</span>
-            <span className="font-semibold">{payTxn}</span>
+        <div className="my-5.5 inline-flex gap-6 rounded-2xl bg-black/[0.03] px-6 py-3.5">
+          <div className="text-left">
+            <div className="text-[11.5px] font-semibold text-muted">Order ID</div>
+            <div className="text-[15px] font-extrabold">{order.id}</div>
           </div>
-        ) : null}
-        <div className="mt-3 flex justify-between border-t border-line pt-3 text-base font-extrabold">
-          <span>Total</span>
-          <span>{formatMoney(order.total)}</span>
+          <div className="border-l border-line" />
+          <div className="text-left">
+            <div className="text-[11.5px] font-semibold text-muted">Arriving</div>
+            <div className="text-[15px] font-extrabold text-accent-dark">{order.eta}</div>
+          </div>
         </div>
-      </div>
 
-      <div className="mt-6 flex w-full gap-3">
-        <Link href="/" className="flex-1">
-          <Button variant="outline" className="w-full">
-            Continue shopping
-          </Button>
-        </Link>
-        <Link href={`/orders/${order.id}`} className="flex-1">
-          <Button className="w-full">Track order</Button>
-        </Link>
+        <div className="rounded-2xl bg-black/[0.03] p-5 text-left">
+          <h2 className="mb-3 text-sm font-extrabold">Order summary</h2>
+          <div className="flex flex-col">
+            {order.items.map((item, i) => (
+              <div key={i} className="flex items-center justify-between py-2 text-[13.5px]">
+                <span className="font-bold">
+                  {item.name} <span className="font-normal text-muted">× {item.qty}</span>
+                </span>
+                <span className="font-extrabold">{formatMoney(item.price * item.qty)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="my-3 border-t border-dashed border-line" />
+          <div className="mb-1.5 flex justify-between text-[13.5px]">
+            <span className="text-muted">Delivery to</span>
+            <span className="max-w-[60%] text-right font-bold">
+              {order.addr.line}, {order.addr.area}
+            </span>
+          </div>
+          <div className="mb-1.5 flex justify-between text-[13.5px]">
+            <span className="text-muted">Payment</span>
+            <span className="font-bold">{order.payment}</span>
+          </div>
+          {payTxn ? (
+            <div className="mb-1.5 flex justify-between text-[13.5px]">
+              <span className="text-muted">Transaction ID</span>
+              <span className="font-bold">{payTxn}</span>
+            </div>
+          ) : null}
+          <div className="mt-2 flex justify-between text-base font-extrabold">
+            <span>Total paid</span>
+            <span>{formatMoney(order.total)}</span>
+          </div>
+        </div>
+
+        <div className="mt-5 flex gap-3">
+          <Link href={`/orders/${order.id}`} className="flex-1">
+            <Button className="w-full">Track order</Button>
+          </Link>
+          <Link href="/" className="flex-1">
+            <Button variant="secondary" className="w-full">
+              Continue shopping
+            </Button>
+          </Link>
+        </div>
       </div>
     </div>
   );

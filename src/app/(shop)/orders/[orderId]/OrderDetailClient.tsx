@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MapPin, Receipt } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useOrders } from "@/context/OrdersContext";
 import { decorateOrder } from "@/lib/orders";
@@ -43,43 +43,60 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] px-4 py-6 sm:px-8">
-      <button
-        onClick={() => router.back()}
-        className="mb-4 flex items-center gap-1.5 text-sm font-bold text-muted hover:text-accent-dark"
-      >
-        <ArrowLeft size={16} /> Back
-      </button>
+    <div className="mx-auto w-full max-w-[1240px] px-4 pb-9 pt-[18px] sm:px-8">
+      <div className="mb-5 flex items-center gap-3">
+        <button
+          onClick={() => router.back()}
+          aria-label="Back"
+          className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[11px] border border-line bg-white"
+        >
+          <ArrowLeft size={17} />
+        </button>
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-[-0.6px]">Order #{order.id}</h1>
+          <div className="text-[12.5px] text-muted">Placed on {order.date}</div>
+        </div>
+      </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_396px]">
-        <div className="order-2 flex flex-col gap-5 lg:order-1">
-          <div className="rounded-2xl border border-line bg-white p-5">
-            <div className="flex items-center justify-between">
-              <h1 className="text-lg font-extrabold">Order #{order.id}</h1>
+      <div className="grid grid-cols-1 items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_396px]">
+        {/* odSide: status/timeline + live tracking + rider */}
+        <div className="order-1 flex min-w-0 flex-col gap-3.5 min-[1081px]:sticky min-[1081px]:top-24 min-[1081px]:order-2">
+          <div className="rounded-2xl border border-line bg-white p-[22px]">
+            <div className="mb-5 flex items-center justify-between">
               <Badge tone={decorated.cancelled ? "warn" : decorated.isDelivered ? "accent" : "star"}>
                 {order.status}
               </Badge>
+              {!decorated.cancelled ? (
+                <span className="text-[13px] font-bold text-accent-dark">{order.eta}</span>
+              ) : null}
             </div>
-            <p className="mt-1 text-sm text-muted">{order.date} · {order.eta}</p>
 
             {decorated.cancelled ? (
-              <div className="mt-4 rounded-xl border border-[#ffd9cf] bg-[#fff2ef] p-3.5 text-[13.5px] font-bold text-warn">
+              <div className="rounded-xl border border-[#ffd9cf] bg-[#fff2ef] p-3.5 text-[13.5px] font-bold text-warn">
                 This order was cancelled. Any amount paid will be refunded within 3–5 business days.
               </div>
             ) : (
-              <div className="mt-5">
-                <OrderTimeline steps={decorated.timeline} />
-              </div>
+              <OrderTimeline steps={decorated.timeline} />
             )}
           </div>
 
-          <div className="rounded-2xl border border-line bg-white p-5">
-            <h2 className="mb-3 text-sm font-extrabold">Items</h2>
-            <div className="flex flex-col gap-3">
+          {trackLive ? (
+            <>
+              <LiveTrackingMap progress={trackProgress} etaSecs={etaSecs} />
+              <RiderCard />
+            </>
+          ) : null}
+        </div>
+
+        {/* odMain: items, address/bill, actions */}
+        <div className="order-2 flex min-w-0 flex-col gap-3.5 min-[1081px]:order-1">
+          <div className="rounded-2xl border border-line bg-white p-[22px]">
+            <h2 className="mb-3.5 text-[15px] font-extrabold">Items ({order.items.length})</h2>
+            <div className="flex flex-col">
               {order.items.map((item, i) => (
-                <div key={i} className="flex items-center gap-3">
+                <div key={i} className="flex items-center gap-3 border-b border-line py-2.5">
                   <span
-                    className="flex h-10 w-10 items-center justify-center rounded-xl text-lg"
+                    className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[11px] bg-[#f6f6f0] text-xl"
                     style={{ background: item.bg }}
                   >
                     {item.emoji}
@@ -94,20 +111,26 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 min-[600px]:grid-cols-2">
             <div className="rounded-2xl border border-line bg-white p-5">
-              <h2 className="mb-2 text-sm font-extrabold">Delivery address</h2>
-              <span className="text-xs font-extrabold text-accent-dark">{order.addr.type}</span>
-              <p className="mt-1 text-sm">{order.addr.name}</p>
-              <p className="text-xs text-muted">{order.addr.line}, {order.addr.area}</p>
+              <h2 className="mb-3 flex items-center gap-1.5 text-sm font-extrabold">
+                <MapPin size={15} className="text-accent-dark" /> Delivery address
+              </h2>
+              <p className="text-[13.5px] font-bold">{order.addr.name} · {order.addr.type}</p>
+              <p className="mt-1 text-[13px] text-[#4a4d43]">{order.addr.line}, {order.addr.area}</p>
             </div>
             <div className="rounded-2xl border border-line bg-white p-5">
-              <h2 className="mb-2 text-sm font-extrabold">Bill details</h2>
-              <Row label="Item total" value={formatMoney(order.sub)} />
-              {order.discount > 0 ? <Row label="Discount" value={`-${formatMoney(order.discount)}`} /> : null}
-              <Row label="Delivery" value={order.delivery === 0 ? "FREE" : formatMoney(order.delivery)} />
+              <h2 className="mb-3 flex items-center gap-1.5 text-sm font-extrabold">
+                <Receipt size={15} className="text-accent-dark" /> Bill details
+              </h2>
+              <Row label="Subtotal" value={formatMoney(order.sub)} />
+              {order.discount > 0 ? (
+                <Row label="Discount" value={`– ${formatMoney(order.discount)}`} emphasis />
+              ) : null}
+              <Row label="Delivery" value={order.delivery === 0 ? "FREE" : formatMoney(order.delivery)} emphasis />
               <Row label="Payment" value={order.payment} />
-              <div className="mt-2 flex justify-between border-t border-line pt-2 text-sm font-extrabold">
+              <div className="my-2.5 border-t border-dashed border-line" />
+              <div className="flex justify-between text-base font-extrabold">
                 <span>Total</span>
                 <span>{formatMoney(order.total)}</span>
               </div>
@@ -115,8 +138,8 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
           </div>
 
           <div className="flex gap-3">
-            <Button variant="outline" onClick={() => reorder(order.id)} className="flex-1">
-              Reorder
+            <Button onClick={() => reorder(order.id)} className="flex-1">
+              Reorder items
             </Button>
             {decorated.canCancel ? (
               <Button variant="danger" onClick={() => cancelOrder(order.id)} className="flex-1">
@@ -125,23 +148,16 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
             ) : null}
           </div>
         </div>
-
-        {trackLive ? (
-          <div className="order-1 flex flex-col gap-4 lg:sticky lg:top-24 lg:order-2 lg:self-start">
-            <LiveTrackingMap progress={trackProgress} etaSecs={etaSecs} />
-            <RiderCard />
-          </div>
-        ) : null}
       </div>
     </div>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, emphasis }: { label: string; value: string; emphasis?: boolean }) {
   return (
-    <div className="flex justify-between text-sm">
+    <div className="mb-1.5 flex justify-between text-[13px]">
       <span className="text-muted">{label}</span>
-      <span className="font-semibold">{value}</span>
+      <span className={emphasis ? "font-bold text-accent-dark" : "font-semibold"}>{value}</span>
     </div>
   );
 }

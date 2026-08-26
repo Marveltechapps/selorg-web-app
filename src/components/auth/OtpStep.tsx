@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { OtpInput } from "@/components/ui/OtpInput";
@@ -20,29 +19,29 @@ export function OtpStep() {
 
   return (
     <div className="animate-authStepIn">
-      <button
-        onClick={backToPhone}
-        className="mb-3 flex items-center gap-1.5 text-[13px] font-bold text-muted hover:text-accent-dark"
-      >
-        <ArrowLeft size={15} /> Back
-      </button>
       <h2 className="font-sans text-[26px] font-extrabold tracking-tight">Verify your number</h2>
-      <p className="mb-5 mt-1.5 text-sm text-muted">
-        Enter the code sent to {dialCode} {auth.phone || "your number"}. Use{" "}
-        <b className="text-ink">1234</b> for this demo.
+      <p className="mb-[22px] mt-1.5 text-sm text-muted">
+        Enter the 4-digit code sent to {dialCode} {auth.phone || "your number"}.
       </p>
 
       <OtpInput length={4} value={auth.otp} onChange={setOtp} error={error} autoFocus />
 
-      <Button onClick={handleVerify} className="mt-5 w-full">
+      <div className="mt-3 text-center text-[12.5px] text-muted">
+        Demo code: <b className="text-accent-dark">1234</b> ·{" "}
+        <button onClick={resendOtp} className="font-bold text-accent-dark">
+          Resend OTP
+        </button>
+      </div>
+
+      <Button onClick={handleVerify} className="mt-[22px] w-full">
         Verify &amp; continue
       </Button>
 
       <button
-        onClick={resendOtp}
-        className="mt-4 w-full text-center text-[13px] font-bold text-accent-dark"
+        onClick={backToPhone}
+        className="mt-3 w-full text-center text-[13px] font-bold text-accent-dark"
       >
-        Resend code
+        Change number
       </button>
     </div>
   );

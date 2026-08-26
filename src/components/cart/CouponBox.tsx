@@ -1,6 +1,5 @@
 "use client";
 
-import { Tag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
 import { COUPONS } from "@/lib/data/catalog";
@@ -10,11 +9,11 @@ export function CouponBox() {
   const { showToast } = useUI();
 
   return (
-    <div className="rounded-2xl border border-line bg-white p-5">
-      <h3 className="mb-3 text-sm font-extrabold">Apply coupon</h3>
+    <div className="rounded-2xl border border-line bg-white px-5 py-[18px]">
+      <h3 className="mb-2.5 text-sm font-extrabold">Apply coupon</h3>
 
       {couponApplied ? (
-        <div className="flex items-center justify-between rounded-xl border border-dashed border-accent bg-accent-tint px-3.5 py-2.5">
+        <div className="flex items-center justify-between rounded-[11px] border border-dashed border-accent bg-accent-tint px-[14px] py-[11px]">
           <span className="text-[13px] font-extrabold text-accent-dark">✓ {couponApplied.code} applied</span>
           <button onClick={removeCoupon} className="text-xs font-bold text-warn">
             Remove
@@ -27,11 +26,11 @@ export function CouponBox() {
               value={coupon}
               onChange={(e) => setCoupon(e.target.value)}
               placeholder="Enter code"
-              className="h-11 flex-1 rounded-xl border border-line px-3.5 text-sm font-semibold uppercase outline-none focus:border-accent"
+              className="h-11 flex-1 rounded-[11px] border-[1.5px] border-line px-3.5 text-sm font-semibold uppercase outline-none focus:border-accent"
             />
             <button
               onClick={() => applyCoupon()}
-              className="rounded-xl bg-accent-dark px-4 text-sm font-bold text-white"
+              className="rounded-[11px] bg-accent-dark px-[18px] text-[13.5px] font-bold text-white"
             >
               Apply
             </button>
@@ -45,9 +44,9 @@ export function CouponBox() {
                   void navigator.clipboard?.writeText(c.code);
                   showToast(`Copied ${c.code}`);
                 }}
-                className="flex items-center gap-1 rounded-[7px] border border-dashed border-[#c9ccc0] bg-[#f4f4ef] px-2.5 py-1.5 text-[11px] font-extrabold tracking-wide"
+                className="rounded-[7px] border border-dashed border-[#c9ccc0] bg-[#f4f4ef] px-[9px] py-[5px] text-[11px] font-extrabold tracking-wide"
               >
-                <Tag size={11} /> {c.code}
+                {c.code}
               </button>
             ))}
           </div>

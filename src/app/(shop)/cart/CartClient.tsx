@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShoppingCart, Zap } from "lucide-react";
+import { ShoppingCart, Wallet, Zap } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useWallet } from "@/context/WalletContext";
 import { useAddresses } from "@/context/AddressContext";
@@ -47,14 +47,14 @@ export function CartClient() {
 
   return (
     <div className="mx-auto w-full max-w-[1680px] px-4 py-6 sm:px-8">
-      <h1 className="mb-5 text-xl font-extrabold sm:text-2xl">
-        My Cart <span className="text-lg font-bold text-muted">({totals.count} items)</span>
+      <h1 className="mb-4 text-[28px] font-extrabold tracking-[-0.7px]">
+        My Cart <span className="text-[20px] font-bold text-muted">({totals.count} items)</span>
       </h1>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_372px]">
+      <div className="grid grid-cols-1 gap-[28px] lg:grid-cols-[1fr_372px]">
         <div className="flex flex-col gap-3">
           {address ? (
-            <div className="flex items-center gap-2.5 rounded-xl border border-[#dbe6cb] bg-accent-tint px-4 py-3 text-[13px] font-bold text-accent-dark">
+            <div className="flex items-center gap-[9px] rounded-xl border border-[#dbe6cb] bg-accent-tint px-4 py-3 text-[13px] font-bold text-accent-dark">
               <Zap size={16} /> Delivery in 12 minutes to {address.area}
             </div>
           ) : null}
@@ -68,9 +68,9 @@ export function CartClient() {
           )}
 
           {savedLines.length > 0 ? (
-            <div className="mt-4">
-              <h2 className="mb-3 text-sm font-extrabold">Saved for later ({savedLines.length})</h2>
-              <div className="flex flex-col gap-3">
+            <div className="mt-[14px]">
+              <h2 className="mb-3 text-base font-extrabold">Saved for later ({savedLines.length})</h2>
+              <div className="flex flex-col gap-2.5">
                 {savedLines.map((l) => (
                   <SavedItemRow key={l.product.id} line={l} />
                 ))}
@@ -79,8 +79,8 @@ export function CartClient() {
           ) : null}
 
           {suggestions.length > 0 ? (
-            <div className="mt-6">
-              <h2 className="mb-3 text-sm font-extrabold">You may also like</h2>
+            <div className="mt-[30px]">
+              <h2 className="mb-4 text-[22px] font-extrabold tracking-[-0.6px]">You may also like</h2>
               <ProductGrid products={suggestions} />
             </div>
           ) : null}
@@ -92,14 +92,20 @@ export function CartClient() {
               totals={totals}
               showWalletToggle={
                 wallet.balance > 0 ? (
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted">Use wallet ({formatMoney(wallet.balance)} available)</span>
+                  <div className="flex items-center justify-between gap-3 rounded-[11px] border border-[#dbe6cb] bg-accent-tint px-[13px] py-[11px]">
+                    <span className="flex min-w-0 items-center gap-[9px]">
+                      <Wallet size={18} className="shrink-0 text-accent-dark" />
+                      <span>
+                        <span className="block text-[12.5px] font-extrabold text-accent-dark">Pay with wallet</span>
+                        <span className="block text-[11.5px] text-muted">Balance {formatMoney(wallet.balance)}</span>
+                      </span>
+                    </span>
                     <Switch checked={wallet.useAtCheckout} onChange={toggleWalletCheckout} />
                   </div>
                 ) : undefined
               }
               cta={
-                <Button size="lg" className="mt-4 w-full" onClick={() => router.push("/checkout")}>
+                <Button className="mt-4 w-full" onClick={() => router.push("/checkout")}>
                   Proceed to checkout →
                 </Button>
               }

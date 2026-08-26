@@ -1,21 +1,26 @@
-import Image from "next/image";
 import Link from "next/link";
-import { CATEGORIES } from "@/lib/data/catalog";
+import { BANNERS } from "@/lib/data/catalog";
 
+/**
+ * Three large colorful promo cards (reference: home `banners` g3 grid).
+ * Not to be confused with PromoStrip (small 3-icon inline row).
+ */
 export function CategoryBanners() {
   return (
-    <div className="grid grid-cols-3 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(148px,1fr))] sm:gap-3.5">
-      {CATEGORIES.map((c) => (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {BANNERS.map((b) => (
         <Link
-          key={c.id}
-          href={`/category/${c.id}`}
-          className="flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition-transform hover:-translate-y-0.5"
-          style={{ background: c.bg }}
+          key={b.cat}
+          href={`/category/${b.cat}`}
+          className="relative flex min-h-[150px] flex-col justify-center overflow-hidden rounded-2xl p-[26px] text-white"
+          style={{ background: b.bg }}
         >
-          <div className="relative h-14 w-14 overflow-hidden rounded-full border-2 border-white shadow">
-            <Image src={c.photo} alt={c.name} fill sizes="56px" className="object-cover" />
-          </div>
-          <span className="text-xs font-bold leading-tight">{c.name}</span>
+          <span className="text-[11px] font-extrabold tracking-[1.5px] opacity-85">{b.title}</span>
+          <div className="mt-1.5 font-sans text-[30px] font-extrabold leading-none tracking-tight">{b.big}</div>
+          <div className="mt-0.5 text-[13.5px] opacity-90">{b.sub}</div>
+          <span className="mt-3.5 w-fit rounded-full bg-white/20 px-[15px] py-[7px] text-xs font-bold">
+            Shop now →
+          </span>
         </Link>
       ))}
     </div>
