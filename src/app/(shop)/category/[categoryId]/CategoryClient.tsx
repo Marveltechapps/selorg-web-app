@@ -11,7 +11,7 @@ import { ProductCardSkeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CategoryFilters } from "@/components/category/CategoryFilters";
 import { CategoryRightRail } from "@/components/category/CategoryRightRail";
-import { filterProducts, sortProducts, type ProductFilters } from "@/lib/products";
+import { filterProducts, sortProducts, PRICE_BANDS, RATING_BANDS, type ProductFilters } from "@/lib/products";
 import { SORT_OPTIONS, type SortOptionId } from "@/lib/constants";
 import type { Category, Product } from "@/types";
 
@@ -38,6 +38,30 @@ export function CategoryClient({
     () => sortProducts(filterProducts(products, filters), sort),
     [filters, products, sort],
   );
+
+  const counts = useMemo(() => {
+    const subcat: Record<string, number> = {};
+    for (const p of products) subcat[p.sub] = (subcat[p.sub] ?? 0) + 1;
+
+    const price: Record<string, number> = {};
+    for (const band of PRICE_BANDS) {
+      price[band.id] = products.filter((p) => band.test(p.price)).length;
+    }
+
+    const rating: Record<number, number> = {};
+    for (const r of RATING_BANDS) {
+      rating[r] = products.filter((p) => p.rating >= r).length;
+    }
+
+    return {
+      all: products.length,
+      subcat,
+      price,
+      rating,
+      inStock: products.filter((p) => p.stock).length,
+      onOffer: products.filter((p) => p.discount > 0).length,
+    };
+  }, [products]);
 
   return (
     <div className="mx-auto w-full max-w-[1680px] px-[15px] pt-5 pb-14 sm:px-[34px]">
@@ -68,7 +92,7 @@ export function CategoryClient({
       </div>
 
       <div className="grid grid-cols-1 items-start gap-[26px] lg:grid-cols-[238px_1fr] xl:grid-cols-[238px_1fr_280px]">
-        <CategoryFilters category={category} filters={filters} setFilters={setFilters} />
+        <CategoryFilters category={category} filters={filters} setFilters={setFilters} counts={counts} />
 
         <div className="min-w-0">
           <div className="relative mb-[18px] flex min-h-[210px] items-stretch overflow-hidden rounded-[16px]">

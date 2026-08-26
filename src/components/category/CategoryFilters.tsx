@@ -12,14 +12,25 @@ function Mark({ checked }: { checked: boolean }) {
   return <span className={cn(MARK_BASE, checked ? "bg-accent" : "bg-white")}>{checked ? "✓" : ""}</span>;
 }
 
+export interface CategoryFilterCounts {
+  all: number;
+  subcat: Record<string, number>;
+  price: Record<string, number>;
+  rating: Record<number, number>;
+  inStock: number;
+  onOffer: number;
+}
+
 export function CategoryFilters({
   category,
   filters,
   setFilters,
+  counts,
 }: {
   category: Category;
   filters: ProductFilters;
   setFilters: (filters: ProductFilters) => void;
+  counts: CategoryFilterCounts;
 }) {
   const hasFilters =
     !!filters.subcat ||
@@ -55,6 +66,7 @@ export function CategoryFilters({
           )}
         >
           All products
+          <span className="text-[11px] text-muted">{counts.all}</span>
         </button>
         {category.subs.map((sub) => (
           <button
@@ -68,6 +80,7 @@ export function CategoryFilters({
             )}
           >
             {sub}
+            <span className="text-[11px] text-muted">{counts.subcat[sub] ?? 0}</span>
           </button>
         ))}
       </div>
@@ -102,6 +115,7 @@ export function CategoryFilters({
               >
                 <Mark checked={checked} />
                 {band.label}
+                <span className="ml-auto text-[11px] text-muted">{counts.price[band.id] ?? 0}</span>
               </button>
             );
           })}
@@ -133,6 +147,7 @@ export function CategoryFilters({
                   ))}
                 </span>
                 <span className="whitespace-nowrap">{r} &amp; up</span>
+                <span className="ml-auto text-[11px] text-muted">{counts.rating[r] ?? 0}</span>
               </button>
             );
           })}
@@ -148,6 +163,7 @@ export function CategoryFilters({
           >
             <Mark checked={filters.inStockOnly} />
             In stock only
+            <span className="ml-auto text-[11px] text-muted">{counts.inStock}</span>
           </button>
           <button
             onClick={() => setFilters({ ...filters, offerOnly: !filters.offerOnly })}
@@ -155,6 +171,7 @@ export function CategoryFilters({
           >
             <Mark checked={filters.offerOnly} />
             On offer
+            <span className="ml-auto text-[11px] text-muted">{counts.onOffer}</span>
           </button>
         </div>
       </div>

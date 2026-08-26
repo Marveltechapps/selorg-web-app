@@ -31,7 +31,9 @@ export interface Order {
   total: number;
   payment: string;
   walletUsed?: number;
-  addr: Pick<Address, "type" | "name" | "line" | "area"> & { phone?: string };
+  /** `name` is the recipient's name from their profile at order time — addresses
+   *  themselves don't carry a per-address contact name/phone in selorg-service. */
+  addr: Pick<Address, "type" | "line" | "area"> & { name: string };
   items: OrderItem[];
 }
 

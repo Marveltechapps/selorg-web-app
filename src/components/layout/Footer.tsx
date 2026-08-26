@@ -33,7 +33,12 @@ export function Footer() {
           <div className="mb-3 text-sm font-extrabold text-white">Shop</div>
           <div className="flex flex-col gap-2.5 text-[13px]">
             {SHOP_LINKS.map((l) => (
-              <Link key={l.label} href={l.href} className="text-[#c9ccc0] hover:text-white">
+              <Link
+                key={l.label}
+                href={l.href}
+                prefetch={false}
+                className="text-[#c9ccc0] hover:text-white"
+              >
                 {l.label}
               </Link>
             ))}

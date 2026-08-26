@@ -1,50 +1,63 @@
-import { PAYMENT_OTP_CODE, TOPUP_TIMINGS } from "@/lib/constants";
-import { isValidCardNumber, isValidVpa } from "@/lib/validation";
-import type { TopupMethod } from "@/types";
+import { apiGet, apiPost } from "./api";
+import type { WalletTransaction } from "@/types";
 
-export interface TopupValidationResult {
-  ok: boolean;
-  error?: string;
+export interface WalletBalance {
+  balance: number;
+  pendingCredits: number;
+  currency: string;
+  isActive: boolean;
 }
 
-/** Mirrors source `submitTopup` — netbanking has no validation branch and always passes. */
-export function validateTopupForm(
-  method: TopupMethod,
-  vpa: string,
-  cardNo: string,
-): TopupValidationResult {
-  if (method === "upi") {
-    if (!isValidVpa(vpa)) {
-      return { ok: false, error: "Enter a valid UPI ID (e.g. name@okbank)" };
-    }
-    return { ok: true };
-  }
-  if (method === "card") {
-    if (!isValidCardNumber(cardNo)) {
-      return { ok: false, error: "Enter a valid 16-digit card number" };
-    }
-    return { ok: true };
-  }
-  return { ok: true };
+interface BackendTransaction {
+  _id: string;
+  type: "credit" | "debit";
+  amount: number;
+  description: string;
+  createdAt: string;
 }
 
-export function beginTopupProcessing(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, TOPUP_TIMINGS.submitToOtpMs));
+function timeAgo(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.round(diffMs / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.round(hrs / 24);
+  return `${days}d ago`;
 }
 
-export function confirmTopupOtp(
-  otp: string,
-): Promise<{ success: boolean; error?: string }> {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      if (otp === PAYMENT_OTP_CODE) {
-        resolve({ success: true });
-      } else {
-        resolve({
-          success: false,
-          error: "Bank declined the transaction. No money was deducted.",
-        });
-      }
-    }, TOPUP_TIMINGS.otpToCreditMs);
-  });
+function toTransaction(raw: BackendTransaction): WalletTransaction {
+  return {
+    id: raw._id,
+    label: raw.description || (raw.type === "credit" ? "Money added" : "Payment"),
+    when: timeAgo(raw.createdAt),
+    amt: raw.amount,
+    type: raw.type,
+  };
+}
+
+export async function getBalance(): Promise<WalletBalance> {
+  return apiGet<WalletBalance>("/wallet/balance");
+}
+
+export async function getTransactions(): Promise<WalletTransaction[]> {
+  const raw = await apiGet<BackendTransaction[]>("/wallet/transactions?limit=50");
+  return raw.map(toTransaction);
+}
+
+export interface TopUpSession {
+  redirectUrl?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * Starts a real Worldline/Paynimo hosted top-up session. selorg-service only
+ * credits the wallet after the gateway confirms payment on its return URL —
+ * there is no client-side "enter card + OTP" flow like the mock UI simulated,
+ * so callers should redirect the browser to `redirectUrl` rather than trying
+ * to confirm the top-up locally.
+ */
+export async function initiateTopUp(amount: number): Promise<TopUpSession> {
+  return apiPost<TopUpSession>("/wallet/top-up/session", { amount, platform: "web" });
 }

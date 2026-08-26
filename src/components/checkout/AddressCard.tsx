@@ -36,7 +36,6 @@ export function AddressCard({
       ) : null}
       <div className="flex-1">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-bold">{address.name}</span>
           <span className="rounded-md border border-line bg-white px-2 py-0.5 text-[10.5px] font-extrabold text-muted">
             {address.type}
           </span>
@@ -55,9 +54,9 @@ export function AddressCard({
           ) : null}
         </div>
         <div className="mt-1 text-[13px] leading-normal text-[#4a4d43]">
-          {address.line}, {address.area}
+          {address.line}
         </div>
-        <div className="mt-0.5 text-[12.5px] text-muted">{address.phone}</div>
+        <div className="mt-0.5 text-[12.5px] text-muted">{address.area}</div>
 
         {onEdit || onDelete ? (
           <div className="mt-2 flex gap-4">

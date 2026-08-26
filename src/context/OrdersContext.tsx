@@ -19,6 +19,7 @@ import {
 } from "@/lib/constants";
 import type { Order, PaymentMethod } from "@/types";
 import { useAddresses } from "./AddressContext";
+import { useAuth } from "./AuthContext";
 import { useCart } from "./CartContext";
 import { useCheckout } from "./CheckoutContext";
 import { useUI } from "./UIContext";
@@ -50,6 +51,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const { showToast } = useUI();
   const { lines, totals, clearCart, addToCart } = useCart();
   const { addresses, selectedAddr } = useAddresses();
+  const { profile } = useAuth();
   const { debitForOrder } = useWallet();
   const { paymentMethod, setPayTxn } = useCheckout();
   const { resetToken } = useAccountReset();
@@ -102,12 +104,11 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       addr: address
         ? {
             type: address.type,
-            name: address.name,
+            name: profile.name,
             line: address.line,
             area: address.area,
-            phone: address.phone,
           }
-        : { type: "Home", name: "", line: "", area: "" },
+        : { type: "Home", name: profile.name, line: "", area: "" },
       items: lines.map((l) => ({
         name: l.product.name,
         emoji: "🛒",
@@ -135,6 +136,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     debitForOrder,
     lines,
     paymentMethod,
+    profile.name,
     selectedAddr,
     setPayTxn,
     totals,

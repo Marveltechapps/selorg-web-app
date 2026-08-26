@@ -4,14 +4,17 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from "react";
+import * as walletService from "@/services/walletService";
 import {
   beginTopupProcessing,
   confirmTopupOtp as confirmTopupOtpService,
   validateTopupForm,
-} from "@/services/walletService";
+} from "@/services/walletService.mock";
+import { getToken, onAuthChange } from "@/services/session";
 import { WALLET_MAX_TOPUP, WALLET_MIN_TOPUP } from "@/lib/constants";
 import { SEED_WALLET_BALANCE, SEED_WALLET_TXNS } from "@/lib/data/seed";
 import type { TopupMethod, TopupStep, WalletState, WalletTransaction } from "@/types";
@@ -62,6 +65,31 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [topupRef, setTopupRef] = useState("");
   const [topupAmt, setTopupAmt] = useState(0);
 
+  // Load the real wallet when signed in; guests see local demo data only.
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      if (!getToken()) return;
+      try {
+        const [bal, transactions] = await Promise.all([
+          walletService.getBalance(),
+          walletService.getTransactions(),
+        ]);
+        if (cancelled) return;
+        setBalance(bal.balance);
+        setTxns(transactions);
+      } catch {
+        /* keep whatever was already shown */
+      }
+    };
+    load();
+    const unsubscribe = onAuthChange(load);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, []);
+
   const toggleWalletCheckout = useCallback(() => {
     if (!balance) {
       showToast("Your wallet balance is empty");
@@ -105,7 +133,29 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     openModal({ type: "walletTopup" });
   }, [openModal, showToast, walletTopup]);
 
+  /** Signed-in users are handed off to the real Worldline/Paynimo hosted
+   *  checkout — the wallet is only credited once the gateway confirms payment
+   *  on its return URL. Guests (no account, no server wallet) keep the local
+   *  demo simulation so the flow is still explorable without signing in. */
   const submitTopup = useCallback(async () => {
+    if (getToken()) {
+      setTopupError("");
+      setTopupStep("processing");
+      try {
+        const session = await walletService.initiateTopUp(topupAmt);
+        if (session.redirectUrl) {
+          window.location.href = session.redirectUrl;
+          return;
+        }
+        setTopupError("Could not start the payment. Please try again.");
+        setTopupStep("failed");
+      } catch (err) {
+        setTopupError(err instanceof Error ? err.message : "Could not start the payment.");
+        setTopupStep("failed");
+      }
+      return;
+    }
+
     const result = validateTopupForm(topupMethod, topupVpa, topupCard);
     if (!result.ok) {
       setTopupError(result.error ?? "Something went wrong");
@@ -116,7 +166,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     await beginTopupProcessing();
     setTopupOtp("");
     setTopupStep("otp");
-  }, [topupCard, topupMethod, topupVpa]);
+  }, [topupAmt, topupCard, topupMethod, topupVpa]);
 
   const confirmTopupOtp = useCallback(async () => {
     setTopupStep("processing");

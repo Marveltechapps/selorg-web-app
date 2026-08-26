@@ -15,6 +15,7 @@ export function HomeSidebar() {
           <Link
             key={c.id}
             href={`/category/${c.id}`}
+            prefetch={false}
             className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-ink hover:bg-accent-tint"
           >
             <span className="relative h-[30px] w-[30px] shrink-0 overflow-hidden rounded-full" style={{ background: c.bg }}>

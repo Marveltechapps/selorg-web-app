@@ -16,6 +16,7 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <Link
       href={`/product/${product.id}`}
+      prefetch={false}
       className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-20px_rgba(40,60,20,0.45)]"
     >
       {decorated.hasDiscount ? (

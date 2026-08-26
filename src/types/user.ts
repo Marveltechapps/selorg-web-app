@@ -15,6 +15,10 @@ export interface AuthState {
   step: AuthStep;
   phone: string;
   otp: string;
+  /** OTP session id from send-otp, required by verify-otp/resend-otp. */
+  sessionId: string;
+  /** True while an OTP send/verify/resend request is in flight. */
+  submitting: boolean;
 }
 
 export interface SignupDraft {

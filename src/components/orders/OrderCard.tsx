@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { useOrders } from "@/context/OrdersContext";
 import { decorateOrder } from "@/lib/orders";
@@ -23,15 +24,24 @@ export function OrderCard({ order }: { order: Order }) {
 
       <div className="flex items-center gap-3.5">
         <div className="flex -space-x-2">
-          {order.items.slice(0, 4).map((item, i) => (
-            <span
-              key={i}
-              className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-base"
-              style={{ background: item.bg }}
-            >
-              {item.emoji}
-            </span>
-          ))}
+          {order.items.slice(0, 4).map((item, i) =>
+            item.photo ? (
+              <span
+                key={i}
+                className="relative h-9 w-9 overflow-hidden rounded-full border-2 border-white"
+              >
+                <Image src={item.photo} alt={item.name} fill sizes="36px" className="object-cover" />
+              </span>
+            ) : (
+              <span
+                key={i}
+                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-base"
+                style={{ background: item.bg }}
+              >
+                {item.emoji}
+              </span>
+            ),
+          )}
         </div>
         <div className="flex-1">
           <div className="text-[13.5px] font-bold">{order.items.length} items · {formatMoney(order.total)}</div>

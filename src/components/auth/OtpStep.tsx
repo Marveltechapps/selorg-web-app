@@ -9,25 +9,31 @@ export function OtpStep() {
   const { auth, backToPhone, resendOtp, setOtp, verifyOtp, dialCode } = useAuth();
   const [error, setError] = useState("");
 
-  const handleVerify = () => {
-    if (!verifyOtp()) {
-      setError("Enter the code sent to your number");
+  const handleVerify = async () => {
+    const ok = await verifyOtp();
+    if (!ok) {
+      setError("Incorrect or expired code. Please try again.");
       return;
     }
     setError("");
   };
 
+  const isEmail = auth.method === "email";
+
   return (
     <div className="animate-authStepIn">
-      <h2 className="font-sans text-[26px] font-extrabold tracking-tight">Verify your number</h2>
+      <h2 className="font-sans text-[26px] font-extrabold tracking-tight">
+        {isEmail ? "Verify your email" : "Verify your number"}
+      </h2>
       <p className="mb-[22px] mt-1.5 text-sm text-muted">
-        Enter the 4-digit code sent to {dialCode} {auth.phone || "your number"}.
+        Enter the 4-digit code sent to{" "}
+        {isEmail ? auth.phone || "your email" : `${dialCode} ${auth.phone || "your number"}`}.
       </p>
 
       <OtpInput length={4} value={auth.otp} onChange={setOtp} error={error} autoFocus />
 
       <div className="mt-3 text-center text-[12.5px] text-muted">
-        Demo code: <b className="text-accent-dark">1234</b> ·{" "}
+        Didn&apos;t get it?{" "}
         <button onClick={resendOtp} className="font-bold text-accent-dark">
           Resend OTP
         </button>

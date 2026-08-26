@@ -10,7 +10,15 @@ import { cn } from "@/lib/cn";
 import type { AddressFormValues, AddressType } from "@/types";
 
 const TYPES: AddressType[] = ["Home", "Work", "Other"];
-const EMPTY: AddressFormValues = { type: "Home", name: "", line: "", area: "", phone: "" };
+const EMPTY: AddressFormValues = {
+  type: "Home",
+  line1: "",
+  line2: "",
+  landmark: "",
+  city: "",
+  state: "",
+  pincode: "",
+};
 
 export function AddressFormModal() {
   const { modal, closeModal } = useUI();
@@ -20,6 +28,7 @@ export function AddressFormModal() {
   const editing = editingId ? addresses.find((a) => a.id === editingId) : undefined;
 
   const [values, setValues] = useState<AddressFormValues>(EMPTY);
+  const [saving, setSaving] = useState(false);
   // Tracks which modal "instance" `values` was last reset for, so switching between
   // add/edit (or opening again) resets the form during render rather than via an effect.
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
@@ -27,22 +36,37 @@ export function AddressFormModal() {
 
   if (open && instanceKey !== loadedFor) {
     setLoadedFor(instanceKey);
-    setValues(editing ?? EMPTY);
+    setValues(
+      editing
+        ? {
+            type: editing.type,
+            line1: editing.line1,
+            line2: editing.line2,
+            landmark: editing.landmark,
+            city: editing.city,
+            state: editing.state,
+            pincode: editing.pincode,
+          }
+        : EMPTY,
+    );
   }
 
   const setField = (field: keyof AddressFormValues, value: string) =>
     setValues((s) => ({ ...s, [field]: value }));
 
-  const save = () => {
-    if (!values.name.trim() || !values.line.trim() || !values.area.trim() || !values.phone.trim()) {
-      return;
+  const save = async () => {
+    if (!values.line1.trim() || !values.city.trim()) return;
+    setSaving(true);
+    try {
+      if (editingId) {
+        await updateAddress(editingId, values);
+      } else {
+        await addAddress(values);
+      }
+      closeModal();
+    } finally {
+      setSaving(false);
     }
-    if (editingId) {
-      updateAddress(editingId, values);
-    } else {
-      addAddress(values);
-    }
-    closeModal();
   };
 
   return (
@@ -62,21 +86,29 @@ export function AddressFormModal() {
             </button>
           ))}
         </div>
-        <Input label="Full name" value={values.name} onChange={(e) => setField("name", e.target.value)} />
         <Input
-          label="Address line"
-          value={values.line}
-          onChange={(e) => setField("line", e.target.value)}
-          placeholder="House no., street"
+          label="Address line 1"
+          value={values.line1}
+          onChange={(e) => setField("line1", e.target.value)}
+          placeholder="House no., street, area"
         />
         <Input
-          label="Area / City / PIN"
-          value={values.area}
-          onChange={(e) => setField("area", e.target.value)}
+          label="Address line 2 (optional)"
+          value={values.line2}
+          onChange={(e) => setField("line2", e.target.value)}
         />
-        <Input label="Phone" value={values.phone} onChange={(e) => setField("phone", e.target.value)} />
-        <Button onClick={save} className="mt-1 w-full">
-          Save address
+        <Input
+          label="Landmark (optional)"
+          value={values.landmark}
+          onChange={(e) => setField("landmark", e.target.value)}
+        />
+        <div className="flex gap-3">
+          <Input label="City" value={values.city} onChange={(e) => setField("city", e.target.value)} />
+          <Input label="State" value={values.state} onChange={(e) => setField("state", e.target.value)} />
+        </div>
+        <Input label="PIN code" value={values.pincode} onChange={(e) => setField("pincode", e.target.value)} />
+        <Button onClick={save} disabled={saving} className="mt-1 w-full">
+          {saving ? "Saving…" : "Save address"}
         </Button>
       </div>
     </Modal>
