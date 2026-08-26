@@ -1,0 +1,32 @@
+export interface UserProfile {
+  name: string;
+  email: string;
+  phone: string;
+}
+
+export type AuthMode = "login" | "signup";
+export type AuthMethod = "mobile" | "whatsapp" | "email";
+export type AuthStep = "phone" | "otp" | "details";
+
+export interface AuthState {
+  loggedIn: boolean;
+  mode: AuthMode;
+  method: AuthMethod;
+  step: AuthStep;
+  phone: string;
+  otp: string;
+}
+
+export interface SignupDraft {
+  name: string;
+  phone: string;
+  email: string;
+  referral: string;
+}
+
+export interface DialCodeOption {
+  iso: string;
+  c: string;
+  d: string;
+  flag: string;
+}
