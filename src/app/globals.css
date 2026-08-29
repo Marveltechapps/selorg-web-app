@@ -1,0 +1,268 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #5e8c3a;
+  --color-accent-dark: #446a20;
+  --color-accent-tint: #eef4e6;
+  --color-ink: #1b1d17;
+  --color-muted: #6f7268;
+  --color-line: #e8e9e2;
+  --color-warn: #e4572e;
+  --color-star: #f5a623;
+
+  --radius-app: 16px;
+
+  --font-sans: var(--font-plus-jakarta), system-ui, sans-serif;
+
+  --breakpoint-xs: 520px;
+  --breakpoint-sm-alt: 560px;
+  --breakpoint-pdp: 900px;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: #ffffff;
+  }
+
+  a {
+    color: var(--color-accent-dark);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--color-accent);
+  }
+
+  input,
+  button,
+  select,
+  textarea {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+
+  ::-webkit-scrollbar {
+    height: 8px;
+    width: 9px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #d8d9cf;
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+    height: 0;
+  }
+
+  .skel {
+    background: linear-gradient(90deg, #eeefe7 25%, #f6f6f0 50%, #eeefe7 75%);
+    background-size: 760px 100%;
+    animation: shimmer 1.25s infinite linear;
+    border-radius: 12px;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -380px 0;
+  }
+  100% {
+    background-position: 380px 0;
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes drawerIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes authCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes authStepIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes authFieldIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes floatY {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes glowPulse {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.09);
+  }
+}
+
+@keyframes otpPop {
+  0% {
+    transform: scale(0.72);
+  }
+  60% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes badgePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  65% {
+    transform: scale(1.09);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes popIn {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-authCardIn {
+  animation: authCardIn 0.5s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-authStepIn {
+  animation: authStepIn 0.34s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-authFieldIn {
+  animation: authFieldIn 0.4s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-floatY {
+  animation: floatY 6s ease-in-out infinite;
+}
+.animate-glowPulse {
+  animation: glowPulse 7s ease-in-out infinite;
+}
+.animate-otpPop {
+  animation: otpPop 0.3s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-badgePop {
+  animation: badgePop 0.42s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-popIn {
+  animation: popIn 0.3s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-toastIn {
+  animation: toastIn 0.24s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-drawerIn {
+  animation: drawerIn 0.28s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease both;
+}
+.animate-spin-slow {
+  animation: spin 0.7s linear infinite;
+}
