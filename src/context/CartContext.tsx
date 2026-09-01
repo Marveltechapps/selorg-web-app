@@ -11,7 +11,7 @@ import {
 import { calculateTotals, getCartLines } from "@/lib/cart";
 import { evaluateCoupon } from "@/lib/coupons";
 import { PRODUCTS } from "@/lib/data/catalog";
-import type { AppliedCoupon, CartLine, CartMap, CartTotals, CartVariantMap } from "@/types";
+import type { AppliedCoupon, CartLine, CartMap, CartTotals, CartVariantMap, Product } from "@/types";
 import { useUI } from "./UIContext";
 import { useWallet } from "./WalletContext";
 
@@ -24,7 +24,7 @@ interface CartContextValue {
   totals: CartTotals;
   coupon: string;
   couponApplied: AppliedCoupon | null;
-  addToCart: (productId: string, variantIndex?: number) => void;
+  addToCart: (productId: string, variantIndex?: number, product?: Product) => void;
   increment: (productId: string) => void;
   decrement: (productId: string) => void;
   removeItem: (productId: string) => void;
@@ -46,6 +46,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [saved, setSaved] = useState<string[]>([]);
   const [coupon, setCoupon] = useState("");
   const [couponApplied, setCouponApplied] = useState<AppliedCoupon | null>(null);
+  // Cache for API-fetched products so cart lines can be resolved without the static catalog.
+  const [productCache, setProductCache] = useState<Record<string, Product>>({});
 
   const addCore = useCallback(
     (productId: string, delta: number, variantIndex?: number) => {
@@ -68,7 +70,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const addToCart = useCallback(
-    (productId: string, variantIndex?: number) => addCore(productId, 1, variantIndex),
+    (productId: string, variantIndex?: number, product?: Product) => {
+      if (product) {
+        setProductCache((prev) => ({ ...prev, [productId]: product }));
+      }
+      addCore(productId, 1, variantIndex);
+    },
     [addCore],
   );
   const increment = useCallback((productId: string) => addCore(productId, 1), [addCore]);
@@ -110,7 +117,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const applyCoupon = useCallback(
     (codeOverride?: string) => {
       const code = codeOverride ?? coupon;
-      const currentLines = getCartLines(cart, cartVariant, PRODUCTS);
+      const currentLines = getCartLines(cart, cartVariant, allProducts);
       const sub = currentLines.reduce((s, l) => s + l.lineTotal, 0);
       const result = evaluateCoupon(code, sub);
       if (result.ok) {
@@ -121,7 +128,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       showToast(result.ok ? result.message : result.message);
     },
-    [cart, cartVariant, coupon, showToast],
+    [cart, cartVariant, coupon, showToast, allProducts],
   );
 
   const removeCoupon = useCallback(() => {
@@ -136,15 +143,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCoupon("");
   }, []);
 
+  // Merge API-fetched products with the static catalog (API products take precedence).
+  const allProducts = useMemo(() => {
+    const cached = Object.values(productCache);
+    const cachedIds = new Set(cached.map((p) => p.id));
+    return [...cached, ...PRODUCTS.filter((p) => !cachedIds.has(p.id))];
+  }, [productCache]);
+
   const lines = useMemo(
-    () => getCartLines(cart, cartVariant, PRODUCTS),
-    [cart, cartVariant],
+    () => getCartLines(cart, cartVariant, allProducts),
+    [cart, cartVariant, allProducts],
   );
 
   const savedLines = useMemo(() => {
     const savedMap: CartMap = Object.fromEntries(saved.map((id) => [id, 1]));
-    return getCartLines(savedMap, {}, PRODUCTS);
-  }, [saved]);
+    return getCartLines(savedMap, {}, allProducts);
+  }, [saved, allProducts]);
 
   const totals = useMemo(
     () => calculateTotals(lines, couponApplied, wallet.useAtCheckout, wallet.balance),

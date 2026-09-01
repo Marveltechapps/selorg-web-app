@@ -12,7 +12,6 @@ import * as authService from "@/services/authService";
 import { getSessionUser, getToken, onAuthChange } from "@/services/session";
 import { isValidEmail, isValidPhone10, last10Digits } from "@/lib/validation";
 import { DIAL_CODES } from "@/lib/constants";
-import { SEED_PROFILE } from "@/lib/data/seed";
 import type {
   AuthMethod,
   AuthMode,
@@ -85,14 +84,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { showToast, closeModal, openModal } = useUI();
   const { triggerAccountReset } = useAccountReset();
   const [auth, setAuth] = useState<AuthState>(INITIAL_AUTH);
-  const [profile, setProfile] = useState<UserProfile>(SEED_PROFILE);
+  const [profile, setProfile] = useState<UserProfile>({ name: "", email: "", phone: "" });
   const [signup, setSignup] = useState<SignupDraft>(INITIAL_SIGNUP);
   const [signupError, setSignupError] = useState("");
   const [dialCode, setDialCode] = useState(DIAL_CODES[0]!.d);
   const [dialOpen, setDialOpen] = useState(false);
 
   const [profileEditing, setProfileEditing] = useState(false);
-  const [profileDraft, setProfileDraft] = useState<UserProfile>(SEED_PROFILE);
+  const [profileDraft, setProfileDraft] = useState<UserProfile>({ name: "", email: "", phone: "" });
   const [profileError, setProfileError] = useState("");
   const [phoneOtp, setPhoneOtp] = useState("");
   const [phoneOtpError, setPhoneOtpError] = useState("");
@@ -259,8 +258,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     authService.logout();
     setAuth(INITIAL_AUTH);
-    setProfile(SEED_PROFILE);
-    setProfileDraft(SEED_PROFILE);
+    setProfile({ name: "", email: "", phone: "" });
+    setProfileDraft({ name: "", email: "", phone: "" });
     closeModal();
   }, [closeModal]);
 

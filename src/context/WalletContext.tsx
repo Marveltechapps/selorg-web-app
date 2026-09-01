@@ -16,7 +16,6 @@ import {
 } from "@/services/walletService.mock";
 import { getToken, onAuthChange } from "@/services/session";
 import { WALLET_MAX_TOPUP, WALLET_MIN_TOPUP } from "@/lib/constants";
-import { SEED_WALLET_BALANCE, SEED_WALLET_TXNS } from "@/lib/data/seed";
 import type { TopupMethod, TopupStep, WalletState, WalletTransaction } from "@/types";
 import { useUI } from "./UIContext";
 
@@ -50,8 +49,8 @@ const WalletContext = createContext<WalletContextValue | null>(null);
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const { showToast, openModal, closeModal } = useUI();
-  const [balance, setBalance] = useState(SEED_WALLET_BALANCE);
-  const [txns, setTxns] = useState<WalletTransaction[]>(SEED_WALLET_TXNS);
+  const [balance, setBalance] = useState(0);
+  const [txns, setTxns] = useState<WalletTransaction[]>([]);
   const [autoTopup, setAutoTopup] = useState(false);
   const [useAtCheckout, setUseAtCheckout] = useState(false);
 

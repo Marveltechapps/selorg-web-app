@@ -11,7 +11,6 @@ import {
 import { detectLocation as detectLocationService } from "@/services/locationService";
 import * as addressService from "@/services/addressService";
 import { getToken, onAuthChange } from "@/services/session";
-import { SEED_ADDRESSES } from "@/lib/data/seed";
 import type { Address, AddressFormValues } from "@/types";
 import { useUI } from "./UIContext";
 import { useAccountReset } from "./AccountResetContext";
@@ -40,12 +39,12 @@ const AddressContext = createContext<AddressContextValue | null>(null);
 const GUEST_STORAGE_KEY = "selorg_guest_addresses";
 
 function loadGuestAddresses(): Address[] {
-  if (typeof window === "undefined") return SEED_ADDRESSES;
+  if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(GUEST_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Address[]) : SEED_ADDRESSES;
+    return raw ? (JSON.parse(raw) as Address[]) : [];
   } catch {
-    return SEED_ADDRESSES;
+    return [];
   }
 }
 
