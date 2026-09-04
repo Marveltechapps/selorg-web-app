@@ -2,14 +2,21 @@ import type {
   BankOffer,
   DeliverySlotOption,
   DialCodeOption,
+  TrustBadge,
 } from "@/types";
 
-export const FREE_DELIVERY_THRESHOLD = 199;
-export const DELIVERY_FEE = 25;
+/**
+ * Fallback checkout pricing — matches selorg-service's own hardcoded defaults
+ * (`deliveryPricing.service.ts`) for when `AppConfigContext` hasn't loaded yet
+ * (or a request is running as a guest against the local mock path). Once the
+ * real `/customer/bootstrap` config loads, its `appConfig.checkout` values
+ * (already pre-resolved server-side) take over — see `AppConfigContext`.
+ */
+export const FREE_DELIVERY_THRESHOLD = 499;
+export const DELIVERY_FEE = 40;
 export const HANDLING_FEE = 5;
 
 /** Any 4+ digit code succeeds for login/signup OTP verification (matches source behavior). */
-export const AUTH_OTP_MIN_LENGTH = 4;
 /** Fixed demo code required for the profile phone-change re-verification flow. */
 export const PHONE_CHANGE_OTP_CODE = "1234";
 /** Fixed demo code required for payment and wallet top-up OTP confirmation. */
@@ -27,7 +34,6 @@ export const TOPUP_TIMINGS = {
 
 export const TOAST_DURATION_MS = 1800;
 export const LOADING_SIMULATION_MS = 480;
-export const LOCATION_DETECT_MS = 1200;
 export const BANNER_ROTATE_MS = 4500;
 export const TRACK_TICK_MS = 1000;
 export const TRACK_PROGRESS_STEP = 0.006;
@@ -92,44 +98,9 @@ export const BANK_OFFERS: BankOffer[] = [
   },
 ];
 
-export const OFFER_FAQ = [
-  {
-    q: "How do I apply a coupon code?",
-    a: "Enter the coupon code in the cart or checkout page and tap Apply. Eligible discounts are deducted from your bill instantly.",
-  },
-  {
-    q: "Can I use more than one coupon per order?",
-    a: "Only one coupon can be applied per order. Applying a new code replaces the previous one.",
-  },
-  {
-    q: "Why isn't my coupon working?",
-    a: "Check that your order meets the minimum order value for that coupon. Some coupons are also valid only on select categories.",
-  },
-];
-
-export const POPULAR_SEARCHES = [
-  "Organic vegetables",
-  "Cold pressed oil",
-  "Almonds",
-  "Green tea",
-  "Fresh eggs",
-  "Raw honey",
-];
-
-export const PDP_INFO_ROWS = {
-  shelfLife: "5–7 days",
-  origin: "India",
-  type: "Certified Organic",
-  storage: "Refrigerate",
-};
-
-export const RIDER_PROFILE = {
-  name: "Imran Q.",
-  initial: "I",
-  vehicle: "Scooter · KA 05 HJ 4412",
-  rating: "4.9",
-  phone: "+91 63699 10614",
-};
+// Removed: OFFER_FAQ (now `GET /faq?category=Offers`), POPULAR_SEARCHES
+// (`GET /products/search/trending`), PDP_INFO_ROWS (`GET /products/:id`), and
+// RIDER_PROFILE (a fabricated delivery partner).
 
 export const SORT_OPTIONS = [
   { id: "popular", label: "Popularity" },
@@ -140,3 +111,14 @@ export const SORT_OPTIONS = [
 ] as const;
 
 export type SortOptionId = (typeof SORT_OPTIONS)[number]["id"];
+
+/** Storefront trust badges. Presentational copy with no backend equivalent —
+ *  selorg-service exposes no endpoint for these. */
+export const TRUST: TrustBadge[] = [
+  { emoji: "🌱", title: "Farm Fresh", sub: "Sourced daily" },
+  { emoji: "✅", title: "100% Organic", sub: "Certified produce" },
+  { emoji: "⚡", title: "Fast Delivery", sub: "In minutes" },
+  { emoji: "↩️", title: "Easy Returns", sub: "No questions asked" },
+  { emoji: "🔒", title: "Secure Payments", sub: "Safe & protected" },
+  { emoji: "💬", title: "24/7 Support", sub: "Always here" },
+];

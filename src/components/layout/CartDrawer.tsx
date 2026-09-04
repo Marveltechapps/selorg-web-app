@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
 import { formatMoney } from "@/lib/money";
-import { EmptyState } from "@/components/ui/EmptyState";
 
 export function CartDrawer() {
   const { drawerOpen, closeDrawer } = useUI();
@@ -37,7 +36,9 @@ export function CartDrawer() {
 
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3.5 p-8 text-center">
-            <EmptyState icon={ShoppingCart} title="Your cart is empty" subtitle="Add fresh picks to get started." />
+            <ShoppingCart size={52} strokeWidth={1.6} className="text-[#c9ccc0]" />
+            <div className="text-[17px] font-extrabold">Your cart is empty</div>
+            <p className="text-[13.5px] text-muted">Add fresh picks to get started.</p>
             <button
               onClick={closeDrawer}
               className="rounded-xl bg-accent px-[22px] py-3 text-sm font-bold text-white"

@@ -2,11 +2,12 @@
 
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
-import { COUPONS } from "@/lib/data/catalog";
+import { useCouponList } from "@/hooks/useCouponList";
 
 export function CouponBox() {
-  const { coupon, setCoupon, couponApplied, applyCoupon, removeCoupon } = useCart();
+  const { coupon, setCoupon, couponApplied, applyCoupon, removeCoupon, totals } = useCart();
   const { showToast } = useUI();
+  const coupons = useCouponList(totals.sub);
 
   return (
     <div className="rounded-2xl border border-line bg-white px-5 py-[18px]">
@@ -36,7 +37,7 @@ export function CouponBox() {
             </button>
           </div>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {COUPONS.map((c) => (
+            {coupons.map((c) => (
               <button
                 key={c.code}
                 onClick={() => {

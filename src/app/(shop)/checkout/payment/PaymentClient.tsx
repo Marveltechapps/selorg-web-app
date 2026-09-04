@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Lock } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
-import { useCart } from "@/context/CartContext";
+import { useCartTotals } from "@/hooks/useCartTotals";
 import { useCheckout } from "@/context/CheckoutContext";
 import { useOrders } from "@/context/OrdersContext";
 import { PaymentDetailsForm } from "@/components/payment/PaymentDetailsForm";
@@ -25,8 +25,8 @@ export function PaymentClient() {
   const loggedIn = useRequireAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { totals } = useCart();
-  const { placeOrder } = useOrders();
+  const totals = useCartTotals();
+  const { placeOrder, refreshActiveOrder } = useOrders();
   const {
     paymentMethod,
     payForm,
@@ -37,26 +37,69 @@ export function PaymentClient() {
     confirmPayOtp,
     retryPayment,
     cancelPayment,
+    runRealGatewaySession,
+    completeGatewayReturn,
+    pollPaymentStatus,
   } = useCheckout();
 
-  const placedRef = useRef(false);
+  const realOrderId = searchParams.get("orderId");
+  const isDirect = searchParams.get("direct") === "1";
+  const paynimoBridge = searchParams.get("paynimo_bridge") === "1";
+  const bridgeStatus = searchParams.get("status");
+  const startedRef = useRef(false);
 
   useEffect(() => {
-    if (searchParams.get("direct") === "1" && !placedRef.current) {
-      placedRef.current = true;
-      const id = placeOrder();
-      router.replace(`/checkout/confirmation?orderId=${id}`);
+    if (startedRef.current) return;
+
+    if (paynimoBridge && realOrderId) {
+      startedRef.current = true;
+      void (async () => {
+        const returnUrl = typeof window !== "undefined" ? window.location.href : "";
+        if (bridgeStatus === "success" || bridgeStatus === "paid") {
+          const result = await completeGatewayReturn(realOrderId, returnUrl);
+          if (result === "paid") {
+            await refreshActiveOrder();
+            router.replace(`/checkout/confirmation?orderId=${realOrderId}`);
+            return;
+          }
+        }
+        const result = await pollPaymentStatus(realOrderId);
+        if (result === "paid") {
+          await refreshActiveOrder();
+          router.replace(`/checkout/confirmation?orderId=${realOrderId}`);
+        }
+      })();
+      return;
+    }
+
+    if (isDirect) {
+      startedRef.current = true;
+      void (async () => {
+        try {
+          const id = await placeOrder();
+          await refreshActiveOrder();
+          router.replace(`/checkout/confirmation?orderId=${id}`);
+        } catch {
+          router.replace("/checkout");
+        }
+      })();
+      return;
+    }
+
+    if (realOrderId) {
+      startedRef.current = true;
+      void runRealGatewaySession(realOrderId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isDirect, realOrderId, paynimoBridge]);
 
-  if (!loggedIn || searchParams.get("direct") === "1") return null;
+  if (!loggedIn || isDirect) return null;
 
   const handleOtpConfirm = async () => {
     const success = await confirmPayOtp();
-    if (success && !placedRef.current) {
-      placedRef.current = true;
-      const id = placeOrder();
+    if (success && !startedRef.current) {
+      startedRef.current = true;
+      const id = await placeOrder();
       router.push(`/checkout/confirmation?orderId=${id}`);
     }
   };
@@ -66,8 +109,14 @@ export function PaymentClient() {
     router.push("/checkout");
   };
 
+  const retryGateway = () => {
+    retryPayment();
+    startedRef.current = false;
+    if (realOrderId) void runRealGatewaySession(realOrderId);
+  };
+
   return (
-    <div className="mx-auto w-full max-w-lg px-4 py-8">
+    <div className="wrap max-w-[560px] pb-14 pt-[30px]">
       <div className="overflow-hidden rounded-[20px] border border-line bg-white">
         <div className="flex items-center justify-between bg-[#20241c] px-[22px] py-4 text-white">
           <div className="flex items-center gap-2.5">
@@ -83,7 +132,7 @@ export function PaymentClient() {
           </div>
         </div>
 
-        {payStep === "details" ? (
+        {payStep === "details" && !realOrderId ? (
           <div className="px-[22px] py-6">
             <div className="mb-4 flex items-center justify-between">
               <span className="text-base font-extrabold">{METHOD_LABELS[paymentMethod]}</span>
@@ -118,7 +167,9 @@ export function PaymentClient() {
         {payStep === "processing" ? (
           <div className="px-6 py-16 text-center">
             <div className="mx-auto h-[52px] w-[52px] animate-spin-slow rounded-full border-4 border-[#eeefe7] border-t-accent" />
-            <div className="mt-5 text-[17px] font-extrabold">Contacting your bank…</div>
+            <div className="mt-5 text-[17px] font-extrabold">
+              {realOrderId ? "Connecting to secure payment…" : "Contacting your bank…"}
+            </div>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">
               Please don&apos;t refresh or press back.
               <br />
@@ -127,7 +178,7 @@ export function PaymentClient() {
           </div>
         ) : null}
 
-        {payStep === "otp" ? (
+        {payStep === "otp" && !realOrderId ? (
           <div className="px-[22px] py-6">
             <div className="text-[17px] font-extrabold">Verify your payment</div>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">
@@ -161,12 +212,32 @@ export function PaymentClient() {
             <div className="mx-auto flex h-[74px] w-[74px] items-center justify-center rounded-full bg-[#fff2ef] text-warn">
               <AlertTriangle size={32} />
             </div>
-            <div className="mt-[18px] text-[19px] font-extrabold">Payment failed</div>
+            <div className="mt-[18px] text-[19px] font-extrabold">
+              {realOrderId ? "Payment not completed" : "Payment failed"}
+            </div>
             <p className="mx-auto mt-2 max-w-[340px] text-[13.5px] leading-relaxed text-muted">{payError}</p>
-            <p className="mt-2.5 text-[12.5px] text-muted">No money was deducted. Your cart is safe.</p>
-            <Button onClick={retryPayment} size="lg" className="mx-auto mt-5 block w-full max-w-[300px]">
-              Retry payment
-            </Button>
+            {realOrderId ? (
+              <>
+                <p className="mt-2.5 text-[12.5px] text-muted">
+                  Your order #{realOrderId} was placed and is waiting for payment.
+                </p>
+                <Button onClick={retryGateway} size="lg" className="mx-auto mt-5 block w-full max-w-[300px]">
+                  Retry payment
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => router.push(`/orders/${realOrderId}`)}
+                  size="lg"
+                  className="mx-auto mt-2.5 block w-full max-w-[300px]"
+                >
+                  View order
+                </Button>
+              </>
+            ) : (
+              <Button onClick={retryPayment} size="lg" className="mx-auto mt-5 block w-full max-w-[300px]">
+                Retry payment
+              </Button>
+            )}
             <button onClick={cancelToCheckout} className="mt-2.5 text-[13.5px] font-bold text-accent-dark">
               Use a different payment method
             </button>

@@ -1,21 +1,27 @@
 import { apiDelete, apiGet, apiPost, apiPut } from "./api";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// ── Types (aligned with selorg-service cart.service CartLineDto / CartResponse) ─
 
-export interface ApiCartItem {
-  _id: string;
+export interface ApiCartLine {
+  id: string;
   productId: string;
+  productName?: string;
   variantId?: string;
+  variantSize?: string;
   quantity: number;
-  price?: number;
-  name?: string;
-  photo?: string;
+  price: number;
+  originalPrice?: number;
+  image?: string;
+  inStock?: boolean;
 }
 
 export interface ApiCart {
-  _id?: string;
-  items: ApiCartItem[];
-  subtotal?: number;
+  items: ApiCartLine[];
+  itemTotal?: number;
+  discount?: number;
+  deliveryFee?: number;
+  handlingCharge?: number;
+  tax?: number;
   total?: number;
 }
 
@@ -30,23 +36,23 @@ export const cartService = {
     return apiPost<ApiCart>("/cart/items", { productId, quantity, variantId });
   },
 
-  async updateItem(itemId: string, quantity: number): Promise<ApiCart> {
-    return apiPut<ApiCart>(`/cart/items/${itemId}`, { quantity });
+  async updateItem(itemId: string, quantity: number, productId?: string, variantId?: string): Promise<ApiCart> {
+    return apiPut<ApiCart>(`/cart/items/${itemId}`, { quantity, productId, variantId });
   },
 
   async updateByProduct(productId: string, quantity: number, variantId?: string): Promise<ApiCart> {
     return apiPut<ApiCart>("/cart/items", { productId, quantity, variantId });
   },
 
-  async removeItem(itemId: string): Promise<ApiCart> {
-    return apiDelete<ApiCart>(`/cart/items/${itemId}`);
-  },
-
   async clearCart(): Promise<void> {
     await apiDelete("/cart/clear");
   },
 
-  async mergeCart(items: Array<{ productId: string; quantity: number; variantId?: string }>, mergeKey?: string): Promise<ApiCart> {
-    return apiPost<ApiCart>("/cart/merge", { items, mergeKey });
+  /** POST /cart/merge — idempotent guest→user cart merge (requires mergeKey). */
+  async mergeCart(
+    mergeKey: string,
+    items: Array<{ productId: string; quantity: number; variantId?: string }>,
+  ): Promise<ApiCart> {
+    return apiPost<ApiCart>("/cart/merge", { mergeKey, items });
   },
 };

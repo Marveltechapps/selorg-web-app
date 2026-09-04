@@ -1,11 +1,14 @@
-"use client";
-
 /**
- * Client-side session storage: the selorg-service access token + cached user.
- * Persisted in cookies (readable by server components later if needed) with
- * localStorage as a fallback, matching ecommerce-web-app's auth.service.ts
- * pattern. Fires a same-tab event so contexts (cart, wallet, etc.) can react
- * to login/logout without a page reload.
+ * Session storage: the selorg-service access token + cached user. Persisted
+ * in cookies with localStorage as a fallback, matching ecommerce-web-app's
+ * auth.service.ts pattern. Fires a same-tab event so contexts (cart, wallet,
+ * etc.) can react to login/logout without a page reload.
+ *
+ * Deliberately NOT "use client" — every export is guarded by `typeof window`
+ * checks (safe no-ops on the server), so this can be called directly from
+ * Server Components (e.g. `apiGet` in `services/api.ts`) as well as client
+ * code. A "use client" directive here would turn these into opaque client
+ * references that a Server Component can only render as JSX, not call.
  */
 export interface SessionUser {
   id: string;
@@ -73,7 +76,27 @@ export function getToken(): string | null {
       /* ignore */
     }
   }
+  if (token && isJwtExpired(token)) {
+    clearSession();
+    return null;
+  }
   return token;
+}
+
+/** Decode JWT `exp` without verifying the signature — used only to drop
+ *  obviously-expired tokens before they trigger a 401 round-trip. */
+function isJwtExpired(token: string): boolean {
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2 || !parts[1]) return false;
+    const json = atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"));
+    const payload = JSON.parse(json) as { exp?: number };
+    if (typeof payload.exp !== "number") return false;
+    // Treat as expired 30s early so we don't race a token that dies mid-request.
+    return payload.exp * 1000 <= Date.now() + 30_000;
+  } catch {
+    return false;
+  }
 }
 
 export function getSessionUser(): SessionUser | null {

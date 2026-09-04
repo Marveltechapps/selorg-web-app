@@ -26,4 +26,7 @@ export interface AddressFormValues {
   city: string;
   state: string;
   pincode: string;
+  /** Optional map pin — required for live store assign / delivery ETA. */
+  latitude?: number;
+  longitude?: number;
 }

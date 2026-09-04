@@ -1,69 +1,135 @@
 import { apiGet, apiPost } from "./api";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// ── Types (aligned with selorg-service orders.service formatOrderForApp) ─────
 
 export interface ApiOrderItem {
+  id?: string;
   productId: string;
-  variantId?: string;
-  quantity: number;
+  productName?: string;
   name?: string;
+  variantId?: string;
+  variantSize?: string;
+  variant?: string;
+  quantity: number;
   price?: number;
   photo?: string;
+  image?: string;
+}
+
+export interface ApiOrderAddress {
+  id?: string;
+  label?: string;
+  address?: string;
+  line1?: string;
+  line2?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  landmark?: string;
 }
 
 export interface CreateOrderInput {
-  items: ApiOrderItem[];
+  items: Array<{ productId: string; variantId?: string; quantity: number }>;
   addressId: string;
   paymentMethodType?: "card" | "upi" | "cash" | "wallet" | "digital";
+  paymentMethodId?: string;
   couponCode?: string;
   deliveryTip?: number;
   deliveryNotes?: string;
   customerName?: string;
+  customerEmail?: string;
+  customerPhone?: string;
 }
 
 export interface ApiOrder {
-  _id: string;
+  _id?: string;
+  id?: string;
   orderNumber?: string;
   status: string;
-  createdAt: string;
+  createdAt?: string;
   updatedAt?: string;
-  items: Array<{
-    productId: string;
-    name?: string;
-    quantity: number;
-    price: number;
-    variantId?: string;
-  }>;
+  items?: ApiOrderItem[];
   addressId?: string;
-  address?: {
-    label?: string;
-    line1?: string;
-    line2?: string;
-    city?: string;
-    state?: string;
-    pincode?: string;
-  };
+  address?: ApiOrderAddress;
+  deliveryAddress?: ApiOrderAddress;
   subtotal?: number;
+  itemTotal?: number;
   deliveryFee?: number;
   discount?: number;
   total?: number;
+  totalBill?: number;
   paymentMethodType?: string;
+  paymentMethodDisplay?: string;
+  paymentMethod?: { display?: string; type?: string };
+  walletDeduction?: number;
+  onlineAmountDue?: number;
+  requiresOnlinePayment?: boolean;
+  paymentStatus?: string;
   couponCode?: string;
   eta?: string;
+  estimatedDeliveryMessage?: string;
+  deliveryTimeMinutes?: number | null;
   tracking?: {
     statusIndex?: number;
     etaMin?: number;
   };
+  timeline?: Array<{ status: string; timestamp?: string; note?: string }>;
 }
 
-export interface ListOrdersResult {
+interface ListOrdersEnvelope {
+  data?: ApiOrder[];
   list?: ApiOrder[];
   orders?: ApiOrder[];
-  total?: number;
-  page?: number;
+  pagination?: { page: number; limit: number; total: number; totalPages?: number };
+}
+
+export interface OrderTrackingResult {
+  status?: string;
+  statusIndex?: number;
+  deliveryTimeMinutes?: number | null;
+  estimatedDelivery?: string;
+  deliveryAddressLine?: string;
+  deliveryPartner?: {
+    name?: string;
+    phone?: string;
+    rating?: number;
+    vehicle?: string;
+    initial?: string;
+  };
+  riderLocation?: {
+    latitude?: number;
+    longitude?: number;
+    updatedAt?: string;
+  };
+}
+
+export interface OrderInvoice {
+  invoiceNumber: string;
+  orderNumber: string;
+  orderDate: string;
+  deliveryAddress: string;
+  paymentMethod: string;
+  items: Array<{
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    total: number;
+    variantSize?: string | null;
+  }>;
+  subtotal: number;
+  handlingCharge: number;
+  deliveryFee: number;
+  discount: number;
+  totalAmount: number;
+  taxInfo?: { gstNumber?: string; note?: string };
 }
 
 // ── Service ───────────────────────────────────────────────────────────────────
+
+function unwrapOrderList(result: ListOrdersEnvelope | ApiOrder[]): ApiOrder[] {
+  if (Array.isArray(result)) return result;
+  return result?.data ?? result?.list ?? result?.orders ?? [];
+}
 
 export const orderService = {
   async listOrders(params?: { page?: number; limit?: number; status?: string }): Promise<ApiOrder[]> {
@@ -72,15 +138,12 @@ export const orderService = {
     if (params?.limit) query.set("limit", String(params.limit));
     if (params?.status) query.set("status", params.status);
     const qs = query.toString();
-    const result = await apiGet<ListOrdersResult | ApiOrder[]>(`/orders${qs ? `?${qs}` : ""}`);
-    if (Array.isArray(result)) return result;
-    return result?.list ?? result?.orders ?? [];
+    const result = await apiGet<ListOrdersEnvelope | ApiOrder[]>(`/orders${qs ? `?${qs}` : ""}`);
+    return unwrapOrderList(result);
   },
 
-  async getActiveOrders(): Promise<ApiOrder[]> {
-    const result = await apiGet<ListOrdersResult | ApiOrder[]>("/orders/active");
-    if (Array.isArray(result)) return result;
-    return result?.list ?? result?.orders ?? [];
+  async getActiveOrder(): Promise<ApiOrder | null> {
+    return apiGet<ApiOrder | null>("/orders/active");
   },
 
   async getOrderById(id: string): Promise<ApiOrder> {
@@ -99,11 +162,15 @@ export const orderService = {
     await apiPost(`/orders/${id}/reorder`);
   },
 
-  async getTracking(id: string): Promise<{ statusIndex?: number; etaMin?: number; status?: string }> {
-    return apiGet(`/orders/${id}/tracking`);
+  async getTracking(id: string): Promise<OrderTrackingResult> {
+    return apiGet<OrderTrackingResult>(`/orders/${id}/tracking`);
   },
 
   async rateOrder(id: string, rating: number, comment?: string): Promise<void> {
     await apiPost(`/orders/${id}/rate`, { rating, comment });
+  },
+
+  async getInvoice(id: string): Promise<OrderInvoice> {
+    return apiGet<OrderInvoice>(`/orders/${id}/invoice`);
   },
 };

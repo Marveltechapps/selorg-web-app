@@ -52,22 +52,22 @@ describe("calculateTotals", () => {
     const totals = calculateTotals(lines, null, false, 0);
     expect(totals.sub).toBe(100);
     expect(totals.discount).toBe(20);
-    expect(totals.delivery).toBe(25);
+    expect(totals.delivery).toBe(40);
     expect(totals.handling).toBe(5);
-    expect(totals.grand).toBe(130);
+    expect(totals.grand).toBe(145);
   });
 
   it("waives delivery fee at/above the free-delivery threshold", () => {
-    const bigLines = getCartLines({ p1: 2 }, { p1: 1 }, PRODUCTS); // 2 x 180 = 360
+    const bigLines = getCartLines({ p1: 3 }, { p1: 1 }, PRODUCTS); // 3 x 180 = 540
     const totals = calculateTotals(bigLines, null, false, 0);
-    expect(totals.sub).toBe(360);
+    expect(totals.sub).toBe(540);
     expect(totals.delivery).toBe(0);
   });
 
   it("applies a coupon, capped at the cart subtotal", () => {
     const totals = calculateTotals(lines, { code: "BIG50", amount: 500 }, false, 0);
     expect(totals.couponAmt).toBe(100);
-    expect(totals.payable).toBe(30); // 100 - 100 + 25 delivery + 5 handling
+    expect(totals.payable).toBe(45); // 100 - 100 + 40 delivery + 5 handling
   });
 
   it("uses wallet balance up to the payable amount, never going negative", () => {

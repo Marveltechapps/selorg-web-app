@@ -4,17 +4,19 @@ import { CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { SignupStepper } from "./SignupStepper";
 
 export function SignupDetailsStep() {
   const { signup, setSignupField, signupError, completeSignup, dialCode, auth } = useAuth();
 
   return (
     <div className="animate-authStepIn">
+      <SignupStepper step={3} />
       <div className="my-[14px] inline-flex animate-badgePop items-center gap-[7px] rounded-[20px] bg-accent-tint px-3 py-1.5 text-xs font-extrabold text-accent-dark">
         <CheckCircle2 size={14} />
         {dialCode} {auth.phone} verified
       </div>
-      <h2 className="font-sans text-[26px] font-extrabold tracking-tight">Almost there</h2>
+      <h2 className="font-sans text-[26px] font-extrabold tracking-[-0.5px]">Almost there</h2>
       <p className="mb-5 mt-1.5 text-sm text-muted">
         Tell us a little about you to finish setting up.
       </p>
@@ -42,7 +44,7 @@ export function SignupDetailsStep() {
       ) : null}
 
       <Button onClick={completeSignup} className="mt-5 w-full">
-        Create account
+        Create my account
       </Button>
     </div>
   );

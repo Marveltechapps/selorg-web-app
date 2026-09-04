@@ -11,7 +11,13 @@ import {
   beginPaymentProcessing,
   confirmPaymentOtp as confirmPaymentOtpService,
   validatePaymentForm,
+} from "@/services/paymentService.mock";
+import {
+  openPaynimoCheckout,
+  paymentService,
+  pollUntilPaymentSettled,
 } from "@/services/paymentService";
+import { parseReturnUrl } from "@/lib/worldline";
 import type {
   DeliverySlotId,
   PayFormState,
@@ -45,12 +51,17 @@ interface CheckoutContextValue {
   payStep: PayStep;
   payError: string;
   payTxn: string;
+  pendingGatewayTxnId: string | null;
   submitPayment: () => Promise<void>;
   confirmPayOtp: () => Promise<boolean>;
   retryPayment: () => void;
   cancelPayment: () => void;
   resetPayStep: () => void;
   setPayTxn: (txn: string) => void;
+  runRealGatewaySession: (orderId: string) => Promise<void>;
+  completeGatewayReturn: (orderId: string, returnUrl: string) => Promise<"paid" | "failed" | "pending">;
+  abortGatewayPayment: (orderId: string) => Promise<void>;
+  pollPaymentStatus: (orderId: string) => Promise<"paid" | "pending" | "failed">;
 }
 
 const CheckoutContext = createContext<CheckoutContextValue | null>(null);
@@ -63,6 +74,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   const [payStep, setPayStep] = useState<PayStep>("details");
   const [payError, setPayError] = useState("");
   const [payTxn, setPayTxn] = useState("");
+  const [pendingGatewayTxnId, setPendingGatewayTxnId] = useState<string | null>(null);
 
   const setReceiverField = useCallback((field: keyof ReceiverInfo, value: string) => {
     setReceiver((s) => ({ ...s, [field]: value }));
@@ -100,17 +112,98 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     setPayStep("details");
     setPayForm((s) => ({ ...s, otp: "" }));
     setPayError("");
+    setPendingGatewayTxnId(null);
   }, []);
 
   const cancelPayment = useCallback(() => {
     setPayStep("details");
     setPayError("");
+    setPendingGatewayTxnId(null);
   }, []);
 
   const resetPayStep = useCallback(() => {
     setPayStep("details");
     setPayError("");
     setPayForm(INITIAL_PAY_FORM);
+    setPendingGatewayTxnId(null);
+  }, []);
+
+  const runRealGatewaySession = useCallback(async (orderId: string) => {
+    setPayError("");
+    setPayStep("processing");
+    try {
+      const session = await paymentService.createOrderPaymentSession(orderId);
+      setPendingGatewayTxnId(session.txnId);
+      await openPaynimoCheckout(session);
+      // Success navigates away via Paynimo returnUrl — no resolve here.
+    } catch (err) {
+      setPayError(
+        err instanceof Error
+          ? err.message
+          : "Could not start the payment. Please try again.",
+      );
+      setPayStep("failed");
+    }
+  }, []);
+
+  const completeGatewayReturn = useCallback(async (orderId: string, returnUrl: string) => {
+    setPayStep("processing");
+    setPayError("");
+    try {
+      const response = parseReturnUrl(returnUrl);
+      await paymentService.completePayment(orderId, pendingGatewayTxnId ?? "", response);
+      const result = await pollUntilPaymentSettled(orderId);
+      if (result === "paid") {
+        setPayStep("details");
+        setPendingGatewayTxnId(null);
+        return "paid" as const;
+      }
+      if (result === "failed") {
+        setPayError("Payment was not completed. Please try again.");
+        setPayStep("failed");
+        return "failed" as const;
+      }
+      return "pending" as const;
+    } catch (err) {
+      setPayError(err instanceof Error ? err.message : "Could not verify payment status");
+      setPayStep("failed");
+      return "failed" as const;
+    }
+  }, [pendingGatewayTxnId]);
+
+  const abortGatewayPayment = useCallback(async (orderId: string) => {
+    if (pendingGatewayTxnId) {
+      try {
+        await paymentService.abortPayment(orderId, pendingGatewayTxnId, "user_cancelled");
+      } catch {
+        /* best effort */
+      }
+    }
+    setPendingGatewayTxnId(null);
+    setPayStep("failed");
+    setPayError("Payment was cancelled.");
+  }, [pendingGatewayTxnId]);
+
+  const pollPaymentStatus = useCallback(async (orderId: string) => {
+    try {
+      const result = await pollUntilPaymentSettled(orderId);
+      if (result === "paid") {
+        setPayStep("details");
+        setPendingGatewayTxnId(null);
+        return "paid" as const;
+      }
+      if (result === "failed") {
+        const status = await paymentService.getPaymentStatus(orderId);
+        setPayError(status.latestPayment?.statusMessage || "Payment failed");
+        setPayStep("failed");
+        return "failed" as const;
+      }
+      return "pending" as const;
+    } catch (err) {
+      setPayError(err instanceof Error ? err.message : "Could not verify payment status");
+      setPayStep("failed");
+      return "failed" as const;
+    }
   }, []);
 
   return (
@@ -127,12 +220,17 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
         payStep,
         payError,
         payTxn,
+        pendingGatewayTxnId,
         submitPayment,
         confirmPayOtp,
         retryPayment,
         cancelPayment,
         resetPayStep,
         setPayTxn,
+        runRealGatewaySession,
+        completeGatewayReturn,
+        abortGatewayPayment,
+        pollPaymentStatus,
       }}
     >
       {children}

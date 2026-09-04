@@ -7,7 +7,9 @@ import {
   CreditCard,
   LogOut,
   MapPin,
+  MessageCircle,
   Package,
+  RefreshCw,
   Settings,
   User,
   Wallet,
@@ -17,13 +19,15 @@ import { useUI } from "@/context/UIContext";
 import { cn } from "@/lib/cn";
 
 const NAV_ITEMS = [
-  { href: "/account/profile", label: "Profile", Icon: User },
-  { href: "/account/orders", label: "Orders", Icon: Package },
-  { href: "/account/addresses", label: "Addresses", Icon: MapPin },
-  { href: "/account/wallet", label: "Wallet", Icon: Wallet },
-  { href: "/account/payments", label: "Payment methods", Icon: CreditCard },
+  { href: "/account/profile", label: "My Profile", Icon: User },
+  { href: "/account/orders", label: "My Orders", Icon: Package },
+  { href: "/account/addresses", label: "Saved Addresses", Icon: MapPin },
+  { href: "/account/wallet", label: "Selorg Wallet", Icon: Wallet },
+  { href: "/account/payments", label: "Payment Methods", Icon: CreditCard },
   { href: "/account/notifications", label: "Notifications", Icon: Bell },
   { href: "/account/preferences", label: "Preferences", Icon: Settings },
+  { href: "/account/refunds", label: "Refunds", Icon: RefreshCw },
+  { href: "/support", label: "Support", Icon: MessageCircle },
 ];
 
 export function AccountNav() {
@@ -32,7 +36,7 @@ export function AccountNav() {
   const { openModal } = useUI();
 
   return (
-    <aside className="rounded-2xl border border-line bg-white p-4 lg:sticky lg:top-24 lg:self-start">
+    <aside className="rounded-app border border-line bg-white p-4 min-[861px]:sticky min-[861px]:top-[130px] min-[861px]:self-start">
       <div className="mb-3 flex items-center gap-3 border-b border-line pb-4">
         <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-accent text-lg font-extrabold text-white">
           {profile.name.charAt(0)}
@@ -53,7 +57,7 @@ export function AccountNav() {
               pathname === href ? "bg-accent-tint text-accent-dark" : "text-ink hover:bg-black/5",
             )}
           >
-            <Icon size={16} /> {label}
+            <Icon size={17} className="shrink-0" /> {label}
           </Link>
         ))}
       </nav>

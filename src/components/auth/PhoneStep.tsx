@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import type { AuthMethod } from "@/types";
 import { DialCodePicker } from "./DialCodePicker";
+import { SignupStepper } from "./SignupStepper";
 
 export function PhoneStep() {
   const {
@@ -41,8 +42,10 @@ export function PhoneStep() {
         <button
           onClick={() => setAuthMode("login")}
           className={cn(
-            "flex-1 rounded-[10px] py-[11px] text-[13.5px] font-extrabold",
-            !isSignup ? "bg-accent text-white shadow" : "text-ink",
+            "flex-1 rounded-[10px] py-[11px] text-[13.5px] font-extrabold transition-all duration-200",
+            !isSignup
+              ? "bg-white text-accent-dark shadow-[0_2px_8px_-2px_rgba(40,60,20,.22)]"
+              : "bg-transparent text-muted",
           )}
         >
           Log in
@@ -50,13 +53,17 @@ export function PhoneStep() {
         <button
           onClick={() => setAuthMode("signup")}
           className={cn(
-            "flex-1 rounded-[10px] py-[11px] text-[13.5px] font-extrabold",
-            isSignup ? "bg-accent text-white shadow" : "text-ink",
+            "flex-1 rounded-[10px] py-[11px] text-[13.5px] font-extrabold transition-all duration-200",
+            isSignup
+              ? "bg-white text-accent-dark shadow-[0_2px_8px_-2px_rgba(40,60,20,.22)]"
+              : "bg-transparent text-muted",
           )}
         >
           Sign up
         </button>
       </div>
+
+      {isSignup ? <SignupStepper step={1} /> : null}
 
       <h2 className="font-sans text-[26px] font-extrabold tracking-tight">
         {isSignup ? "Create your account" : "Welcome back"}
@@ -75,7 +82,7 @@ export function PhoneStep() {
               onClick={() => setAuthMethod(m.id)}
               className={cn(
                 "flex-1 rounded-[9px] px-1 py-[9px] text-[13px] font-bold",
-                auth.method === m.id ? "bg-white text-ink shadow" : "text-muted",
+                auth.method === m.id ? "bg-white text-accent-dark shadow-sm" : "text-muted",
               )}
             >
               {m.label}
@@ -125,7 +132,7 @@ export function PhoneStep() {
                 onClick={() => setAuthMethod(m.id)}
                 className={cn(
                   "flex-1 rounded-[9px] px-1 py-[9px] text-[13px] font-bold",
-                  auth.method === m.id ? "bg-white text-ink shadow" : "text-muted",
+                  auth.method === m.id ? "bg-white text-accent-dark shadow-sm" : "text-muted",
                 )}
               >
                 {m.label}
@@ -143,9 +150,14 @@ export function PhoneStep() {
 
       <Button
         onClick={isSignup ? startSignup : startLogin}
+        disabled={auth.submitting}
         className={cn("w-full", isSignup ? "mt-5" : "mt-[22px]")}
       >
-        {isSignup ? "Send verification code" : "Continue"}
+        {auth.submitting
+          ? "Sending code…"
+          : isSignup
+            ? "Send verification code"
+            : "Continue"}
       </Button>
 
       {!isSignup ? (

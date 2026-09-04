@@ -27,6 +27,11 @@ interface SendOtpResponse {
   sessionId: string;
   channel: string;
   resendCooldownSeconds: number;
+  /** 'failed' means the provider rejected the message — no code is on its way.
+   *  Production turns that into an error response; non-production still returns a
+   *  session so the server-logged code can be used. */
+  deliveryStatus?: "sent" | "failed" | "pending";
+  devNote?: string;
 }
 
 interface VerifyOtpResponse {
@@ -41,18 +46,25 @@ interface VerifyOtpResponse {
   };
 }
 
+export type OtpIntent = "login" | "signup";
+
 /** POST /auth/send-otp — starts a login/signup OTP session. `identifier` is a
  *  phone number for the "sms"/"whatsapp" channels, or an email address for
  *  "email" — sent as the matching field, never both. Returns the sessionId
- *  that must be passed to verifyOtp/resendOtp. */
+ *  that must be passed to verifyOtp/resendOtp.
+ *
+ *  Request body matches selorg-customer-app / backend contract:
+ *  { phoneNumber, preferredChannel, intent } or { email, preferredChannel, intent }. */
 export async function sendOtp(
   identifier: string,
   channel: "sms" | "whatsapp" | "email" = "sms",
+  intent?: OtpIntent,
 ): Promise<SendOtpResponse> {
-  const body =
+  const base =
     channel === "email"
-      ? { email: identifier.trim().toLowerCase(), channel }
-      : { phoneNumber: formatPhoneForApi(identifier), channel };
+      ? { email: identifier.trim().toLowerCase(), preferredChannel: channel }
+      : { phoneNumber: formatPhoneForApi(identifier), preferredChannel: channel };
+  const body = intent ? { ...base, intent } : base;
   return apiPost<SendOtpResponse>("/auth/send-otp", body, { skipAuth: true });
 }
 
@@ -74,7 +86,9 @@ export async function verifyOtp(sessionId: string, otp: string): Promise<VerifyO
   return result;
 }
 
-export async function resendOtp(sessionId: string): Promise<{ channel: string; resendCooldownSeconds: number }> {
+export async function resendOtp(
+  sessionId: string,
+): Promise<{ channel: string; resendCooldownSeconds: number; deliveryStatus?: "sent" | "failed" | "pending" }> {
   return apiPost("/auth/resend-otp", { sessionId }, { skipAuth: true });
 }
 

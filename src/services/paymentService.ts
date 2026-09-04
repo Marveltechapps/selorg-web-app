@@ -1,72 +1,107 @@
-import { PAYMENT_OTP_CODE, PAYMENT_TIMINGS } from "@/lib/constants";
-import {
-  isValidCardNumber,
-  isValidCvv,
-  isValidExpiry,
-  isValidVpa,
-} from "@/lib/validation";
-import type { PayFormState, PaymentMethod } from "@/types";
+import { launchPaynimoCheckout } from "@/lib/paynimo";
+import { apiGet, apiPost } from "./api";
 
-export interface PaymentValidationResult {
-  ok: boolean;
-  error?: string;
+/**
+ * Worldline/Paynimo gateway integration (selorg-service
+ * src/modules/payments/{payments.routes,payments.controller,worldline.*}.ts).
+ * Session create, status poll, complete, and abort call the real backend;
+ * `openPaynimoCheckout` loads Paynimo's hosted checkout JS SDK.
+ */
+
+export interface WorldlineSessionPayload {
+  features: Record<string, unknown>;
+  consumerData: {
+    deviceId: string;
+    token: string;
+    returnUrl: string;
+    paymentMode: string;
+    merchantId: string;
+    currency: string;
+    consumerId: string;
+    consumerMobileNo?: string;
+    consumerEmailId?: string;
+    txnId: string;
+    totalAmount: string;
+    items: { itemId: string; amount: string; comAmt: string }[];
+    customStyle: Record<string, unknown>;
+  };
 }
 
-/** Mirrors source `submitPayment` validation branches. */
-export function validatePaymentForm(
-  method: PaymentMethod,
-  form: PayFormState,
-): PaymentValidationResult {
-  if (method === "upi") {
-    if (form.upiApp || isValidVpa(form.vpa)) return { ok: true };
-    return {
-      ok: false,
-      error: "Enter a valid UPI ID (e.g. name@okbank) or pick an app",
-    };
-  }
-  if (method === "card") {
-    if (!isValidCardNumber(form.cardNo)) {
-      return { ok: false, error: "Enter a valid 16-digit card number" };
-    }
-    if (!isValidExpiry(form.exp)) {
-      return { ok: false, error: "Enter expiry as MM/YY" };
-    }
-    if (!isValidCvv(form.cvv)) {
-      return { ok: false, error: "Enter the 3-digit CVV" };
-    }
-    if (!form.cardName.trim()) {
-      return { ok: false, error: "Enter the name on the card" };
-    }
-    return { ok: true };
-  }
-  if (method === "netbanking") {
-    if (!form.bank) {
-      return { ok: false, error: "Select your bank to continue" };
-    }
-    return { ok: true };
-  }
-  return { ok: true };
+export interface CreateSessionResult {
+  paymentId: string;
+  orderId: string;
+  txnId: string;
+  attemptNo: number;
+  hashAlgo: string;
+  sessionPayload: WorldlineSessionPayload;
 }
 
-/** Simulated gateway processing delay before the OTP prompt appears. */
-export function beginPaymentProcessing(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, PAYMENT_TIMINGS.submitToOtpMs));
+export interface PaymentStatusResult {
+  orderId: string;
+  orderPaymentStatus: "paid" | "pending" | "failed" | "cod_pending";
+  uiState: "WAITING_FOR_PAYMENT" | "PENDING_VERIFICATION" | "PAID" | "UNKNOWN" | "RETRY_AVAILABLE" | "FAILED";
+  recommendedAction: "NONE" | "CREATE_SESSION" | "POLL_STATUS" | "CONTACT_SUPPORT" | "RETRY_PAYMENT" | "OPEN_GATEWAY" | "GO_TO_ORDER";
+  latestPayment?: { txnId: string; attemptNo: number; status: string; statusCode?: string; statusMessage?: string; isExpired?: boolean };
 }
 
-/** Simulated OTP-confirmation processing; resolves with success/failure against the fixed demo code. */
-export function confirmPaymentOtp(
-  otp: string,
-): Promise<{ success: boolean; error?: string }> {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      if (otp === PAYMENT_OTP_CODE) {
-        resolve({ success: true });
-      } else {
-        resolve({
-          success: false,
-          error: "Authentication failed. The code you entered is incorrect.",
-        });
-      }
-    }, PAYMENT_TIMINGS.otpToPlacedMs);
-  });
+export interface CompletePaymentResult {
+  orderId: string;
+  txnId: string;
+  status: string;
+  statusCode?: string;
+  statusMessage?: string;
+  hashOk: boolean;
+  verificationError?: string;
+}
+
+export const paymentService = {
+  /** POST /payments/worldline/session — only valid for orders paid by card/upi/digital (not cash/pure-wallet). */
+  async createOrderPaymentSession(orderId: string): Promise<CreateSessionResult> {
+    return apiPost<CreateSessionResult>("/payments/worldline/session", {
+      orderId,
+      platform: "web",
+    });
+  },
+
+  /** GET /payments/worldline/status?orderId= — poll after the SDK reports completion (or on page return). */
+  async getPaymentStatus(orderId: string): Promise<PaymentStatusResult> {
+    return apiGet<PaymentStatusResult>(`/payments/worldline/status?orderId=${encodeURIComponent(orderId)}`);
+  },
+
+  /** POST /payments/worldline/complete — verify the gateway's client-side response server-side. */
+  async completePayment(orderId: string, txnId: string, gatewayResponse: object): Promise<CompletePaymentResult> {
+    return apiPost<CompletePaymentResult>("/payments/worldline/complete", {
+      orderId,
+      txnId,
+      response: gatewayResponse,
+    });
+  },
+
+  /** POST /payments/worldline/abort — client-initiated cancel (e.g. user closed the gateway tab). */
+  async abortPayment(orderId: string, txnId: string, reason?: string): Promise<void> {
+    await apiPost("/payments/worldline/abort", { orderId, txnId, reason });
+  },
+};
+
+/** Launch Paynimo hosted checkout. Resolves only on SDK load/launch errors — success redirects away. */
+export async function openPaynimoCheckout(session: CreateSessionResult): Promise<void> {
+  await launchPaynimoCheckout(session.sessionPayload);
+}
+
+/** Poll until payment is confirmed, failed, or retries exhausted. */
+export async function pollUntilPaymentSettled(
+  orderId: string,
+  maxAttempts = 8,
+  intervalMs = 1500,
+): Promise<"paid" | "failed" | "pending"> {
+  for (let i = 0; i < maxAttempts; i++) {
+    const status = await paymentService.getPaymentStatus(orderId);
+    if (status.uiState === "PAID" || status.orderPaymentStatus === "paid") return "paid";
+    if (status.uiState === "FAILED" || status.uiState === "RETRY_AVAILABLE") return "failed";
+    if (status.orderPaymentStatus === "failed") return "failed";
+    if (i < maxAttempts - 1) {
+      await new Promise((r) => setTimeout(r, intervalMs));
+    }
+  }
+  return "pending";
 }

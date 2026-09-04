@@ -2,21 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { RefreshCw, Zap } from "lucide-react";
+import { Leaf, RefreshCw, Zap } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAddresses } from "@/context/AddressContext";
 import { useRecentlyViewed } from "@/context/RecentlyViewedContext";
+import { useDeliveryEtaLabel } from "@/context/DeliveryContext";
 import { decorateProduct } from "@/lib/products";
 import { formatDiscountPct, formatMoney } from "@/lib/money";
-import { PDP_INFO_ROWS } from "@/lib/constants";
-import { getReviewSummary } from "@/lib/reviews";
+import { categoryHref } from "@/lib/categories";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { Button } from "@/components/ui/Button";
-import { StarRating } from "@/components/product/StarRating";
 import { QuantityStepper } from "@/components/product/QuantityStepper";
 import { VariantSelector } from "@/components/product/VariantSelector";
 import { ProductGallery } from "@/components/product/ProductGallery";
-import { ReviewSummaryBlock } from "@/components/product/ReviewSummaryBlock";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import type { Category, Product } from "@/types";
 
@@ -36,10 +34,13 @@ export function ProductClient({
   const [variantIndex, setVariantIndex] = useState(cartVariant[product.id] ?? 0);
   const variant = product.variants[variantIndex] ?? product.variants[0]!;
   const decorated = decorateProduct(product, cart[product.id] ?? 0);
-  const reviews = getReviewSummary(product.id);
   const selHasDiscount = variant.mrp > variant.price;
   const selDiscount = selHasDiscount ? Math.round((1 - variant.price / variant.mrp) * 100) : 0;
   const address = addresses.find((a) => a.id === selectedAddr);
+  // Live ETA for the selected address first; the catalog's own `deliveryInfo`
+  // string is the fallback before a location is set.
+  const eta = useDeliveryEtaLabel();
+  const deliveryLine = eta ? `${eta} delivery` : product.deliveryInfo ?? "Fast delivery";
 
   useEffect(() => {
     pushRecent(product.id);
@@ -47,11 +48,11 @@ export function ProductClient({
   }, [product.id]);
 
   return (
-    <div className="mx-auto w-full max-w-[1680px] px-4 pt-5 pb-14 sm:px-8">
+    <div className="wrap pb-14 pt-5">
       <Breadcrumb
         items={[
           { label: "Home", href: "/" },
-          { label: category.name, href: `/category/${category.id}` },
+          { label: category.name, href: categoryHref(category) },
           { label: product.name },
         ]}
       />
@@ -64,12 +65,9 @@ export function ProductClient({
             <span className="text-[12.5px] font-extrabold uppercase tracking-[.4px] text-accent-dark">{product.brand}</span>
             <h1 className="mt-1.5 mb-2.5 font-sans text-2xl font-extrabold leading-[1.1] tracking-[-0.8px] sm:text-[32px]">{product.name}</h1>
             <div className="flex flex-wrap items-center gap-3.5">
-              <span className="flex items-center gap-[5px] rounded-[9px] bg-accent-tint px-[11px] py-[5px] text-[13px] font-extrabold text-accent-dark">
-                <StarRating rating={product.rating} showValue={false} size={13} />
-                {product.rating.toFixed(1)}
+              <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-accent-dark">
+                <Leaf size={16} /> Certified Organic
               </span>
-              <span className="text-[13px] text-muted">{product.sold}+ sold</span>
-              <span className="text-[13px] font-bold text-accent-dark">🌿 Certified Organic</span>
             </div>
           </div>
 
@@ -115,7 +113,7 @@ export function ProductClient({
                   variant="secondary"
                   size="lg"
                   className="flex-1"
-                  onClick={() => addToCart(product.id, variantIndex)}
+                  onClick={() => addToCart(product.id, variantIndex, product)}
                 >
                   Add to cart
                 </Button>
@@ -123,7 +121,7 @@ export function ProductClient({
                   size="lg"
                   className="flex-1"
                   onClick={() => {
-                    addToCart(product.id, variantIndex);
+                    addToCart(product.id, variantIndex, product);
                     router.push("/checkout");
                   }}
                 >
@@ -137,7 +135,7 @@ export function ProductClient({
             <div className="flex items-center gap-[11px] rounded-xl border border-line bg-white p-3.5">
               <Zap size={20} className="shrink-0 text-accent-dark" />
               <div>
-                <div className="text-[13px] font-extrabold">12 min delivery</div>
+                <div className="text-[13px] font-extrabold">{deliveryLine}</div>
                 <div className="text-[11.5px] text-muted">
                   To {address?.area ?? "your address"}
                 </div>
@@ -152,30 +150,43 @@ export function ProductClient({
             </div>
           </div>
 
+          {/* Every value below comes from `GET /products/:id`; anything the
+              catalog hasn't filled in is omitted rather than substituted with
+              generic copy. */}
           <div className="border-t border-line pt-[18px]">
-            <h3 className="mb-2 text-[15px] font-extrabold">About this product</h3>
-            <p className="text-sm leading-relaxed text-[#4a4d43]">
-              Sourced fresh from certified organic farms, our {product.name} is handpicked for
-              quality and delivered at peak freshness. No pesticides, no preservatives — just
-              clean, wholesome goodness for your family.
-            </p>
+            {product.about ? (
+              <>
+                <h3 className="mb-2 text-[15px] font-extrabold">About this product</h3>
+                <p className="text-sm leading-relaxed text-[#4a4d43]">{product.about}</p>
+              </>
+            ) : null}
+
+            {product.healthBenefits ? (
+              <>
+                <h3 className="mb-2 mt-4 text-[15px] font-extrabold">Health benefits</h3>
+                <p className="text-sm leading-relaxed text-[#4a4d43]">{product.healthBenefits}</p>
+              </>
+            ) : null}
+
+            {product.nutrition ? (
+              <>
+                <h3 className="mb-2 mt-4 text-[15px] font-extrabold">Nutrition</h3>
+                <p className="text-sm leading-relaxed text-[#4a4d43]">{product.nutrition}</p>
+              </>
+            ) : null}
+
             <dl className="mt-4 grid grid-cols-2 gap-x-2 gap-y-0">
               <InfoRow label="Brand" value={product.brand} />
               <InfoRow label="Net weight" value={variant.label} />
-              <InfoRow label="Shelf life" value={PDP_INFO_ROWS.shelfLife} />
-              <InfoRow label="Origin" value={PDP_INFO_ROWS.origin} />
-              <InfoRow label="Type" value={PDP_INFO_ROWS.type} />
-              <InfoRow label="Storage" value={PDP_INFO_ROWS.storage} />
+              <InfoRow label="Shelf life" value={product.shelfLife} />
+              <InfoRow label="Origin" value={product.origin} />
             </dl>
           </div>
         </div>
       </div>
 
-      <section className="mt-[30px]">
-        <h2 className="mb-4 font-sans text-[22px] font-extrabold tracking-[-0.6px]">Ratings &amp; reviews</h2>
-        <ReviewSummaryBlock summary={reviews} />
-      </section>
-
+      {/* No ratings/reviews section: selorg-service has no review system, so
+          there is nothing to render that wouldn't be invented. */}
       {related.length > 0 ? (
         <section className="mt-[30px]">
           <h2 className="mb-4 font-sans text-[22px] font-extrabold tracking-[-0.6px]">You might also like</h2>
@@ -186,7 +197,8 @@ export function ProductClient({
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value }: { label: string; value?: string }) {
+  if (!value) return null;
   return (
     <>
       <dt className="border-b border-line py-2.5 text-[13px] text-muted">{label}</dt>

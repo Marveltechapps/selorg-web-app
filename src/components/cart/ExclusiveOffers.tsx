@@ -2,16 +2,17 @@
 
 import { Tag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import { COUPONS } from "@/lib/data/catalog";
+import { useCouponList } from "@/hooks/useCouponList";
 
 export function ExclusiveOffers() {
-  const { couponApplied, setCoupon, applyCoupon } = useCart();
+  const { couponApplied, setCoupon, applyCoupon, totals } = useCart();
+  const coupons = useCouponList(totals.sub);
 
   return (
     <div className="rounded-2xl border border-line bg-white px-5 py-[18px]">
       <h3 className="mb-3 text-sm font-extrabold">Exclusive offers for you</h3>
       <div className="flex flex-col gap-3">
-        {COUPONS.map((c) => {
+        {coupons.map((c) => {
           const applied = couponApplied?.code === c.code;
           return (
             <div key={c.code} className="flex items-center gap-2.5">

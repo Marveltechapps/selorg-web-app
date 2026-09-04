@@ -1,27 +1,49 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, MapPin, Receipt } from "lucide-react";
+import { ArrowLeft, Download, MapPin, Receipt, Star } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useOrders } from "@/context/OrdersContext";
 import { decorateOrder } from "@/lib/orders";
 import { formatMoney } from "@/lib/money";
-import { Badge } from "@/components/ui/Badge";
+import { orderService } from "@/services/orderService";
 import { Button } from "@/components/ui/Button";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { LiveTrackingMap } from "@/components/orders/LiveTrackingMap";
 import { RiderCard } from "@/components/orders/RiderCard";
+import { useUI } from "@/context/UIContext";
 
 export function OrderDetailClient({ orderId }: { orderId: string }) {
   const loggedIn = useRequireAuth();
   const router = useRouter();
-  const { getOrder, cancelOrder, reorder, trackProgress, etaSecs, startTracking, resetTracking } =
-    useOrders();
+  const { showToast } = useUI();
+  const {
+    getOrder,
+    fetchOrderById,
+    orderDetailLoading,
+    cancelOrder,
+    reorder,
+    rateOrder,
+    trackProgress,
+    etaSecs,
+    riderInfo,
+    startTracking,
+    resetTracking,
+  } = useOrders();
   const order = getOrder(orderId);
   const decorated = order ? decorateOrder(order) : null;
   const trackLive = decorated?.status === "Out for delivery";
+  const [rating, setRating] = useState(0);
+  const [ratingComment, setRatingComment] = useState("");
+  const [ratingSubmitting, setRatingSubmitting] = useState(false);
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
+
+  useEffect(() => {
+    if (loggedIn) void fetchOrderById(orderId);
+  }, [fetchOrderById, loggedIn, orderId]);
 
   useEffect(() => {
     if (trackLive) startTracking(orderId);
@@ -29,7 +51,76 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackLive, orderId]);
 
+  const downloadInvoice = async () => {
+    if (orderId.startsWith("LOCAL-")) {
+      showToast("Invoice is only available for real orders");
+      return;
+    }
+    setInvoiceLoading(true);
+    try {
+      const invoice = await orderService.getInvoice(orderId);
+      const lines = [
+        `INVOICE ${invoice.invoiceNumber}`,
+        `Order: ${invoice.orderNumber}`,
+        `Date: ${new Date(invoice.orderDate).toLocaleString("en-IN")}`,
+        `Payment: ${invoice.paymentMethod}`,
+        `Deliver to: ${invoice.deliveryAddress}`,
+        "",
+        ...invoice.items.map(
+          (i) =>
+            `${i.name} x${i.quantity} — ${formatMoney(i.total)}${i.variantSize ? ` (${i.variantSize})` : ""}`,
+        ),
+        "",
+        `Subtotal: ${formatMoney(invoice.subtotal)}`,
+        `Delivery: ${formatMoney(invoice.deliveryFee)}`,
+        `Handling: ${formatMoney(invoice.handlingCharge)}`,
+        invoice.discount > 0 ? `Discount: -${formatMoney(invoice.discount)}` : "",
+        `Total: ${formatMoney(invoice.totalAmount)}`,
+        "",
+        invoice.taxInfo?.note ?? "",
+      ].filter(Boolean);
+
+      const blob = new Blob([lines.join("\n")], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${invoice.invoiceNumber}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      showToast("Could not download invoice");
+    } finally {
+      setInvoiceLoading(false);
+    }
+  };
+
+  const submitRating = async () => {
+    if (rating < 1) {
+      showToast("Please select a rating");
+      return;
+    }
+    setRatingSubmitting(true);
+    try {
+      await rateOrder(orderId, rating, ratingComment || undefined);
+      setRating(0);
+      setRatingComment("");
+    } catch {
+      showToast("Could not submit rating");
+    } finally {
+      setRatingSubmitting(false);
+    }
+  };
+
   if (!loggedIn) return null;
+
+  if (orderDetailLoading && !order) {
+    return (
+      <div className="mx-auto flex max-w-[900px] flex-col items-center gap-4 px-4 py-24 text-center">
+        <div className="h-10 w-10 animate-spin-slow rounded-full border-4 border-[#eeefe7] border-t-accent" />
+        <p className="text-sm text-muted">Loading order details…</p>
+      </div>
+    );
+  }
 
   if (!order || !decorated) {
     return (
@@ -43,7 +134,7 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-4 pb-9 pt-[18px] sm:px-8">
+    <div className="wrap max-w-[1240px] pb-9 pt-[18px]">
       <div className="mb-5 flex items-center gap-3">
         <button
           onClick={() => router.back()}
@@ -53,19 +144,21 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
           <ArrowLeft size={17} />
         </button>
         <div>
-          <h1 className="text-2xl font-extrabold tracking-[-0.6px]">Order #{order.id}</h1>
+          <h1 className="font-sans text-2xl font-extrabold tracking-[-0.6px]">Order #{order.id}</h1>
           <div className="text-[12.5px] text-muted">Placed on {order.date}</div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_396px]">
-        {/* odSide: status/timeline + live tracking + rider */}
         <div className="order-1 flex min-w-0 flex-col gap-3.5 min-[1081px]:sticky min-[1081px]:top-24 min-[1081px]:order-2">
           <div className="rounded-2xl border border-line bg-white p-[22px]">
             <div className="mb-5 flex items-center justify-between">
-              <Badge tone={decorated.cancelled ? "warn" : decorated.isDelivered ? "accent" : "star"}>
+              <span
+                className="rounded-[20px] px-3.5 py-[7px] text-[13px] font-extrabold"
+                style={{ background: decorated.badgeBg, color: decorated.statusColor }}
+              >
                 {order.status}
-              </Badge>
+              </span>
               {!decorated.cancelled ? (
                 <span className="text-[13px] font-bold text-accent-dark">{order.eta}</span>
               ) : null}
@@ -82,24 +175,64 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
 
           {trackLive ? (
             <>
-              <LiveTrackingMap progress={trackProgress} etaSecs={etaSecs} />
-              <RiderCard />
+              <LiveTrackingMap
+                progress={trackProgress}
+                etaSecs={etaSecs}
+                riderLat={riderInfo?.latitude}
+                riderLng={riderInfo?.longitude}
+              />
+              <RiderCard rider={riderInfo} progress={trackProgress} />
             </>
+          ) : null}
+
+          {decorated.isDelivered && !orderId.startsWith("LOCAL-") ? (
+            <div className="rounded-2xl border border-line bg-white p-[22px]">
+              <h3 className="mb-3 text-sm font-extrabold">Rate your order</h3>
+              <div className="mb-3 flex gap-1">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setRating(n)}
+                    className={n <= rating ? "text-warn" : "text-line"}
+                  >
+                    <Star size={22} fill={n <= rating ? "currentColor" : "none"} />
+                  </button>
+                ))}
+              </div>
+              <textarea
+                value={ratingComment}
+                onChange={(e) => setRatingComment(e.target.value)}
+                placeholder="Optional feedback…"
+                className="mb-3 w-full rounded-xl border border-line p-3 text-sm outline-none focus:border-accent"
+                rows={2}
+              />
+              <Button
+                size="sm"
+                disabled={ratingSubmitting || rating < 1}
+                onClick={() => void submitRating()}
+              >
+                Submit rating
+              </Button>
+            </div>
           ) : null}
         </div>
 
-        {/* odMain: items, address/bill, actions */}
         <div className="order-2 flex min-w-0 flex-col gap-3.5 min-[1081px]:order-1">
           <div className="rounded-2xl border border-line bg-white p-[22px]">
             <h2 className="mb-3.5 text-[15px] font-extrabold">Items ({order.items.length})</h2>
             <div className="flex flex-col">
               {order.items.map((item, i) => (
-                <div key={i} className="flex items-center gap-3 border-b border-line py-2.5">
+                <div key={i} className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0">
                   <span
-                    className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[11px] bg-[#f6f6f0] text-xl"
-                    style={{ background: item.bg }}
+                    className="relative flex h-[50px] w-[50px] shrink-0 items-center justify-center overflow-hidden rounded-[11px] bg-[#f6f6f0] text-xl"
+                    style={item.photo ? undefined : { background: item.bg }}
                   >
-                    {item.emoji}
+                    {item.photo ? (
+                      <Image src={item.photo} alt={item.name} fill sizes="50px" className="object-cover" />
+                    ) : (
+                      item.emoji
+                    )}
                   </span>
                   <div className="flex-1">
                     <div className="text-sm font-bold">{item.name}</div>
@@ -113,14 +246,14 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
 
           <div className="grid grid-cols-1 gap-3.5 min-[600px]:grid-cols-2">
             <div className="rounded-2xl border border-line bg-white p-5">
-              <h2 className="mb-3 flex items-center gap-1.5 text-sm font-extrabold">
+              <h2 className="mb-3 flex items-center gap-[7px] text-sm font-extrabold">
                 <MapPin size={15} className="text-accent-dark" /> Delivery address
               </h2>
               <p className="text-[13.5px] font-bold">{order.addr.name} · {order.addr.type}</p>
               <p className="mt-1 text-[13px] text-[#4a4d43]">{order.addr.line}, {order.addr.area}</p>
             </div>
             <div className="rounded-2xl border border-line bg-white p-5">
-              <h2 className="mb-3 flex items-center gap-1.5 text-sm font-extrabold">
+              <h2 className="mb-3 flex items-center gap-[7px] text-sm font-extrabold">
                 <Receipt size={15} className="text-accent-dark" /> Bill details
               </h2>
               <Row label="Subtotal" value={formatMoney(order.sub)} />
@@ -137,10 +270,21 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
             </div>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button onClick={() => reorder(order.id)} className="flex-1">
               Reorder items
             </Button>
+            {!orderId.startsWith("LOCAL-") ? (
+              <Button
+                variant="outline"
+                onClick={() => void downloadInvoice()}
+                disabled={invoiceLoading}
+                className="flex-1"
+              >
+                <Download size={16} className="mr-1.5 inline" />
+                {invoiceLoading ? "Downloading…" : "Download invoice"}
+              </Button>
+            ) : null}
             {decorated.canCancel ? (
               <Button variant="danger" onClick={() => cancelOrder(order.id)} className="flex-1">
                 Cancel order

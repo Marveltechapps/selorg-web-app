@@ -2,12 +2,15 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CreditCard, Lock, MapPin, Plus, User, Zap } from "lucide-react";
+import { ArrowLeft, CreditCard, Lock, MapPin, Plus, User, Wallet, Zap } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useAddresses } from "@/context/AddressContext";
 import { useCart } from "@/context/CartContext";
+import { useCartTotals } from "@/hooks/useCartTotals";
 import { useWallet } from "@/context/WalletContext";
 import { useCheckout } from "@/context/CheckoutContext";
+import { useOrders } from "@/context/OrdersContext";
+import { getToken } from "@/services/session";
 import { AddressCard } from "@/components/checkout/AddressCard";
 import { SlotPicker } from "@/components/checkout/SlotPicker";
 import { PaymentMethodPicker } from "@/components/checkout/PaymentMethodPicker";
@@ -17,16 +20,20 @@ import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { formatMoney } from "@/lib/money";
 import { useUI } from "@/context/UIContext";
+import { useState } from "react";
 
 export function CheckoutClient() {
   const loggedIn = useRequireAuth();
   const router = useRouter();
-  const { openModal } = useUI();
+  const { openModal, showToast } = useUI();
+  const [placingOrder, setPlacingOrder] = useState(false);
   const { addresses, selectedAddr, selectAddr } = useAddresses();
-  const { lines, totals } = useCart();
+  const { lines } = useCart();
+  const totals = useCartTotals();
   const { wallet, toggleWalletCheckout } = useWallet();
   const { slot, setSlot, paymentMethod, setPaymentMethod, receiver, setReceiverField, resetPayStep } =
     useCheckout();
+  const { placeOrder } = useOrders();
 
   if (!loggedIn) return null;
 
@@ -35,17 +42,35 @@ export function CheckoutClient() {
     return null;
   }
 
-  const startPayment = () => {
+  const startPayment = async () => {
     resetPayStep();
+    // COD and zero-due carts (full wallet / full coupon) skip the gateway UI.
+    // Partial wallet + online remainder keeps grand > 0 and goes through placeOrder
+    // with paymentMethodType:"wallet", then Worldline for onlineAmountDue.
     if (paymentMethod === "cod" || totals.grand === 0) {
       router.push("/checkout/payment?direct=1");
+      return;
+    }
+    if (getToken()) {
+      // The real gateway needs an existing order to create a payment session
+      // for — place it now (pending/unpaid) without clearing the cart, since
+      // the backend itself only clears the cart once payment is confirmed.
+      setPlacingOrder(true);
+      try {
+        const id = await placeOrder({ clearCartOnSuccess: false });
+        router.push(`/checkout/payment?orderId=${id}`);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Could not place your order. Please try again.");
+      } finally {
+        setPlacingOrder(false);
+      }
       return;
     }
     router.push("/checkout/payment");
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-8">
+    <div className="wrap pb-9 pt-[18px]">
       <div className="mb-5 flex items-center gap-3">
         <button
           onClick={() => router.back()}
@@ -54,19 +79,19 @@ export function CheckoutClient() {
         >
           <ArrowLeft size={16} />
         </button>
-        <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">Checkout</h1>
+        <h1 className="font-sans text-[28px] font-extrabold tracking-[-0.7px]">Checkout</h1>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_372px]">
+      <div className="grid grid-cols-1 gap-[28px] min-[1041px]:grid-cols-[minmax(0,1fr)_372px]">
         <div className="flex flex-col gap-4">
-          <section className="rounded-2xl border border-line bg-white p-5">
+          <section className="rounded-app border border-line bg-white p-5">
             <div className="mb-3.5 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-extrabold">
-                <MapPin size={16} className="text-accent-dark" /> Delivery address
+              <h2 className="flex items-center gap-2 text-base font-extrabold">
+                <MapPin size={18} className="text-accent-dark" /> Delivery address
               </h2>
               <button
                 onClick={() => openModal({ type: "address" })}
-                className="flex items-center gap-1 text-xs font-bold text-accent-dark"
+                className="flex items-center gap-1 text-[13px] font-bold text-accent-dark"
               >
                 <Plus size={14} /> Add new
               </button>
@@ -85,10 +110,10 @@ export function CheckoutClient() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-line bg-white p-5">
+          <section className="rounded-app border border-line bg-white p-5">
             <div className="mb-1 flex items-center gap-2">
-              <User size={16} className="text-accent-dark" />
-              <h2 className="text-sm font-extrabold">Receiver details</h2>
+              <User size={18} className="text-accent-dark" />
+              <h2 className="text-base font-extrabold">Receiver details</h2>
               <span className="rounded-full border border-line bg-black/[0.03] px-2.5 py-0.5 text-[11px] font-bold text-muted">
                 Optional
               </span>
@@ -99,52 +124,61 @@ export function CheckoutClient() {
             <ReceiverForm receiver={receiver} setField={setReceiverField} />
           </section>
 
-          <section className="rounded-2xl border border-line bg-white p-5">
-            <h2 className="mb-3.5 flex items-center gap-2 text-sm font-extrabold">
-              <Zap size={16} className="text-accent-dark" /> Delivery slot
+          <section className="rounded-app border border-line bg-white p-5">
+            <h2 className="mb-3.5 flex items-center gap-2 text-base font-extrabold">
+              <Zap size={18} className="text-accent-dark" /> Delivery slot
             </h2>
             <SlotPicker selected={slot} onSelect={setSlot} />
           </section>
 
-          <section className="rounded-2xl border border-line bg-white p-5">
-            <h2 className="mb-3.5 flex items-center gap-2 text-sm font-extrabold">
-              <CreditCard size={16} className="text-accent-dark" /> Payment method
+          <section className="rounded-app border border-line bg-white p-5">
+            <h2 className="mb-3.5 flex items-center gap-2 text-base font-extrabold">
+              <CreditCard size={18} className="text-accent-dark" /> Payment method
             </h2>
             <PaymentMethodPicker selected={paymentMethod} onSelect={setPaymentMethod} />
           </section>
         </div>
 
-        <div className="flex flex-col gap-4 lg:sticky lg:top-[130px] lg:self-start">
-          <div className="rounded-2xl border border-line bg-white p-5">
-            <div className="mb-3.5 flex items-baseline justify-between">
-              <span className="text-sm font-extrabold">Order summary</span>
-              <span className="text-xs font-bold text-muted">{totals.count} items</span>
-            </div>
-            <div className="flex max-h-[230px] flex-col gap-2.5 overflow-y-auto">
-              {lines.map((l) => (
-                <div key={l.product.id} className="flex items-center gap-2.5">
-                  <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[10px] border border-line">
-                    <Image src={l.product.photo} alt={l.product.name} fill sizes="44px" className="object-cover" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[12.5px] font-bold leading-tight">{l.product.name}</div>
-                    <div className="text-[11px] text-muted">
-                      {l.variant.label} · Qty {l.qty}
-                    </div>
-                  </div>
-                  <span className="text-[13px] font-extrabold">{formatMoney(l.lineTotal)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
+        <div className="flex flex-col gap-4 min-[1041px]:sticky min-[1041px]:top-[130px] min-[1041px]:self-start">
           <BillSummary
             variant="checkout"
             totals={totals}
+            title={null}
+            header={
+              <>
+                <div className="mb-3.5 flex items-baseline justify-between">
+                  <span className="text-base font-extrabold">Order summary</span>
+                  <span className="text-[12.5px] font-bold text-muted">{totals.count} items</span>
+                </div>
+                <div className="mb-3.5 flex max-h-[230px] flex-col gap-2.5 overflow-y-auto">
+                  {lines.map((l) => (
+                    <div key={l.product.id} className="flex items-center gap-2.5">
+                      <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[10px] bg-[#f6f6f0]">
+                        <Image src={l.product.photo} alt={l.product.name} fill sizes="44px" className="object-cover" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[12.5px] font-bold leading-tight">{l.product.name}</div>
+                        <div className="text-[11px] text-muted">
+                          {l.variant.label} &middot; Qty {l.qty}
+                        </div>
+                      </div>
+                      <span className="text-[13px] font-extrabold">{formatMoney(l.lineTotal)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mb-3.5 border-t border-line" />
+              </>
+            }
             showWalletToggle={
               wallet.balance > 0 ? (
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted">Use wallet ({formatMoney(wallet.balance)} available)</span>
+                <div className="flex items-center justify-between gap-3 rounded-[11px] border border-[#dbe6cb] bg-accent-tint px-[13px] py-[11px]">
+                  <span className="flex min-w-0 items-center gap-[9px]">
+                    <Wallet size={17} className="shrink-0 text-accent-dark" />
+                    <span>
+                      <span className="block text-[12.5px] font-extrabold text-accent-dark">Pay with wallet</span>
+                      <span className="block text-[11.5px] text-muted">Balance {formatMoney(wallet.balance)}</span>
+                    </span>
+                  </span>
                   <Switch checked={wallet.useAtCheckout} onChange={toggleWalletCheckout} />
                 </div>
               ) : undefined
@@ -154,10 +188,10 @@ export function CheckoutClient() {
                 <Button
                   size="lg"
                   className="mt-4 w-full"
-                  disabled={!selectedAddr}
-                  onClick={startPayment}
+                  disabled={!selectedAddr || placingOrder}
+                  onClick={() => void startPayment()}
                 >
-                  {paymentMethod === "cod" ? "Place order" : "Pay now"} · {formatMoney(totals.grand)}
+                  {placingOrder ? "Placing order…" : `${paymentMethod === "cod" ? "Place order" : "Proceed to pay"} · ${formatMoney(totals.grand)}`}
                 </Button>
                 <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11.5px] text-muted">
                   <Lock size={12} /> 100% secure payments

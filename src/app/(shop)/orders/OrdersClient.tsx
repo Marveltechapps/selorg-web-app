@@ -15,8 +15,8 @@ export function OrdersClient() {
   if (!loggedIn) return null;
 
   return (
-    <div className="mx-auto w-full max-w-[820px] px-4 pb-9 pt-[18px] sm:px-8">
-      <h1 className="mb-4 text-[28px] font-extrabold tracking-[-0.7px]">My orders</h1>
+    <div className="wrap pb-9 pt-[18px]">
+      <h1 className="mb-4 font-sans text-[28px] font-extrabold tracking-[-0.7px]">My orders</h1>
 
       {orders.length === 0 ? (
         <EmptyState
@@ -30,7 +30,7 @@ export function OrdersClient() {
           }
         />
       ) : (
-        <div className="flex flex-col gap-3.5">
+        <div className="flex max-w-[820px] flex-col gap-3.5">
           {orders.map((o) => (
             <OrderCard key={o.id} order={o} />
           ))}

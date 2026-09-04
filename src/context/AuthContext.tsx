@@ -10,6 +10,7 @@ import {
 } from "react";
 import * as authService from "@/services/authService";
 import { getSessionUser, getToken, onAuthChange } from "@/services/session";
+import { formatAuthError } from "@/lib/apiError";
 import { isValidEmail, isValidPhone10, last10Digits } from "@/lib/validation";
 import { DIAL_CODES } from "@/lib/constants";
 import type {
@@ -23,6 +24,8 @@ import { useUI } from "./UIContext";
 import { useAccountReset } from "./AccountResetContext";
 
 interface AuthContextValue {
+  /** False until the client has read persisted session state (avoids SSR/client mismatch). */
+  authReady: boolean;
   auth: AuthState;
   profile: UserProfile;
   signup: SignupDraft;
@@ -48,6 +51,10 @@ interface AuthContextValue {
   profileEditing: boolean;
   profileDraft: UserProfile;
   profileError: string;
+  /** Backend rule: once a phone is OTP-verified it is immutable
+   *  (`PHONE_LOCKED`), so the number is shown read-only rather than offering a
+   *  re-verification the server would reject. */
+  phoneLocked: boolean;
   startEditProfile: () => void;
   cancelEditProfile: () => void;
   setProfileField: (field: keyof UserProfile, value: string) => void;
@@ -55,6 +62,7 @@ interface AuthContextValue {
   // phone-change re-verification
   phoneOtp: string;
   phoneOtpError: string;
+  otpError: string;
   setPhoneOtp: (otp: string) => void;
   verifyPhoneChange: () => Promise<void>;
   cancelPhoneOtp: () => void;
@@ -75,14 +83,10 @@ const INITIAL_AUTH: AuthState = {
 
 const INITIAL_SIGNUP: SignupDraft = { name: "", phone: "", email: "", referral: "" };
 
-/** Maps an ApiError/Error to the text shown under the phone/otp form. */
-function errorMessage(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback;
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { showToast, closeModal, openModal } = useUI();
   const { triggerAccountReset } = useAccountReset();
+  const [authReady, setAuthReady] = useState(false);
   const [auth, setAuth] = useState<AuthState>(INITIAL_AUTH);
   const [profile, setProfile] = useState<UserProfile>({ name: "", email: "", phone: "" });
   const [signup, setSignup] = useState<SignupDraft>(INITIAL_SIGNUP);
@@ -95,8 +99,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profileError, setProfileError] = useState("");
   const [phoneOtp, setPhoneOtp] = useState("");
   const [phoneOtpError, setPhoneOtpError] = useState("");
+  const [otpError, setOtpError] = useState("");
   const [phoneChangeSessionId, setPhoneChangeSessionId] = useState("");
   const [pendingProfileSave, setPendingProfileSave] = useState<UserProfile | null>(null);
+  const [phoneLocked, setPhoneLocked] = useState(false);
 
   // Restore a persisted session on mount / when it changes in another tab.
   useEffect(() => {
@@ -111,10 +117,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
         setProfile(restored);
         setProfileDraft(restored);
+        setPhoneLocked(Boolean(user.phoneVerified && user.phone));
         setAuth((s) => ({ ...s, loggedIn: true }));
       } else {
+        setPhoneLocked(false);
         setAuth((s) => (s.loggedIn ? { ...s, loggedIn: false } : s));
       }
+      setAuthReady(true);
     };
     hydrate();
     return onAuthChange(hydrate);
@@ -140,6 +149,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const channelForMethod = (method: AuthMethod): "sms" | "whatsapp" | "email" =>
     method === "whatsapp" ? "whatsapp" : method === "email" ? "email" : "sms";
 
+  /** The backend still hands back a usable session when the provider rejected the
+   *  message (non-production only), so without this the OTP screen would sit there
+   *  waiting for a code that was never sent. */
+  const warnIfUndelivered = useCallback(
+    (deliveryStatus?: string) => {
+      if (deliveryStatus === "failed") {
+        showToast("Code could not be delivered — check the server SMS configuration");
+      }
+    },
+    [showToast],
+  );
+
   const startSignup = useCallback(async () => {
     const result = validateSignupPhoneOrEmail(auth);
     if (!result.ok) {
@@ -147,16 +168,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     setSignupError("");
+    setOtpError("");
     setSignup((s) => ({ ...s, phone: auth.phone }));
     setAuth((s) => ({ ...s, submitting: true }));
     try {
-      const { sessionId } = await authService.sendOtp(auth.phone, channelForMethod(auth.method));
+      const { sessionId, deliveryStatus } = await authService.sendOtp(
+        auth.phone,
+        channelForMethod(auth.method),
+        "signup",
+      );
       setAuth((s) => ({ ...s, step: "otp", sessionId, submitting: false }));
+      warnIfUndelivered(deliveryStatus);
     } catch (err) {
-      setSignupError(errorMessage(err, "Could not send the code. Please try again."));
+      setSignupError(formatAuthError(err, "Could not send the code. Please try again."));
       setAuth((s) => ({ ...s, submitting: false }));
     }
-  }, [auth]);
+  }, [auth, warnIfUndelivered]);
 
   const startLogin = useCallback(async () => {
     const result = validateSignupPhoneOrEmail(auth);
@@ -165,29 +192,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     setSignupError("");
+    setOtpError("");
     setAuth((s) => ({ ...s, submitting: true }));
     try {
-      const { sessionId } = await authService.sendOtp(auth.phone, channelForMethod(auth.method));
+      const { sessionId, deliveryStatus } = await authService.sendOtp(
+        auth.phone,
+        channelForMethod(auth.method),
+        "login",
+      );
       setAuth((s) => ({ ...s, step: "otp", sessionId, submitting: false }));
+      warnIfUndelivered(deliveryStatus);
     } catch (err) {
-      setSignupError(errorMessage(err, "Could not send the code. Please try again."));
+      setSignupError(formatAuthError(err, "Could not send the code. Please try again."));
       setAuth((s) => ({ ...s, submitting: false }));
     }
-  }, [auth]);
+  }, [auth, warnIfUndelivered]);
 
   const resendOtp = useCallback(() => {
     if (!auth.sessionId) return;
     authService
       .resendOtp(auth.sessionId)
-      .then(() => showToast("OTP resent"))
-      .catch((err) => showToast(errorMessage(err, "Could not resend the code")));
-  }, [auth.sessionId, showToast]);
+      .then((r) => {
+        if (r?.deliveryStatus === "failed") warnIfUndelivered(r.deliveryStatus);
+        else showToast("OTP resent");
+      })
+      .catch((err) => showToast(formatAuthError(err, "Could not resend the code")));
+  }, [auth.sessionId, showToast, warnIfUndelivered]);
 
   const setOtp = useCallback((otp: string) => {
+    setOtpError("");
     setAuth((s) => ({ ...s, otp }));
   }, []);
 
   const backToPhone = useCallback(() => {
+    setOtpError("");
     setAuth((s) => ({ ...s, step: "phone", otp: "", sessionId: "" }));
   }, []);
 
@@ -203,19 +241,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSignup((s) => ({ ...s, phone: result.user.phoneNumber || auth.phone }));
         setAuth((s) => ({ ...s, step: "details" }));
       } else {
-        const loadedProfile: UserProfile = {
+        let loadedProfile: UserProfile = {
           name: result.user.name || "",
           email: result.user.email || "",
           phone: result.user.phoneNumber || "",
         };
+        try {
+          const fresh = await authService.getProfile();
+          loadedProfile = {
+            name: fresh.name || loadedProfile.name,
+            email: fresh.email || loadedProfile.email,
+            phone: fresh.phoneNumber || loadedProfile.phone,
+          };
+        } catch {
+          // use profile from verify-otp response
+        }
         setProfile(loadedProfile);
         setProfileDraft(loadedProfile);
         setAuth((s) => ({ ...s, loggedIn: true }));
-        showToast(result.user.name ? `Welcome back, ${result.user.name.split(" ")[0]}!` : "Welcome back!");
+        showToast(
+          loadedProfile.name
+            ? `Welcome back, ${loadedProfile.name.split(" ")[0]}!`
+            : "Welcome back!",
+        );
       }
       return true;
-    } catch {
+    } catch (err) {
       setAuth((s) => ({ ...s, submitting: false }));
+      setOtpError(formatAuthError(err, "Incorrect or expired code. Please try again."));
       return false;
     }
   }, [auth.mode, auth.otp, auth.phone, auth.sessionId, showToast]);
@@ -247,7 +300,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       triggerAccountReset();
       showToast(`Welcome to Selorg, ${firstName}!`);
     } catch (err) {
-      setSignupError(errorMessage(err, "Could not save your details. Please try again."));
+      setSignupError(formatAuthError(err, "Could not save your details. Please try again."));
     }
   }, [auth.phone, dialCode, showToast, signup, triggerAccountReset]);
 
@@ -287,7 +340,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfileError("Enter a valid email address");
       return;
     }
-    if (!isValidPhone10(profileDraft.phone)) {
+    if (!phoneLocked && !isValidPhone10(profileDraft.phone)) {
       setProfileError("Enter a valid 10-digit mobile number");
       return;
     }
@@ -296,7 +349,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const currentDigits = last10Digits(profile.phone);
     const nextDigits = last10Digits(profileDraft.phone);
 
-    if (currentDigits !== nextDigits) {
+    if (!phoneLocked && currentDigits !== nextDigits) {
       try {
         const { sessionId } = await authService.sendPhoneChangeOtp(profileDraft.phone);
         setPhoneChangeSessionId(sessionId);
@@ -305,7 +358,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setPhoneOtpError("");
         openModal({ type: "phoneOtp" });
       } catch (err) {
-        setProfileError(errorMessage(err, "Could not send a verification code to that number."));
+        setProfileError(formatAuthError(err, "Could not send a verification code to that number."));
       }
       return;
     }
@@ -315,12 +368,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         name: profileDraft.name.trim(),
         email: profileDraft.email,
       });
-      setProfile({ ...profileDraft, name: updated.name, email: updated.email || profileDraft.email });
+      setProfile({
+        ...profileDraft,
+        name: updated.name,
+        email: updated.email || profileDraft.email,
+        phone: phoneLocked ? profile.phone : profileDraft.phone,
+      });
       setProfileEditing(false);
     } catch (err) {
-      setProfileError(errorMessage(err, "Could not update your profile."));
+      setProfileError(formatAuthError(err, "Could not update your profile."));
     }
-  }, [openModal, profile.phone, profileDraft]);
+  }, [openModal, phoneLocked, profile.phone, profileDraft]);
 
   const setPhoneOtpFn = useCallback((otp: string) => setPhoneOtp(otp), []);
 
@@ -339,7 +397,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         setProfile({ ...pendingProfileSave, name: updated.name, email: updated.email || pendingProfileSave.email });
       } catch (err) {
-        setPhoneOtpError(errorMessage(err, "Could not save your changes."));
+        setPhoneOtpError(formatAuthError(err, "Could not save your changes."));
         return;
       }
     }
@@ -361,6 +419,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
+        authReady,
         auth,
         profile,
         signup,
@@ -385,12 +444,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         profileEditing,
         profileDraft,
         profileError,
+        phoneLocked,
         startEditProfile,
         cancelEditProfile,
         setProfileField: setProfileFieldFn,
         saveProfile,
         phoneOtp,
         phoneOtpError,
+        otpError,
         setPhoneOtp: setPhoneOtpFn,
         verifyPhoneChange,
         cancelPhoneOtp,

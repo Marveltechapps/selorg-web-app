@@ -3,20 +3,27 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Apple, PlayCircle } from "lucide-react";
-import { useUI } from "@/context/UIContext";
+import { useCategories } from "@/context/CategoriesContext";
+import { categoryHref } from "@/lib/categories";
 
-const SHOP_LINKS = [
-  { label: "Fruits & Vegetables", href: "/category/vegetables" },
-  { label: "Dairy & Eggs", href: "/category/dairy" },
-  { label: "Staples & Grains", href: "/category/rice" },
-  { label: "Personal Care", href: "/category/dryfruits" },
-  { label: "Coupons & Offers", href: "/offers" },
+// "About Us"/"Careers" used to point at `/pages/*`, which is neither a route in
+// this app nor a published slug on `GET /pages/:slug`. Only real destinations here.
+const COMPANY_LINKS = [
+  { label: "Help Center", href: "/faq" },
+  { label: "Contact Us", href: "/support" },
+  { label: "Terms of Service", href: "/legal/terms" },
+  { label: "Privacy Policy", href: "/legal/privacy" },
 ];
 
-const COMPANY_LINKS = ["About Us", "Careers", "Help Center", "Contact Us"];
-
 export function Footer() {
-  const { showToast } = useUI();
+  // The Shop column used to hardcode slugs (`dairy`, `rice`, `dryfruits`) that
+  // no category actually uses, so four of five links 404'd. Take the first few
+  // real categories instead.
+  const { categories } = useCategories();
+  const shopLinks = [
+    ...categories.slice(0, 4).map((c) => ({ label: c.name, href: categoryHref(c) })),
+    { label: "Coupons & Offers", href: "/offers" },
+  ];
 
   return (
     <footer className="mt-5 bg-[#20241c] text-[#c9ccc0]">
@@ -32,7 +39,7 @@ export function Footer() {
         <div>
           <div className="mb-3 text-sm font-extrabold text-white">Shop</div>
           <div className="flex flex-col gap-2.5 text-[13px]">
-            {SHOP_LINKS.map((l) => (
+            {shopLinks.map((l) => (
               <Link
                 key={l.label}
                 href={l.href}
@@ -48,14 +55,15 @@ export function Footer() {
         <div>
           <div className="mb-3 text-sm font-extrabold text-white">Company</div>
           <div className="flex flex-col gap-2.5 text-[13px]">
-            {COMPANY_LINKS.map((label) => (
-              <button
-                key={label}
-                onClick={() => showToast("Coming soon")}
-                className="text-left text-[#c9ccc0] hover:text-white"
+            {COMPANY_LINKS.map((l) => (
+              <Link
+                key={l.label}
+                href={l.href}
+                prefetch={false}
+                className="text-[#c9ccc0] hover:text-white"
               >
-                {label}
-              </button>
+                {l.label}
+              </Link>
             ))}
           </div>
         </div>

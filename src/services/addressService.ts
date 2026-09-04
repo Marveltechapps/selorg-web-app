@@ -55,6 +55,9 @@ function toPayload(values: AddressFormValues) {
     city: values.city,
     state: values.state || undefined,
     pincode: values.pincode || undefined,
+    ...(values.latitude != null && values.longitude != null
+      ? { latitude: values.latitude, longitude: values.longitude }
+      : {}),
   };
 }
 

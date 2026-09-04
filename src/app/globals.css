@@ -74,6 +74,42 @@
 }
 
 @layer utilities {
+  /* `.wrap` from the design source: max 1680 with 34px gutters, 15px below 560. */
+  .wrap {
+    width: 100%;
+    max-width: 1680px;
+    margin-inline: auto;
+    padding-inline: 34px;
+  }
+  @media (max-width: 560px) {
+    .wrap {
+      padding-inline: 15px;
+    }
+  }
+
+  /* `.pgrid` from the design source. The source declares
+     repeat(auto-fill, minmax(196px, 1fr)), which collapses to two ~282px cards
+     between 1221px and ~1400px: that is the band where the 320px right rail has
+     appeared but 252 + 320 + gaps leaves the row too narrow for three 196px
+     tracks, so auto-fill drops to two and 1fr stretches them. Flooring the track
+     at 168px and capping the row at four columns keeps cards compact through
+     that band while reproducing the source's exact track widths everywhere else
+     (4 x 235px at 1680, 4 x 196px at 1524, 4 x 218px at 1220, 4 x 206px at 940,
+     3 x 222.7px at 768, 3 x 169px at 560, 2 x 174.5px at 390). The 168px floor is
+     the largest that still fits four tracks in the 739px row the source's
+     252 + 320 catShell leaves at 1440px. */
+  .pgrid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(max(168px, (100% - 48px) / 4), 1fr));
+  }
+  @media (max-width: 560px) {
+    .pgrid {
+      gap: 11px;
+      grid-template-columns: repeat(auto-fill, minmax(max(150px, (100% - 33px) / 4), 1fr));
+    }
+  }
+
   .no-scrollbar {
     scrollbar-width: none;
     -ms-overflow-style: none;

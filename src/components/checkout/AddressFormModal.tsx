@@ -46,6 +46,8 @@ export function AddressFormModal() {
             city: editing.city,
             state: editing.state,
             pincode: editing.pincode,
+            latitude: editing.latitude,
+            longitude: editing.longitude,
           }
         : EMPTY,
     );

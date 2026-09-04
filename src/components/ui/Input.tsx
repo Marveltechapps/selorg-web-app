@@ -25,6 +25,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           className={cn(
             "h-[50px] w-full rounded-xl border-[1.5px] border-line px-[15px] text-[15px] font-medium",
             "transition-colors focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15",
+            "disabled:cursor-not-allowed disabled:bg-line/30 disabled:text-muted",
             error && "border-warn",
             className,
           )}

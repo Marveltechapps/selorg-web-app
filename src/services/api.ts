@@ -5,10 +5,48 @@
  *   { success, message, data, error, pagination, timestamp }
  * (see selorg-service/src/utils/response.ts — ResponseFormatter).
  */
-import { getToken } from "./session";
+import { clearSession, getToken } from "./session";
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3333";
+let handlingUnauthorized = false;
+
+function handleUnauthorized() {
+  if (handlingUnauthorized || typeof window === "undefined") return;
+  const path = window.location.pathname;
+  if (path.startsWith("/auth")) return;
+  handlingUnauthorized = true;
+  clearSession();
+  const returnTo = encodeURIComponent(path + window.location.search);
+  // Centralized auth expiry — must hard-navigate to clear client state fully.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- not a Next.js route transition
+  window.location.href = `/auth?returnTo=${returnTo}`;
+}
+
+const DEFAULT_BACKEND_PORT = process.env.NEXT_PUBLIC_API_PORT || "3333";
+
+/**
+ * Resolves the selorg-service origin (no path suffix).
+ * - Production/staging: uses NEXT_PUBLIC_API_BASE_URL when set to a non-localhost host.
+ * - LAN dev: when the page is opened via a LAN IP/hostname, targets the same host on
+ *   the backend port so mobile testing works without hardcoding an IP in env.
+ * - Local dev: falls back to localhost:3333.
+ */
+export function resolveApiBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/$/, "");
+  if (typeof window === "undefined") {
+    return configured || `http://localhost:${DEFAULT_BACKEND_PORT}`;
+  }
+  if (
+    configured &&
+    !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured)
+  ) {
+    return configured;
+  }
+  const { hostname, protocol } = window.location;
+  if (hostname !== "localhost" && hostname !== "127.0.0.1") {
+    return `${protocol}//${hostname}:${DEFAULT_BACKEND_PORT}`;
+  }
+  return configured || `http://localhost:${DEFAULT_BACKEND_PORT}`;
+}
 
 /** All customer-facing selorg-service routes are mounted under this prefix. */
 const CUSTOMER_PREFIX = "/api/v1/customer";
@@ -18,11 +56,19 @@ const CUSTOMER_PREFIX = "/api/v1/customer";
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string | number;
-  constructor(status: number, message: string, code?: string | number) {
+  /** Machine-readable backend code (e.g. USER_NOT_FOUND) from error.appCode. */
+  readonly appCode?: string;
+  constructor(
+    status: number,
+    message: string,
+    code?: string | number,
+    appCode?: string,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.appCode = appCode;
   }
 }
 
@@ -30,7 +76,12 @@ interface Envelope<T> {
   success: boolean;
   message: string;
   data: T | null;
-  error: { code: string | number; message: string; details?: unknown } | null;
+  error: {
+    code: string | number;
+    appCode?: string;
+    message: string;
+    details?: unknown;
+  } | null;
 }
 
 interface RequestOptions {
@@ -48,29 +99,106 @@ async function request<T>(
   body?: unknown,
   { skipAuth, signal, headers }: RequestOptions = {},
 ): Promise<T> {
-  const url = path.startsWith("http") ? path : `${API_BASE_URL}${CUSTOMER_PREFIX}${path}`;
+  const url = path.startsWith("http") ? path : `${resolveApiBaseUrl()}${CUSTOMER_PREFIX}${path}`;
   const token = skipAuth ? null : getToken();
 
-  const res = await fetch(url, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...headers,
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-    signal,
-    cache: "no-store",
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      "Cannot connect to the server. Make sure selorg-service is running and reachable.",
+      "NETWORK_ERROR",
+      "NETWORK_ERROR",
+    );
+  }
 
   const json = (await res.json().catch(() => null)) as Envelope<T> | null;
 
+  if (res.status === 401 && !skipAuth) {
+    handleUnauthorized();
+    throw new ApiError(401, "Session expired. Please sign in again.", "UNAUTHORIZED", "UNAUTHORIZED");
+  }
+
   if (!res.ok || !json || json.success === false) {
     const message = json?.error?.message || json?.message || `Request failed (${res.status})`;
-    throw new ApiError(res.status, message, json?.error?.code);
+    const appCode =
+      typeof json?.error?.appCode === "string" ? json.error.appCode : undefined;
+    throw new ApiError(res.status, message, json?.error?.code, appCode);
   }
 
   return json.data as T;
+}
+
+/** For endpoints that return fields outside the standard `data` envelope. */
+export async function apiGetBody<T>(
+  path: string,
+  opts?: RequestOptions,
+): Promise<T> {
+  const url = path.startsWith("http") ? path : `${resolveApiBaseUrl()}${CUSTOMER_PREFIX}${path}`;
+  const token = opts?.skipAuth ? null : getToken();
+  const res = await fetch(url, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...opts?.headers,
+    },
+    signal: opts?.signal,
+    cache: "no-store",
+  });
+  const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  if (res.status === 401 && !opts?.skipAuth) {
+    handleUnauthorized();
+    throw new ApiError(401, "Session expired. Please sign in again.", "UNAUTHORIZED", "UNAUTHORIZED");
+  }
+  if (!res.ok || !json || json.success === false) {
+    const err = json?.error as { message?: string; code?: string; appCode?: string } | undefined;
+    throw new ApiError(res.status, err?.message || String(json?.message || "Request failed"), err?.code, err?.appCode);
+  }
+  return json as T;
+}
+
+/** For POST endpoints that return fields outside the standard `data` envelope. */
+export async function apiPostBody<T>(
+  path: string,
+  body?: unknown,
+  opts?: RequestOptions,
+): Promise<T> {
+  const url = path.startsWith("http") ? path : `${resolveApiBaseUrl()}${CUSTOMER_PREFIX}${path}`;
+  const token = opts?.skipAuth ? null : getToken();
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...opts?.headers,
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal: opts?.signal,
+    cache: "no-store",
+  });
+  const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  if (res.status === 401 && !opts?.skipAuth) {
+    handleUnauthorized();
+    throw new ApiError(401, "Session expired. Please sign in again.", "UNAUTHORIZED", "UNAUTHORIZED");
+  }
+  if (!res.ok || !json || json.success === false) {
+    const err = json?.error as { message?: string; code?: string; appCode?: string } | undefined;
+    throw new ApiError(res.status, err?.message || String(json?.message || "Request failed"), err?.code, err?.appCode);
+  }
+  return json as T;
 }
 
 export const apiGet = <T>(path: string, opts?: RequestOptions) => request<T>("GET", path, undefined, opts);

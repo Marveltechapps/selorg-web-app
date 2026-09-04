@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -11,6 +11,7 @@ export function ProfileClient() {
     profileEditing,
     profileDraft,
     profileError,
+    phoneLocked,
     startEditProfile,
     cancelEditProfile,
     setProfileField,
@@ -28,14 +29,15 @@ export function ProfileClient() {
         </div>
         <div className="flex flex-col divide-y divide-line">
           <Field label="Full name" value={profile.name} />
-          <Field label="Email" value={profile.email} />
+          <Field label="Email address" value={profile.email} />
           <Field
-            label="Phone"
+            label="Mobile number"
             value={
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-2">
                 {profile.phone}
-                <CheckCircle2 size={14} className="text-accent" />
-                <span className="text-xs font-bold text-accent-dark">Verified</span>
+                <span className="rounded-[20px] bg-accent-tint px-2 py-0.5 text-[10.5px] font-extrabold tracking-wide text-accent-dark">
+                  VERIFIED
+                </span>
               </span>
             }
           />
@@ -46,11 +48,29 @@ export function ProfileClient() {
 
   return (
     <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
-      <h2 className="mb-4 text-lg font-extrabold">Edit profile</h2>
+      <h2 className="mb-4 text-lg font-extrabold">Personal information</h2>
       <div className="flex flex-col gap-3.5">
         <Input label="Full name" value={profileDraft.name} onChange={(e) => setProfileField("name", e.target.value)} />
-        <Input label="Email" value={profileDraft.email} onChange={(e) => setProfileField("email", e.target.value)} />
-        <Input label="Phone" value={profileDraft.phone} onChange={(e) => setProfileField("phone", e.target.value)} />
+        <Input
+          label="Email address"
+          value={profileDraft.email}
+          onChange={(e) => setProfileField("email", e.target.value)}
+        />
+        <div>
+          <Input
+            label="Mobile number"
+            inputMode="tel"
+            value={profileDraft.phone}
+            readOnly={phoneLocked}
+            disabled={phoneLocked}
+            onChange={(e) => setProfileField("phone", e.target.value)}
+          />
+          <div className="mt-1.5 text-[11.5px] text-muted">
+            {phoneLocked
+              ? "Your verified mobile number can't be changed here. Contact support to update it."
+              : "Changing this needs a one-time verification on the new number."}
+          </div>
+        </div>
         {profileError ? <p className="text-xs font-semibold text-warn">{profileError}</p> : null}
         <div className="mt-2 flex gap-3">
           <Button variant="outline" onClick={cancelEditProfile} className="flex-1">

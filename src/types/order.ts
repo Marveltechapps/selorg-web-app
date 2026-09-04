@@ -35,12 +35,17 @@ export interface Order {
    *  themselves don't carry a per-address contact name/phone in selorg-service. */
   addr: Pick<Address, "type" | "line" | "area"> & { name: string };
   items: OrderItem[];
+  /** ISO timestamp per progress step, taken from the order's `timeline[]`.
+   *  Sparse — only steps the order has actually reached are present. */
+  stepTimes?: Record<number, string>;
 }
 
 export interface OrderTimelineStep {
   label: OrderStatusLabel;
   done: boolean;
   active: boolean;
+  /** Real time this step happened, when the backend recorded one. */
+  at?: string;
 }
 
 export interface DecoratedOrder extends Order {
@@ -48,5 +53,7 @@ export interface DecoratedOrder extends Order {
   isDelivered: boolean;
   canCancel: boolean;
   statusColor: string;
+  /** Pill background paired with statusColor, matching the design source. */
+  badgeBg: string;
   timeline: OrderTimelineStep[];
 }

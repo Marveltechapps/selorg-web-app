@@ -46,18 +46,15 @@ export async function getTransactions(): Promise<WalletTransaction[]> {
   return raw.map(toTransaction);
 }
 
-export interface TopUpSession {
-  redirectUrl?: string;
-  [key: string]: unknown;
-}
+import type { CreateSessionResult } from "./paymentService";
 
 /**
- * Starts a real Worldline/Paynimo hosted top-up session. selorg-service only
- * credits the wallet after the gateway confirms payment on its return URL —
- * there is no client-side "enter card + OTP" flow like the mock UI simulated,
- * so callers should redirect the browser to `redirectUrl` rather than trying
- * to confirm the top-up locally.
+ * Starts a real Worldline/Paynimo top-up session (POST /wallet/top-up/session).
+ * This is the SAME gateway mechanics as order payment (see paymentService.ts)
+ * — the response is a `sessionPayload` meant for Paynimo's client-side JS SDK,
+ * not a redirect URL. Handing off to that SDK is a documented integration
+ * stub (`openPaynimoCheckout`) since the SDK itself isn't available here.
  */
-export async function initiateTopUp(amount: number): Promise<TopUpSession> {
-  return apiPost<TopUpSession>("/wallet/top-up/session", { amount, platform: "web" });
+export async function initiateTopUp(amount: number): Promise<CreateSessionResult> {
+  return apiPost<CreateSessionResult>("/wallet/top-up/session", { amount, platform: "web" });
 }

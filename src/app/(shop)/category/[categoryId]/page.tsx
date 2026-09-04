@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CATEGORIES } from "@/lib/data/catalog";
-import { getProductsByCategory } from "@/lib/products";
+import { categoryService } from "@/services/categoryService";
+import type { Category } from "@/types";
 import { CategoryClient } from "./CategoryClient";
-
-export function generateStaticParams() {
-  return CATEGORIES.map((c) => ({ categoryId: c.id }));
-}
 
 export async function generateMetadata({
   params,
@@ -14,8 +10,8 @@ export async function generateMetadata({
   params: Promise<{ categoryId: string }>;
 }): Promise<Metadata> {
   const { categoryId } = await params;
-  const category = CATEGORIES.find((c) => c.id === categoryId);
-  return { title: category ? category.name : "Category" };
+  const real = await categoryService.getBySlug(categoryId).catch(() => undefined);
+  return { title: real ? real.category.name : "Category" };
 }
 
 export default async function CategoryPage({
@@ -24,10 +20,21 @@ export default async function CategoryPage({
   params: Promise<{ categoryId: string }>;
 }) {
   const { categoryId } = await params;
-  const category = CATEGORIES.find((c) => c.id === categoryId);
-  if (!category) notFound();
 
-  const products = getProductsByCategory(category.id);
+  // Catalog comes only from `GET /categories/:slug/products`. An unknown slug is
+  // a 404, never the demo catalog — rendering seed products at seed prices would
+  // let a customer add items the store cannot actually sell.
+  const real = await categoryService.getBySlug(categoryId, { limit: 60, sort: "sortOrder" }).catch(() => undefined);
+  if (!real) notFound();
 
-  return <CategoryClient category={category} products={products} />;
+  const category: Category = {
+    id: real.category.id,
+    slug: real.category.slug,
+    name: real.category.name,
+    photoId: 0,
+    bg: "#eef4e6",
+    subs: real.subcategories.map((s) => s.name),
+    photo: real.category.imageUrl,
+  };
+  return <CategoryClient category={category} products={real.products} />;
 }

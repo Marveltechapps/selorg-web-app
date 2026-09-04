@@ -8,9 +8,9 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   if (!loggedIn) return null;
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] px-4 py-6 sm:px-8">
-      <h1 className="mb-5 text-xl font-extrabold sm:text-2xl">My Account</h1>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[250px_1fr]">
+    <div className="wrap pb-9 pt-[18px]">
+      <h1 className="mb-4 font-sans text-[28px] font-extrabold tracking-[-0.7px]">My account</h1>
+      <div className="grid grid-cols-1 items-start gap-[26px] min-[861px]:grid-cols-[250px_minmax(0,1fr)]">
         <AccountNav />
         <div className="min-w-0">{children}</div>
       </div>

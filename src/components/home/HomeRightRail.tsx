@@ -9,16 +9,18 @@ import { decorateOrder } from "@/lib/orders";
 import { formatMoney } from "@/lib/money";
 
 export function HomeRightRail() {
-  const { auth, profile } = useAuth();
+  const { authReady, auth, profile } = useAuth();
   const { wallet } = useWallet();
   const { orders } = useOrders();
+
+  const isLoggedIn = authReady && auth.loggedIn;
 
   const activeOrder = orders
     .map(decorateOrder)
     .find((o) => !o.cancelled && !o.isDelivered);
 
   return (
-    <aside className="hidden lg:sticky lg:top-[135px] lg:flex lg:flex-col lg:gap-4">
+    <aside className="hidden min-[1221px]:sticky min-[1221px]:top-[135px] min-[1221px]:flex min-[1221px]:flex-col min-[1221px]:gap-4">
       <div
         className="rounded-2xl p-[18px] text-white"
         style={{ background: "linear-gradient(150deg, var(--color-accent), var(--color-accent-dark))" }}
@@ -29,10 +31,10 @@ export function HomeRightRail() {
           </span>
           <div>
             <div className="text-[15px] font-extrabold">
-              {auth.loggedIn ? `Hi, ${profile.name.split(" ")[0]}` : "Welcome"}
+              {isLoggedIn ? `Hi, ${profile.name.split(" ")[0]}` : "Welcome"}
             </div>
             <div className="text-xs opacity-90">
-              {auth.loggedIn ? "Great to see you again" : "Sign in for faster checkout"}
+              {isLoggedIn ? "Great to see you again" : "Sign in for faster checkout"}
             </div>
           </div>
         </div>
@@ -45,17 +47,17 @@ export function HomeRightRail() {
           <span className="flex-1">
             <span className="block text-[13.5px] font-extrabold text-white">Selorg Wallet</span>
             <span className="block text-[11.5px] opacity-90">
-              {auth.loggedIn ? `Balance ${formatMoney(wallet.balance)}` : "Sign in to see your balance"}
+              {isLoggedIn ? `Balance ${formatMoney(wallet.balance)}` : "Sign in to see your balance"}
             </span>
           </span>
           <span className="text-[15px] opacity-80">›</span>
         </Link>
 
         <Link
-          href={auth.loggedIn ? "/account/profile" : "/auth"}
+          href={isLoggedIn ? "/account/profile" : "/auth"}
           className="mt-3 flex h-[42px] items-center justify-center rounded-[11px] bg-white text-sm font-extrabold text-accent-dark"
         >
-          {auth.loggedIn ? "My Account" : "Sign in"}
+          {isLoggedIn ? "My Account" : "Sign in"}
         </Link>
       </div>
 
@@ -86,7 +88,7 @@ export function HomeRightRail() {
                 className="block h-[5px] rounded-full"
                 style={{
                   background: activeOrder.statusColor,
-                  width: `${Math.min(100, Math.round(((activeOrder.statusIndex + 1) / 4) * 100))}%`,
+                  width: `${Math.max(8, Math.min(100, Math.round(((activeOrder.statusIndex + 1) / 5) * 100)))}%`,
                 }}
               />
             </div>
@@ -102,7 +104,7 @@ export function HomeRightRail() {
           <div className="flex flex-col items-center gap-2 py-1 text-center">
             <PackageSearch size={26} className="text-muted" />
             <span className="text-xs text-muted">
-              {auth.loggedIn ? "No active orders right now" : "Sign in to track your orders"}
+              {isLoggedIn ? "No active orders right now" : "Sign in to track your orders"}
             </span>
           </div>
         )}

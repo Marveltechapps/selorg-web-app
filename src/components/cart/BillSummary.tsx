@@ -8,17 +8,22 @@ export function BillSummary({
   cta,
   variant = "cart",
   title = "Bill details",
+  header,
 }: {
   totals: CartTotals;
   showWalletToggle?: ReactNode;
   cta?: ReactNode;
   /** Cart shows the MRP total + product discount; checkout shows the already-discounted subtotal. */
   variant?: "cart" | "checkout";
-  title?: string;
+  title?: string | null;
+  /** Rendered above the rows — checkout puts its scrollable order-summary list here so the
+   *  design's single sticky card is preserved instead of two stacked cards. */
+  header?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-[9px] rounded-2xl border border-line bg-white p-5">
-      <h3 className="mb-[14px] text-base font-extrabold">{title}</h3>
+    <div className="flex flex-col gap-[9px] rounded-app border border-line bg-white p-5">
+      {header}
+      {title ? <h3 className="mb-[14px] text-base font-extrabold">{title}</h3> : null}
 
       {variant === "cart" ? (
         <>

@@ -12,6 +12,9 @@ const eslintConfig = [
       "build/**",
       "next-env.d.ts",
       "coverage/**",
+      // Static assets served verbatim, including vendored third-party bundles
+      // (e.g. the Paynimo checkout SDK's jQuery) that are not ours to lint.
+      "public/**",
     ],
   },
 ];

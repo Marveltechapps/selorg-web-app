@@ -1,6 +1,5 @@
 import type { Product } from "@/types";
 import type { SortOptionId } from "./constants";
-import { PRODUCTS } from "./data/catalog";
 
 export interface DecoratedProduct extends Product {
   qty: number;
@@ -27,43 +26,6 @@ export function decorateProduct(
     hasDiscount: product.discount > 0,
     showOnly: product.stock && product.only > 0,
   };
-}
-
-export function getProductById(id: string): Product | undefined {
-  return PRODUCTS.find((p) => p.id === id);
-}
-
-export function getProductsByCategory(categoryId: string): Product[] {
-  return PRODUCTS.filter((p) => p.cat === categoryId);
-}
-
-export function getRelatedProducts(product: Product, limit = 8): Product[] {
-  return PRODUCTS.filter(
-    (p) => p.cat === product.cat && p.id !== product.id,
-  ).slice(0, limit);
-}
-
-export function getBestsellers(limit = 12): Product[] {
-  return PRODUCTS.filter((p) => p.best).slice(0, limit);
-}
-
-export function getFlashDeals(limit = 12): Product[] {
-  return [...PRODUCTS]
-    .filter((p) => p.discount > 0)
-    .sort((a, b) => b.discount - a.discount)
-    .slice(0, limit);
-}
-
-export function searchProducts(query: string): Product[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
-  return PRODUCTS.filter(
-    (p) =>
-      p.name.toLowerCase().includes(q) ||
-      p.cat.toLowerCase().includes(q) ||
-      p.sub.toLowerCase().includes(q) ||
-      p.brand.toLowerCase().includes(q),
-  );
 }
 
 export interface ProductFilters {
@@ -102,7 +64,7 @@ export function filterProducts(
     list = list.filter((p) => p.discount > 0);
   }
   if (filters.minRating) {
-    list = list.filter((p) => p.rating >= filters.minRating!);
+    list = list.filter((p) => (p.rating ?? 0) >= filters.minRating!);
   }
   return list;
 }
@@ -115,11 +77,11 @@ export function sortProducts(products: Product[], sort: SortOptionId): Product[]
     case "price-desc":
       return list.sort((a, b) => b.price - a.price);
     case "rating":
-      return list.sort((a, b) => b.rating - a.rating);
+      return list.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
     case "discount":
       return list.sort((a, b) => b.discount - a.discount);
     case "popular":
     default:
-      return list.sort((a, b) => b.sold - a.sold);
+      return list.sort((a, b) => (b.sold ?? 0) - (a.sold ?? 0));
   }
 }

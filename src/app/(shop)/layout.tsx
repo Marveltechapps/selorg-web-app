@@ -3,7 +3,7 @@ import { Footer } from "@/components/layout/Footer";
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col" suppressHydrationWarning>
       <Header />
       <main className="flex-1">{children}</main>
       <Footer />

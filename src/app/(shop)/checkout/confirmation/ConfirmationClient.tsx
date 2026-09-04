@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
@@ -55,11 +56,24 @@ export function ConfirmationClient() {
           <h2 className="mb-3 text-sm font-extrabold">Order summary</h2>
           <div className="flex flex-col">
             {order.items.map((item, i) => (
-              <div key={i} className="flex items-center justify-between py-2 text-[13.5px]">
-                <span className="font-bold">
-                  {item.name} <span className="font-normal text-muted">× {item.qty}</span>
+              <div key={i} className="flex items-center gap-3 py-2">
+                <span
+                  className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[#f6f6f0] text-lg"
+                  style={item.photo ? undefined : { background: item.bg }}
+                >
+                  {item.photo ? (
+                    <Image src={item.photo} alt={item.name} fill sizes="42px" className="object-cover" />
+                  ) : (
+                    item.emoji
+                  )}
                 </span>
-                <span className="font-extrabold">{formatMoney(item.price * item.qty)}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13.5px] font-bold leading-tight">{item.name}</div>
+                  <div className="text-[11.5px] text-muted">
+                    {item.variant} × {item.qty}
+                  </div>
+                </div>
+                <span className="text-[13.5px] font-extrabold">{formatMoney(item.price * item.qty)}</span>
               </div>
             ))}
           </div>
@@ -67,7 +81,7 @@ export function ConfirmationClient() {
           <div className="mb-1.5 flex justify-between text-[13.5px]">
             <span className="text-muted">Delivery to</span>
             <span className="max-w-[60%] text-right font-bold">
-              {order.addr.line}, {order.addr.area}
+              {order.addr.type} · {order.addr.area}
             </span>
           </div>
           <div className="mb-1.5 flex justify-between text-[13.5px]">

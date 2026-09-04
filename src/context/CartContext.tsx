@@ -4,16 +4,24 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { calculateTotals, getCartLines } from "@/lib/cart";
-import { evaluateCoupon } from "@/lib/coupons";
-import { PRODUCTS } from "@/lib/data/catalog";
+import { mapApiCartToLocalState } from "@/lib/cartApiMapper";
+import { getCartMergeKey } from "@/lib/cartMerge";
+import { cartService } from "@/services/cartService";
+import { couponService, couponErrorMessage } from "@/services/couponService";
+import { ApiError } from "@/services/api";
+import { getToken, onAuthChange } from "@/services/session";
 import type { AppliedCoupon, CartLine, CartMap, CartTotals, CartVariantMap, Product } from "@/types";
+import { useAuth } from "./AuthContext";
 import { useUI } from "./UIContext";
 import { useWallet } from "./WalletContext";
+import { useAppConfig } from "./AppConfigContext";
 
 interface CartContextValue {
   cart: CartMap;
@@ -24,6 +32,7 @@ interface CartContextValue {
   totals: CartTotals;
   coupon: string;
   couponApplied: AppliedCoupon | null;
+  cartLoading: boolean;
   addToCart: (productId: string, variantIndex?: number, product?: Product) => void;
   increment: (productId: string) => void;
   decrement: (productId: string) => void;
@@ -34,6 +43,8 @@ interface CartContextValue {
   applyCoupon: (codeOverride?: string) => void;
   removeCoupon: () => void;
   clearCart: () => void;
+  /** Re-fetch the server cart (e.g. after reorder). */
+  refreshFromServer: () => Promise<void>;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -41,24 +52,136 @@ const CartContext = createContext<CartContextValue | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
   const { showToast } = useUI();
   const { wallet } = useWallet();
+  const { pricing } = useAppConfig();
+  const { authReady, auth } = useAuth();
   const [cart, setCart] = useState<CartMap>({});
   const [cartVariant, setCartVariant] = useState<CartVariantMap>({});
   const [saved, setSaved] = useState<string[]>([]);
   const [coupon, setCoupon] = useState("");
   const [couponApplied, setCouponApplied] = useState<AppliedCoupon | null>(null);
-  // Cache for API-fetched products so cart lines can be resolved without the static catalog.
+  const [cartLoading, setCartLoading] = useState(false);
   const [productCache, setProductCache] = useState<Record<string, Product>>({});
+  const syncing = useRef(false);
+
+  // Only products we actually received from the API: every `addToCart` caller
+  // passes the product it rendered, and `mapApiCartToLocalState` synthesizes a
+  // product from the server cart line for anything else. Seeding this with the
+  // demo catalog would price a line from static data instead of the API.
+  const allProducts = useMemo(() => Object.values(productCache), [productCache]);
+
+  const cartSnapshot = useRef({ cart, cartVariant, allProducts });
+
+  useEffect(() => {
+    cartSnapshot.current = { cart, cartVariant, allProducts };
+  }, [cart, cartVariant, allProducts]);
+
+  const applyServerCart = useCallback(
+    (apiCart: Awaited<ReturnType<typeof cartService.getCart>>) => {
+      const mapped = mapApiCartToLocalState(apiCart, allProducts);
+      setCart(mapped.cart);
+      setCartVariant(mapped.cartVariant);
+      setProductCache((prev) => ({ ...prev, ...mapped.productCache }));
+    },
+    [allProducts],
+  );
+
+  const refreshFromServer = useCallback(async () => {
+    if (!getToken()) return;
+    setCartLoading(true);
+    try {
+      const apiCart = await cartService.getCart();
+      applyServerCart(apiCart);
+    } catch (err) {
+      console.warn("[cart] refresh failed:", err);
+    } finally {
+      setCartLoading(false);
+    }
+  }, [applyServerCart]);
+
+  const mergeAndHydrateOnLogin = useCallback(async () => {
+    if (!getToken() || syncing.current) return;
+    syncing.current = true;
+    setCartLoading(true);
+    try {
+      const { cart: localCart, cartVariant: localVariant, allProducts: catalog } = cartSnapshot.current;
+      const guestItems = getCartLines(localCart, localVariant, catalog).map((l) => ({
+        productId: l.product.id,
+        variantId: l.variant.variantId,
+        quantity: l.qty,
+      }));
+
+      if (guestItems.length > 0) {
+        const merged = await cartService.mergeCart(getCartMergeKey(), guestItems);
+        applyServerCart(merged);
+      } else {
+        const apiCart = await cartService.getCart();
+        applyServerCart(apiCart);
+      }
+    } catch (err) {
+      // 401 already clears the session and redirects via api.request —
+      // retrying GET /cart would only repeat the same unauthorized hop.
+      if (err instanceof ApiError && err.status === 401) {
+        console.warn("[cart] merge/hydrate skipped: session expired");
+        return;
+      }
+      console.warn("[cart] merge/hydrate failed:", err);
+      await refreshFromServer();
+    } finally {
+      syncing.current = false;
+      setCartLoading(false);
+    }
+  }, [applyServerCart, refreshFromServer]);
+
+  useEffect(() => {
+    if (!authReady) return;
+
+    const onAuth = () => {
+      if (getToken()) void mergeAndHydrateOnLogin();
+    };
+
+    // Wait until AuthContext has restored (or rejected) the persisted session
+    // so a stale token does not fire merge during the first paint.
+    if (auth.loggedIn && getToken()) void mergeAndHydrateOnLogin();
+    return onAuthChange(onAuth);
+  }, [authReady, auth.loggedIn, mergeAndHydrateOnLogin]);
+
+  const syncQuantity = useCallback(
+    (productId: string, quantity: number, prevQuantity: number, variantIndex?: number) => {
+      if (!getToken()) return;
+      const product = allProducts.find((p) => p.id === productId);
+      const variant = product?.variants[variantIndex ?? cartVariant[productId] ?? 0];
+      const variantId = variant?.variantId;
+
+      const run = async () => {
+        try {
+          if (quantity <= 0) {
+            await cartService.updateByProduct(productId, 0, variantId);
+          } else if (prevQuantity <= 0) {
+            await cartService.addItem(productId, quantity, variantId);
+          } else {
+            await cartService.updateByProduct(productId, quantity, variantId);
+          }
+        } catch (err) {
+          console.warn("[cart] sync failed:", err);
+        }
+      };
+      void run();
+    },
+    [allProducts, cartVariant],
+  );
 
   const addCore = useCallback(
     (productId: string, delta: number, variantIndex?: number) => {
       setCart((prev) => {
-        const next = (prev[productId] ?? 0) + delta;
+        const prevQty = prev[productId] ?? 0;
+        const next = prevQty + delta;
         const updated = { ...prev };
         if (next <= 0) {
           delete updated[productId];
         } else {
           updated[productId] = next;
         }
+        syncQuantity(productId, Math.max(0, next), prevQty, variantIndex);
         return updated;
       });
       if (variantIndex !== undefined) {
@@ -66,7 +189,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       if (delta > 0) showToast("Added to cart");
     },
-    [showToast],
+    [showToast, syncQuantity],
   );
 
   const addToCart = useCallback(
@@ -84,26 +207,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const removeItem = useCallback(
     (productId: string) => {
       setCart((prev) => {
+        const prevQty = prev[productId] ?? 0;
         const updated = { ...prev };
         delete updated[productId];
+        syncQuantity(productId, 0, prevQty);
         return updated;
       });
       showToast("Removed from cart");
     },
-    [showToast],
+    [showToast, syncQuantity],
   );
 
   const saveForLater = useCallback(
     (productId: string) => {
       setCart((prev) => {
+        const prevQty = prev[productId] ?? 0;
         const updated = { ...prev };
         delete updated[productId];
+        syncQuantity(productId, 0, prevQty);
         return updated;
       });
       setSaved((prev) => (prev.includes(productId) ? prev : [...prev, productId]));
       showToast("Saved for later");
     },
-    [showToast],
+    [showToast, syncQuantity],
   );
 
   const moveToCart = useCallback(
@@ -116,17 +243,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const applyCoupon = useCallback(
     (codeOverride?: string) => {
-      const code = codeOverride ?? coupon;
+      const code = (codeOverride ?? coupon).trim();
       const currentLines = getCartLines(cart, cartVariant, allProducts);
       const sub = currentLines.reduce((s, l) => s + l.lineTotal, 0);
-      const result = evaluateCoupon(code, sub);
-      if (result.ok) {
-        setCouponApplied(result.applied);
-        setCoupon(result.applied.code);
-      } else if (!result.keepExisting) {
-        setCouponApplied(null);
-      }
-      showToast(result.ok ? result.message : result.message);
+
+      // `/coupons/validate` is a public endpoint, so guests are validated by the
+      // same engine that prices the order — never against a local coupon table.
+      couponService
+        .validate({
+          couponCode: code,
+          cartValue: sub,
+          cartItems: currentLines.map((l) => ({
+            productId: l.product.id,
+            price: l.variant.price,
+            quantity: l.qty,
+          })),
+        })
+        .then((result) => {
+          if (result.valid) {
+            setCouponApplied({ code: code.toUpperCase(), amount: result.discount_amount });
+            setCoupon(code.toUpperCase());
+            showToast(`${code.toUpperCase()} applied · you saved ₹${result.discount_amount}`);
+          } else {
+            if (result.error_code !== "MIN_ORDER_NOT_MET") setCouponApplied(null);
+            showToast(couponErrorMessage(result, code.toUpperCase()));
+          }
+        })
+        .catch(() => showToast("Could not validate the coupon. Please try again."));
     },
     [cart, cartVariant, coupon, showToast, allProducts],
   );
@@ -141,14 +284,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCartVariant({});
     setCouponApplied(null);
     setCoupon("");
+    if (getToken()) {
+      cartService.clearCart().catch((err) => console.warn("[cart] clear failed:", err));
+    }
   }, []);
-
-  // Merge API-fetched products with the static catalog (API products take precedence).
-  const allProducts = useMemo(() => {
-    const cached = Object.values(productCache);
-    const cachedIds = new Set(cached.map((p) => p.id));
-    return [...cached, ...PRODUCTS.filter((p) => !cachedIds.has(p.id))];
-  }, [productCache]);
 
   const lines = useMemo(
     () => getCartLines(cart, cartVariant, allProducts),
@@ -161,8 +300,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [saved, allProducts]);
 
   const totals = useMemo(
-    () => calculateTotals(lines, couponApplied, wallet.useAtCheckout, wallet.balance),
-    [couponApplied, lines, wallet.balance, wallet.useAtCheckout],
+    () => calculateTotals(lines, couponApplied, wallet.useAtCheckout, wallet.balance, pricing),
+    [couponApplied, lines, wallet.balance, wallet.useAtCheckout, pricing],
   );
 
   return (
@@ -176,6 +315,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         totals,
         coupon,
         couponApplied,
+        cartLoading,
         addToCart,
         increment,
         decrement,
@@ -186,6 +326,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         applyCoupon,
         removeCoupon,
         clearCart,
+        refreshFromServer,
       }}
     >
       {children}
