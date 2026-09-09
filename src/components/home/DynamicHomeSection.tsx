@@ -98,13 +98,13 @@ export function DynamicHomeSection({ section }: { section: ResolvedHomeSection }
         <div className="mb-4">
           <SectionHeading>{section.label}</SectionHeading>
         </div>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3.5 sm:grid-cols-[repeat(auto-fill,minmax(148px,1fr))]">
+        <div className="no-scrollbar flex gap-4 overflow-x-auto pb-1">
           {section.items.map((c) => (
             <Link
               key={c._id}
               href={categoryHref({ id: c._id, slug: c.slug })}
               prefetch={false}
-              className="flex flex-col items-center gap-2.5 rounded-app border border-line bg-white p-3.5 text-center transition-colors hover:border-accent"
+              className="flex shrink-0 flex-col items-center gap-2 text-center transition-opacity hover:opacity-80"
             >
               <span className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-accent-tint text-2xl">
                 {c.imageUrl || c.cardImageUrl ? (
@@ -113,7 +113,7 @@ export function DynamicHomeSection({ section }: { section: ResolvedHomeSection }
                   c.emoji || null
                 )}
               </span>
-              <span className="text-[12.5px] font-bold leading-tight">{c.name}</span>
+              <span className="max-w-[72px] text-[12px] font-bold leading-tight">{c.name}</span>
             </Link>
           ))}
         </div>

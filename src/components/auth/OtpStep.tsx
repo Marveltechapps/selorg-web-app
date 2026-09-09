@@ -1,18 +1,38 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { OtpInput } from "@/components/ui/OtpInput";
 import { SignupStepper } from "./SignupStepper";
 
+function useResendCountdown(resendAvailableAt?: number) {
+  const [secondsLeft, setSecondsLeft] = useState(0);
+
+  useEffect(() => {
+    if (!resendAvailableAt) { setSecondsLeft(0); return; }
+    const tick = () => {
+      const diff = Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000));
+      setSecondsLeft(diff);
+    };
+    tick();
+    const id = setInterval(tick, 500);
+    return () => clearInterval(id);
+  }, [resendAvailableAt]);
+
+  return secondsLeft;
+}
+
 export function OtpStep() {
   const { auth, backToPhone, resendOtp, setOtp, verifyOtp, dialCode, otpError } = useAuth();
+  const secondsLeft = useResendCountdown(auth.resendAvailableAt);
 
   const handleVerify = async () => {
     await verifyOtp();
   };
 
   const isEmail = auth.method === "email";
+  const canResend = secondsLeft === 0 && !auth.submitting;
 
   return (
     <div className="animate-authStepIn">
@@ -29,14 +49,19 @@ export function OtpStep() {
 
       <div className="mt-3 text-center text-[12.5px] text-muted">
         Didn&apos;t get it?{" "}
-        <button
-          type="button"
-          onClick={resendOtp}
-          disabled={auth.submitting}
-          className="font-bold text-accent-dark disabled:opacity-50"
-        >
-          Resend OTP
-        </button>
+        {canResend ? (
+          <button
+            type="button"
+            onClick={resendOtp}
+            className="font-bold text-accent-dark"
+          >
+            Resend OTP
+          </button>
+        ) : (
+          <span className="font-bold text-muted opacity-60">
+            Resend in {secondsLeft}s
+          </span>
+        )}
       </div>
 
       <Button

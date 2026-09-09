@@ -153,9 +153,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    *  message (non-production only), so without this the OTP screen would sit there
    *  waiting for a code that was never sent. */
   const warnIfUndelivered = useCallback(
-    (deliveryStatus?: string) => {
+    (deliveryStatus?: string, devNote?: string) => {
       if (deliveryStatus === "failed") {
-        showToast("Code could not be delivered — check the server SMS configuration");
+        showToast(devNote ?? "OTP could not be sent — SMS provider failed. Check server logs for the code.");
       }
     },
     [showToast],
@@ -172,13 +172,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSignup((s) => ({ ...s, phone: auth.phone }));
     setAuth((s) => ({ ...s, submitting: true }));
     try {
-      const { sessionId, deliveryStatus } = await authService.sendOtp(
+      const { sessionId, deliveryStatus, devNote, resendCooldownSeconds } = await authService.sendOtp(
         auth.phone,
         channelForMethod(auth.method),
         "signup",
       );
-      setAuth((s) => ({ ...s, step: "otp", sessionId, submitting: false }));
-      warnIfUndelivered(deliveryStatus);
+      const resendAvailableAt = Date.now() + (resendCooldownSeconds ?? 30) * 1000;
+      setAuth((s) => ({ ...s, step: "otp", sessionId, submitting: false, resendAvailableAt }));
+      warnIfUndelivered(deliveryStatus, devNote);
     } catch (err) {
       setSignupError(formatAuthError(err, "Could not send the code. Please try again."));
       setAuth((s) => ({ ...s, submitting: false }));
@@ -195,13 +196,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setOtpError("");
     setAuth((s) => ({ ...s, submitting: true }));
     try {
-      const { sessionId, deliveryStatus } = await authService.sendOtp(
+      const { sessionId, deliveryStatus, devNote, resendCooldownSeconds } = await authService.sendOtp(
         auth.phone,
         channelForMethod(auth.method),
         "login",
       );
-      setAuth((s) => ({ ...s, step: "otp", sessionId, submitting: false }));
-      warnIfUndelivered(deliveryStatus);
+      const resendAvailableAt = Date.now() + (resendCooldownSeconds ?? 30) * 1000;
+      setAuth((s) => ({ ...s, step: "otp", sessionId, submitting: false, resendAvailableAt }));
+      warnIfUndelivered(deliveryStatus, devNote);
     } catch (err) {
       setSignupError(formatAuthError(err, "Could not send the code. Please try again."));
       setAuth((s) => ({ ...s, submitting: false }));
@@ -213,7 +215,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authService
       .resendOtp(auth.sessionId)
       .then((r) => {
-        if (r?.deliveryStatus === "failed") warnIfUndelivered(r.deliveryStatus);
+        const resendAvailableAt = Date.now() + (r?.resendCooldownSeconds ?? 30) * 1000;
+        setAuth((s) => ({ ...s, resendAvailableAt }));
+        if (r?.deliveryStatus === "failed") warnIfUndelivered(r.deliveryStatus, (r as { devNote?: string }).devNote);
         else showToast("OTP resent");
       })
       .catch((err) => showToast(formatAuthError(err, "Could not resend the code")));

@@ -19,6 +19,8 @@ export interface AuthState {
   sessionId: string;
   /** True while an OTP send/verify/resend request is in flight. */
   submitting: boolean;
+  /** Unix ms timestamp after which resend is allowed (from backend cooldown). */
+  resendAvailableAt?: number;
 }
 
 export interface SignupDraft {

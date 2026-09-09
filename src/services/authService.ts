@@ -88,7 +88,7 @@ export async function verifyOtp(sessionId: string, otp: string): Promise<VerifyO
 
 export async function resendOtp(
   sessionId: string,
-): Promise<{ channel: string; resendCooldownSeconds: number; deliveryStatus?: "sent" | "failed" | "pending" }> {
+): Promise<{ channel: string; resendCooldownSeconds: number; deliveryStatus?: "sent" | "failed" | "pending"; devNote?: string }> {
   return apiPost("/auth/resend-otp", { sessionId }, { skipAuth: true });
 }
 

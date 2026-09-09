@@ -82,7 +82,8 @@ export const homeService = {
 
   /**
    * GET /sections/:key/products — fetches a home carousel's products.
-   * Resolves CMS `collections_*` definitions via their linked collectionId on the backend.
+   * `collections_*` keys (from sectionDefinitions) map to /collections/:slug
+   * because those are Collection documents, not HomeSection rows.
    * Returns `null` only for a genuine 404 (key is not a product section).
    * Throws on other HTTP/network failures so callers can surface an error state.
    */
@@ -94,6 +95,30 @@ export const homeService = {
     if (params.page) query.set("page", String(params.page));
     if (params.limit) query.set("limit", String(params.limit));
     const qs = query.toString();
+
+    if (key.startsWith("collections_")) {
+      // Strip prefix and convert underscores to hyphens to get the collection slug.
+      const slug = key.slice("collections_".length).replace(/_/g, "-");
+      try {
+        const result = await apiGet<{
+          name: string;
+          products: BackendProductCard[];
+          pagination: { page: number; limit: number; total: number; totalPages: number };
+        }>(`/collections/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`);
+        return {
+          title: result.name,
+          products: (result.products ?? []).map(toProduct),
+          pagination: result.pagination,
+        };
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) {
+          return null;
+        }
+        console.error(`[homeService.getSectionProducts] collection/${slug}`, err);
+        throw err;
+      }
+    }
+
     try {
       const result = await apiGet<{
         title: string;
