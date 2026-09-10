@@ -10,6 +10,7 @@ import { useOrders } from "@/context/OrdersContext";
 import { decorateOrder } from "@/lib/orders";
 import { formatMoney } from "@/lib/money";
 import { orderService } from "@/services/orderService";
+import { getSocket } from "@/services/socket";
 import { Button } from "@/components/ui/Button";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { LiveTrackingMap } from "@/components/orders/LiveTrackingMap";
@@ -44,6 +45,24 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
   useEffect(() => {
     if (loggedIn) void fetchOrderById(orderId);
   }, [fetchOrderById, loggedIn, orderId]);
+
+  // Live status via Socket.IO — the moment picker/rider transitions the order
+  // we refetch instead of waiting for a poll cycle. Subscribes only while
+  // the tab/screen is mounted.
+  useEffect(() => {
+    if (!loggedIn) return;
+    const socket = getSocket();
+    if (!socket) return;
+    socket.emit("order:subscribe", orderId);
+    const onStatus = () => {
+      void fetchOrderById(orderId);
+    };
+    socket.on("order:status", onStatus);
+    return () => {
+      socket.emit("order:unsubscribe", orderId);
+      socket.off("order:status", onStatus);
+    };
+  }, [loggedIn, orderId, fetchOrderById]);
 
   useEffect(() => {
     if (trackLive) startTracking(orderId);
