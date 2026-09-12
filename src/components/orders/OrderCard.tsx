@@ -3,13 +3,15 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useOrders } from "@/context/OrdersContext";
-import { decorateOrder } from "@/lib/orders";
+import { useUI } from "@/context/UIContext";
+import { decorateOrder, formatOrderRef } from "@/lib/orders";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/cn";
 import type { Order } from "@/types";
 
 export function OrderCard({ order }: { order: Order }) {
-  const { cancelOrder, reorder } = useOrders();
+  const { reorder } = useOrders();
+  const { openModal } = useUI();
   const router = useRouter();
   const decorated = decorateOrder(order);
   const itemCount = order.items.reduce((sum, i) => sum + i.qty, 0);
@@ -25,12 +27,12 @@ export function OrderCard({ order }: { order: Order }) {
       className="cursor-pointer rounded-app border border-line bg-white px-5 py-[18px] transition-shadow hover:shadow-[0_14px_30px_-20px_rgba(40,60,20,0.4)]"
     >
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <span className="text-[15px] font-extrabold">#{order.id}</span>
+        <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+          <span className="truncate text-[15px] font-extrabold">{formatOrderRef(order)}</span>
           <span className="text-[12.5px] text-muted">{order.date}</span>
         </div>
         <span
-          className="rounded-[20px] px-3 py-1.5 text-xs font-extrabold"
+          className="shrink-0 rounded-[20px] px-3 py-1.5 text-xs font-extrabold"
           style={{ background: decorated.badgeBg, color: decorated.statusColor }}
         >
           {order.status}
@@ -69,7 +71,7 @@ export function OrderCard({ order }: { order: Order }) {
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                void cancelOrder(order.id);
+                openModal({ type: "cancelOrder", orderId: order.id });
               }}
               className="rounded-[10px] border-[1.5px] border-line px-3.5 py-[9px] text-[12.5px] font-bold text-warn"
             >

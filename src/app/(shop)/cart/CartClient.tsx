@@ -73,9 +73,9 @@ export function CartClient() {
   const address = addresses.find((a) => a.id === selectedAddr);
 
   return (
-    <div className="wrap pb-9 pt-[18px]">
-      <h1 className="mb-4 text-[28px] font-extrabold tracking-[-0.7px]">
-        My Cart <span className="text-[20px] font-bold text-muted">({totals.count} items)</span>
+    <div className="wrap pb-9 pt-3 min-[861px]:pt-[18px]">
+      <h1 className="mb-4 text-[22px] font-extrabold tracking-[-0.7px] min-[861px]:text-[28px]">
+        My Cart <span className="text-[16px] font-bold text-muted min-[861px]:text-[20px]">({totals.count} items)</span>
       </h1>
 
       <div className="grid grid-cols-1 gap-[28px] min-[1041px]:grid-cols-[minmax(0,1fr)_372px]">
@@ -114,29 +114,31 @@ export function CartClient() {
         </div>
 
         {lines.length > 0 ? (
-          <div className="flex flex-col gap-3.5 min-[1041px]:sticky min-[1041px]:top-[130px] min-[1041px]:self-start">
-            <BillSummary
-              totals={totals}
-              showWalletToggle={
-                wallet.balance > 0 ? (
-                  <div className="flex items-center justify-between gap-3 rounded-[11px] border border-[#dbe6cb] bg-accent-tint px-[13px] py-[11px]">
-                    <span className="flex min-w-0 items-center gap-[9px]">
-                      <Wallet size={18} className="shrink-0 text-accent-dark" />
-                      <span>
-                        <span className="block text-[12.5px] font-extrabold text-accent-dark">Pay with wallet</span>
-                        <span className="block text-[11.5px] text-muted">Balance {formatMoney(wallet.balance)}</span>
+          <div className="flex flex-col gap-3.5 min-[1041px]:sticky min-[1041px]:top-4 min-[1041px]:self-start">
+            <div className="max-[860px]:sticky max-[860px]:bottom-[calc(72px+env(safe-area-inset-bottom))] max-[860px]:z-30">
+              <BillSummary
+                totals={totals}
+                showWalletToggle={
+                  wallet.balance > 0 ? (
+                    <div className="flex items-center justify-between gap-3 rounded-[11px] border border-[#dbe6cb] bg-accent-tint px-[13px] py-[11px]">
+                      <span className="flex min-w-0 items-center gap-[9px]">
+                        <Wallet size={18} className="shrink-0 text-accent-dark" />
+                        <span>
+                          <span className="block text-[12.5px] font-extrabold text-accent-dark">Pay with wallet</span>
+                          <span className="block text-[11.5px] text-muted">Balance {formatMoney(wallet.balance)}</span>
+                        </span>
                       </span>
-                    </span>
-                    <Switch checked={wallet.useAtCheckout} onChange={toggleWalletCheckout} />
-                  </div>
-                ) : undefined
-              }
-              cta={
-                <Button className="mt-4 w-full" onClick={() => router.push("/checkout")}>
-                  Proceed to checkout →
-                </Button>
-              }
-            />
+                      <Switch checked={wallet.useAtCheckout} onChange={toggleWalletCheckout} />
+                    </div>
+                  ) : undefined
+                }
+                cta={
+                  <Button className="mt-4 w-full" onClick={() => router.push("/checkout")}>
+                    Proceed to checkout →
+                  </Button>
+                }
+              />
+            </div>
             <CouponBox />
             <ExclusiveOffers />
           </div>

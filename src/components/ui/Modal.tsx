@@ -30,19 +30,20 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 animate-fadeIn sm:p-4"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "w-full max-w-md rounded-[20px] bg-white p-6 shadow-2xl animate-popIn",
+          "w-full max-w-md rounded-[16px] bg-white p-4 shadow-2xl animate-popIn sm:rounded-[20px] sm:p-6",
+          "max-h-[min(92dvh,860px)] overflow-hidden",
           className,
         )}
       >
         {title ? (
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-extrabold">{title}</h2>
+          <div className="mb-3 flex items-center justify-between sm:mb-4">
+            <h2 className="text-base font-extrabold sm:text-lg">{title}</h2>
             <button
               onClick={onClose}
               aria-label="Close"

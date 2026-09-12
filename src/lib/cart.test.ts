@@ -21,6 +21,7 @@ const PRODUCTS: Product[] = [
     organic: true,
     discount: 17,
     photo: "",
+    photos: [],
     variants: [
       { label: "1 kg", price: 100, mrp: 120 },
       { label: "Value pack", price: 180, mrp: 220 },

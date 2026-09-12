@@ -17,8 +17,24 @@ export interface WalletState {
 
 export type TopupMethod = "upi" | "card" | "netbanking";
 export type TopupStep =
+  | "confirm"
   | "method"
   | "processing"
-  | "otp"
-  | "success"
   | "failed";
+
+/** Dedicated wallet top-up result (never order success/fail). */
+export type WalletTopupResultStatus =
+  | "success"
+  | "failed"
+  | "cancelled"
+  | "pending"
+  | "processing";
+
+export interface WalletTopupResultState {
+  status: WalletTopupResultStatus;
+  amount: number;
+  balance: number;
+  txnId?: string;
+  orderId?: string;
+  message?: string;
+}

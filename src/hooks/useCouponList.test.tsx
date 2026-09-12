@@ -13,7 +13,7 @@ vi.mock("@/services/couponService", () => ({
 const { useCouponList } = await import("@/hooks/useCouponList");
 
 function Probe() {
-  const coupons = useCouponList();
+  const { coupons } = useCouponList();
   return <div>{coupons.map((c) => c.code).join(",")}</div>;
 }
 

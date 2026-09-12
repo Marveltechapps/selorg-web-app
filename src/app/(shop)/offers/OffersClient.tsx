@@ -1,16 +1,15 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CreditCard, Leaf } from "lucide-react";
+import { ArrowLeft, Tag, Ticket, User } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
 import { useCouponList } from "@/hooks/useCouponList";
-import { BANK_OFFERS } from "@/lib/constants";
 import { contentService, type FaqItem } from "@/services/contentService";
-import { homeService, type HomeBanner } from "@/services/homeService";
+import { OffersPageSkeleton } from "@/components/ui/page-skeletons";
 import type { Coupon } from "@/types";
 
 function headline(c: Coupon): string {
@@ -19,45 +18,16 @@ function headline(c: Coupon): string {
   return c.desc;
 }
 
+function offerKind(c: Coupon): string {
+  if (c.pct) return "EXTRA";
+  if (c.flat) return "FLAT";
+  return "OFFER";
+}
+
 function minOrderLine(c: Coupon): string {
-  return c.min ? `Min. order ₹${c.min}` : "No minimum order";
+  return c.min ? `On orders above ₹${c.min}` : "No minimum order";
 }
 
-function bannerHref(b: HomeBanner): string {
-  if (b.link) return b.link;
-  if (b.redirectType === "category" && b.redirectValue) return `/category/${b.redirectValue}`;
-  if (b.redirectType === "product" && b.redirectValue) return `/product/${b.redirectValue}`;
-  return "/";
-}
-
-/** The promo cards an admin actually configured, taken from the `/home` payload's
- *  banner sections. Previously this grid was a hardcoded list whose category
- *  targets (`rice`, `dairy`) aren't real slugs, so every card was a dead link. */
-function useOfferBanners(): HomeBanner[] {
-  const [banners, setBanners] = useState<HomeBanner[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    homeService.getHome().then((home) => {
-      if (cancelled || !home) return;
-      const isBanner = (v: unknown): v is HomeBanner =>
-        !!v && typeof v === "object" && "slot" in (v as Record<string, unknown>);
-      const all = Object.values(home.sections ?? {})
-        .flatMap<unknown>((entries) => entries ?? [])
-        .filter(isBanner);
-      const unique = new Map(all.map((b) => [b._id, b]));
-      setBanners([...unique.values()]);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return banners;
-}
-
-/** The "How offers work" copy lives in the CMS under the `Offers` FAQ category
- *  (`GET /faq?category=Offers`), the same source the Help Centre reads. */
 function useOffersFaq(): FaqItem[] {
   const [faq, setFaq] = useState<FaqItem[]>([]);
 
@@ -79,189 +49,171 @@ function useOffersFaq(): FaqItem[] {
 
 export function OffersClient() {
   const router = useRouter();
+  const { authReady, auth } = useAuth();
   const { couponApplied, setCoupon, applyCoupon, totals } = useCart();
   const { showToast } = useUI();
-  const coupons = useCouponList(totals.sub);
-  const banners = useOfferBanners();
+  const { coupons, loading: couponsLoading } = useCouponList(totals.sub);
   const faq = useOffersFaq();
 
+  const isLoggedIn = authReady && auth.loggedIn;
+
+  if (couponsLoading) {
+    return <OffersPageSkeleton />;
+  }
+
   return (
-    <div className="wrap pb-9 pt-[18px]">
-      <button
-        onClick={() => router.back()}
-        className="mb-3.5 flex items-center gap-1.5 text-[13px] font-semibold text-muted hover:text-accent-dark"
-      >
-        <ArrowLeft size={18} /> Back
-      </button>
-
-      <section
-        className="mb-[22px] rounded-[20px] px-[30px] py-[26px] text-white"
-        style={{
-          background: "linear-gradient(120deg, var(--color-accent), var(--color-accent-dark))",
-        }}
-      >
-        <div className="flex items-center gap-1.5 text-xs font-bold opacity-85">
-          <Leaf size={15} /> COUPONS &amp; OFFERS
+    <div className="wrap pb-9 pt-3 min-[861px]:pt-[18px]">
+      <div className="mb-5 flex flex-col gap-4 min-[900px]:flex-row min-[900px]:items-end min-[900px]:justify-between">
+        <div>
+          <button
+            onClick={() => router.back()}
+            className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-muted hover:text-accent-dark min-[861px]:hidden"
+          >
+            <ArrowLeft size={18} /> Back
+          </button>
+          <h1 className="font-sans text-[26px] font-extrabold tracking-[-0.8px] min-[861px]:text-[32px]">
+            Offers &amp; Deals
+          </h1>
+          <p className="mt-1 max-w-[520px] text-[14px] text-muted">
+            Save more with exclusive coupons, discounts &amp; cashback.
+          </p>
         </div>
-        <h1 className="mt-2 font-sans text-[28px] font-extrabold tracking-[-1px] sm:text-[34px]">
-          Save more on every order
-        </h1>
-        <p className="mt-2 max-w-[520px] text-[15px] leading-relaxed opacity-90">
-          Apply a coupon at checkout and stack a bank offer on top to save even more.
-        </p>
-      </section>
 
-      {coupons.length > 0 ? (
-        <section className="mb-[26px]">
-          <h2 className="mb-4 font-sans text-[22px] font-extrabold tracking-[-0.6px]">
-            Coupons for you
-          </h2>
-          <div className="grid grid-cols-1 gap-4 pdp:grid-cols-3">
-            {coupons.map((c) => {
-              const applied = couponApplied?.code === c.code;
-              const head = headline(c);
-              return (
-                <div
-                  key={c.code}
-                  className="flex flex-col overflow-hidden rounded-app border border-line bg-white"
-                >
-                  <div className="border-b border-dashed border-accent bg-accent-tint px-5 py-[18px]">
-                    <div className="font-sans text-[26px] font-extrabold tracking-[-0.6px] text-accent-dark">
-                      {head}
-                    </div>
-                    {head !== c.desc ? (
-                      <div className="mt-0.5 text-[13px] font-semibold text-[#5a6b47]">{c.desc}</div>
-                    ) : null}
-                  </div>
-                  <div className="flex flex-1 flex-col gap-2.5 px-5 py-[18px]">
-                    <div className="text-[12.5px] text-muted">{c.cond}</div>
-                    <div className="text-[12.5px] text-muted">{minOrderLine(c)}</div>
-                    <div className="mt-auto flex items-center gap-2 pt-2.5">
-                      <div className="flex-1 rounded-[10px] border border-dashed border-accent px-3 py-[9px] text-center text-[13px] font-extrabold tracking-[0.6px] text-accent-dark">
-                        {c.code}
-                      </div>
-                      {applied ? (
-                        <span className="px-1.5 text-[13px] font-extrabold text-accent-dark">
-                          Applied
-                        </span>
-                      ) : (
-                        <button
-                          onClick={() => {
-                            setCoupon(c.code);
-                            void navigator.clipboard?.writeText(c.code);
-                            applyCoupon(c.code);
-                            showToast(`${c.code} copied`);
-                          }}
-                          className="rounded-[10px] bg-accent px-4 py-2.5 text-[12.5px] font-bold text-white"
-                        >
-                          Copy
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      <section className="mb-[26px]">
-        <h2 className="mb-4 font-sans text-[22px] font-extrabold tracking-[-0.6px]">
-          Bank &amp; payment offers
-        </h2>
-        <div className="grid grid-cols-1 gap-4 pdp:grid-cols-3">
-          {BANK_OFFERS.map((b) => (
-            <div
-              key={b.title}
-              className="flex items-start gap-3.5 rounded-app border border-line bg-white p-5"
-            >
-              <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[11px] bg-accent-tint">
-                <CreditCard size={18} className="text-accent-dark" />
-              </span>
-              <div className="min-w-0">
-                <span className="text-[10.5px] font-extrabold tracking-[1px] text-muted">
-                  {b.tag}
-                </span>
-                <div className="mt-[3px] text-[15px] font-extrabold">{b.title}</div>
-                <div className="mt-[3px] text-[12.5px] leading-[1.5] text-muted">{b.sub}</div>
-              </div>
+        <div className="grid grid-cols-2 gap-2 min-[560px]:gap-3">
+          <div className="rounded-2xl border border-line bg-white px-3 py-3 min-[560px]:px-4">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted">
+              <Tag size={13} className="text-accent-dark" />
+              <span>Available offers</span>
             </div>
-          ))}
+            <div className="mt-1 text-[20px] font-extrabold text-ink min-[560px]:text-[22px]">
+              {coupons.length}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-line bg-white px-3 py-3 min-[560px]:px-4">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted">
+              <Ticket size={13} className="text-accent-dark" />
+              <span>Coupon codes</span>
+            </div>
+            <div className="mt-1 text-[20px] font-extrabold text-ink min-[560px]:text-[22px]">
+              {coupons.length}
+            </div>
+          </div>
         </div>
-      </section>
+      </div>
 
-      {banners.length > 0 ? (
-        <section className="mb-[26px]">
-          <h2 className="mb-4 font-sans text-[22px] font-extrabold tracking-[-0.6px]">
-            Deals for you
-          </h2>
-          <div className="grid grid-cols-1 gap-4 pdp:grid-cols-3">
-            {banners.map((b) => (
-              <Link
-                key={b._id}
-                href={bannerHref(b)}
-                prefetch={false}
-                className="relative flex min-h-[150px] flex-col justify-center overflow-hidden rounded-[20px] bg-accent p-[26px] text-white"
-              >
-                {b.imageUrl ? (
-                  <>
-                    <Image
-                      src={b.imageUrl}
-                      alt=""
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 360px"
-                      className="object-cover"
-                    />
-                    <span
-                      className="absolute inset-0"
-                      style={{
-                        background:
-                          "linear-gradient(90deg,rgba(20,34,10,.86) 0%,rgba(20,34,10,.55) 70%,rgba(20,34,10,.15) 100%)",
-                      }}
-                    />
-                  </>
-                ) : null}
-                <div className="relative">
-                  {b.kicker ? (
-                    <span className="text-[11px] font-extrabold tracking-[1.5px] opacity-85">
-                      {b.kicker}
-                    </span>
-                  ) : null}
-                  {b.title ? (
-                    <div className="my-[6px] font-sans text-[30px] font-extrabold leading-[1.05] tracking-[-0.8px]">
-                      {b.title}
-                    </div>
-                  ) : null}
-                  {b.subtitle ? <div className="text-[13.5px] opacity-90">{b.subtitle}</div> : null}
-                  <span className="mt-3.5 inline-block w-fit rounded-[20px] bg-white/20 px-[15px] py-[7px] text-[12.5px] font-bold">
-                    Shop now →
-                  </span>
-                </div>
-              </Link>
-            ))}
+      <div className="grid grid-cols-1 items-start gap-5 min-[941px]:grid-cols-[220px_minmax(0,1fr)] min-[941px]:gap-6">
+        <aside className="flex flex-col gap-3">
+          <div className="rounded-2xl border border-line bg-white p-2">
+            <div className="flex w-full items-center justify-between rounded-xl bg-accent-tint px-3.5 py-3 text-left text-[13.5px] font-bold text-accent-dark">
+              <span>Coupon codes</span>
+              <span className="tabular-nums">{coupons.length}</span>
+            </div>
           </div>
-        </section>
-      ) : null}
 
-      {faq.length > 0 ? (
-        <section>
-          <h2 className="mb-4 font-sans text-[22px] font-extrabold tracking-[-0.6px]">
-            How offers work
-          </h2>
-          <div className="rounded-app border border-line bg-white px-[22px] py-1.5">
-            {faq.map((f, i) => (
-              <div
-                key={f.id}
-                className={i < faq.length - 1 ? "border-b border-line py-[18px]" : "py-[18px]"}
-              >
-                <div className="text-[14.5px] font-extrabold">{f.question}</div>
-                <p className="mt-1.5 text-[13.5px] leading-[1.65] text-muted">{f.answer}</p>
+          {!isLoggedIn ? (
+            <div className="rounded-2xl border border-line bg-white p-4">
+              <div className="mb-1 flex items-center gap-2 text-[14px] font-extrabold text-ink">
+                <User size={16} className="text-accent-dark" /> Exclusive for you
               </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+              <p className="mb-3 text-[12.5px] text-muted">
+                Sign in for faster checkout and personalized deals.
+              </p>
+              <Link
+                href="/auth"
+                className="flex h-11 items-center justify-center rounded-xl bg-accent text-[13px] font-extrabold text-white"
+              >
+                Login / Sign up
+              </Link>
+            </div>
+          ) : null}
+        </aside>
+
+        <div className="min-w-0 flex flex-col gap-6">
+          <section>
+            <div className="mb-3.5 flex items-end justify-between gap-3">
+              <h2 className="font-sans text-[20px] font-extrabold tracking-[-0.5px] min-[861px]:text-[22px]">
+                Exclusive coupon codes
+              </h2>
+              {coupons.length > 0 ? (
+                <span className="text-[12.5px] font-bold text-muted">{coupons.length} available</span>
+              ) : null}
+            </div>
+
+            {coupons.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-line bg-white px-5 py-8 text-center text-sm text-muted">
+                No coupon codes available right now. Check back soon.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 xs:grid-cols-2 min-[1100px]:grid-cols-4">
+                {coupons.map((c) => {
+                  const applied = couponApplied?.code === c.code;
+                  const head = headline(c);
+                  return (
+                    <div
+                      key={c.code}
+                      className="flex flex-col rounded-2xl border border-line bg-white p-4 shadow-[0_8px_20px_-16px_rgba(40,60,20,0.35)]"
+                    >
+                      <div className="text-[11px] font-extrabold uppercase tracking-[0.8px] text-muted">
+                        {offerKind(c)}
+                      </div>
+                      <div className="mt-1 font-sans text-[22px] font-extrabold tracking-[-0.5px] text-accent-dark">
+                        {head}
+                      </div>
+                      <div className="mt-1 text-[12.5px] text-muted">{minOrderLine(c)}</div>
+                      {head !== c.desc ? (
+                        <div className="mt-1 line-clamp-2 text-[12px] text-[#5a6b47]">{c.desc}</div>
+                      ) : null}
+
+                      <div className="mt-4 flex items-center gap-2">
+                        <div className="min-w-0 flex-1 truncate rounded-[10px] border border-dashed border-line px-2.5 py-2.5 text-center text-[12px] font-extrabold tracking-[0.5px] text-ink">
+                          {c.code}
+                        </div>
+                        {applied ? (
+                          <span className="shrink-0 rounded-full bg-accent-tint px-3 py-2 text-[12px] font-extrabold text-accent-dark">
+                            Applied
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCoupon(c.code);
+                              void navigator.clipboard?.writeText(c.code);
+                              applyCoupon(c.code);
+                              showToast(`${c.code} copied`);
+                            }}
+                            className="shrink-0 rounded-full bg-accent-tint px-3 py-2 text-[12px] font-bold text-accent-dark"
+                          >
+                            Copy Code
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {faq.length > 0 ? (
+            <section>
+              <h2 className="mb-3.5 font-sans text-[20px] font-extrabold tracking-[-0.5px] min-[861px]:text-[22px]">
+                How offers work
+              </h2>
+              <div className="rounded-app border border-line bg-white px-5 py-1.5 min-[861px]:px-[22px]">
+                {faq.map((f, i) => (
+                  <div
+                    key={f.id}
+                    className={i < faq.length - 1 ? "border-b border-line py-4" : "py-4"}
+                  >
+                    <div className="text-[14.5px] font-extrabold">{f.question}</div>
+                    <p className="mt-1.5 text-[13.5px] leading-[1.65] text-muted">{f.answer}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

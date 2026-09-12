@@ -6,6 +6,7 @@ import { CouponStrip } from "@/components/home/CouponStrip";
 import { HomeSidebar } from "@/components/home/HomeSidebar";
 import { HomeRightRail } from "@/components/home/HomeRightRail";
 import { RecentlyViewedSection } from "@/components/home/RecentlyViewedSection";
+import { Footer } from "@/components/layout/Footer";
 import {
   DynamicHomeSection,
   isHeroSection,
@@ -107,56 +108,64 @@ export default async function HomePage() {
   const rest = heroIndex === -1 ? sections : sections.slice(heroIndex + 1);
 
   return (
-    <div className="wrap pb-9 pt-[18px]">
-      <div className="grid grid-cols-1 items-start gap-[22px] min-[941px]:grid-cols-[210px_minmax(0,1fr)] min-[1221px]:grid-cols-[252px_minmax(0,1fr)_320px] min-[1221px]:gap-[26px]">
-        <HomeSidebar />
+    <div className="home-shell flex w-full flex-col max-[940px]:pb-9">
+      <div className="wrap pt-[18px]">
+        <div className="grid grid-cols-1 items-start gap-[18px] min-[941px]:grid-cols-[200px_minmax(0,1fr)] min-[1221px]:grid-cols-[200px_minmax(0,1fr)_260px] min-[1221px]:gap-[18px]">
+          <HomeSidebar />
 
-        <div className="flex min-w-0 flex-col gap-7">
-          {/* The design leads with the full-bleed hero and only then drops the
-              delivery/organic promo strip, so the strip is spliced in after the
-              hero section rather than pinned to the top of the column. */}
-          {lead.map((section) => (
-            <DynamicHomeSection key={section.key} section={section} />
-          ))}
+          <div className="flex min-w-0 flex-col gap-7 pb-7">
+            {/* The design leads with the full-bleed hero and only then drops the
+                delivery/organic promo strip, so the strip is spliced in after the
+                hero section rather than pinned to the top of the column. */}
+            {lead.map((section) => (
+              <DynamicHomeSection key={section.key} section={section} />
+            ))}
 
-          <PromoStrip />
+            <PromoStrip />
 
-          {rest.map((section) => (
-            <DynamicHomeSection key={section.key} section={section} />
-          ))}
+            {rest.map((section) => (
+              <DynamicHomeSection key={section.key} section={section} />
+            ))}
 
-          {loaded && sections.length === 0 ? (
-            <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">
-              No home sections are configured yet.
-            </div>
-          ) : null}
+            {loaded && sections.length === 0 ? (
+              <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">
+                No home sections are configured yet.
+              </div>
+            ) : null}
 
-          {!loaded ? (
-            <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">
-              Couldn&apos;t load the latest deals right now — please refresh in a moment.
-            </div>
-          ) : null}
+            {!loaded ? (
+              <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">
+                Couldn&apos;t load the latest deals right now — please refresh in a moment.
+              </div>
+            ) : null}
 
-          <section>
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-sans text-2xl font-extrabold tracking-[-0.6px]">
-                Coupons &amp; offers
-              </h2>
-              <Link href="/offers" className="text-sm font-bold text-accent-dark">
-                View all offers →
-              </Link>
-            </div>
-            <CouponStrip />
-          </section>
+            <section>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-sans text-2xl font-extrabold tracking-[-0.6px]">
+                  Coupons &amp; offers
+                </h2>
+                <Link href="/offers" className="text-sm font-bold text-accent-dark">
+                  View all offers →
+                </Link>
+              </div>
+              <CouponStrip />
+            </section>
 
-          <section className="rounded-[20px] border border-line bg-white p-[18px]">
-            <TrustGrid />
-          </section>
+            <section className="rounded-[20px] border border-line bg-white p-[18px]">
+              <TrustGrid />
+            </section>
 
-          <RecentlyViewedSection />
+            <RecentlyViewedSection />
+          </div>
+
+          <HomeRightRail />
         </div>
+      </div>
 
-        <HomeRightRail />
+      {/* Home desktop only: full-viewport footer (outside .wrap / side rails).
+          Mobile keeps the layout Footer. */}
+      <div className="mt-auto hidden w-full min-[941px]:block">
+        <Footer className="mt-0" />
       </div>
     </div>
   );

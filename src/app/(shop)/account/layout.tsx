@@ -12,7 +12,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
       <h1 className="mb-4 font-sans text-[28px] font-extrabold tracking-[-0.7px]">My account</h1>
       <div className="grid grid-cols-1 items-start gap-[26px] min-[861px]:grid-cols-[250px_minmax(0,1fr)]">
         <AccountNav />
-        <div className="min-w-0">{children}</div>
+        <div className="min-w-0 w-full">{children}</div>
       </div>
     </div>
   );

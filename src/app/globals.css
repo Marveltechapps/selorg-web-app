@@ -87,26 +87,49 @@
     }
   }
 
-  /* `.pgrid` from the design source. The source declares
-     repeat(auto-fill, minmax(196px, 1fr)), which collapses to two ~282px cards
-     between 1221px and ~1400px: that is the band where the 320px right rail has
-     appeared but 252 + 320 + gaps leaves the row too narrow for three 196px
-     tracks, so auto-fill drops to two and 1fr stretches them. Flooring the track
-     at 168px and capping the row at four columns keeps cards compact through
-     that band while reproducing the source's exact track widths everywhere else
-     (4 x 235px at 1680, 4 x 196px at 1524, 4 x 218px at 1220, 4 x 206px at 940,
-     3 x 222.7px at 768, 3 x 169px at 560, 2 x 174.5px at 390). The 168px floor is
-     the largest that still fits four tracks in the 739px row the source's
-     252 + 320 catShell leaves at 1440px. */
-  .pgrid {
-    display: grid;
-    gap: 16px;
-    grid-template-columns: repeat(auto-fill, minmax(max(168px, (100% - 48px) / 4), 1fr));
+  /* Home desktop: hide the layout footer (home renders its own full-width Footer).
+     Keep shop-main scrollable — locking overflow here broke home scrolling because
+     `.page-slot` / `.home-shell` never received a bounded height. Side rails stay
+     sticky via their own `position: sticky`. */
+  .shop-main:has(.home-shell) > footer,
+  .shop-main:has(.page-skeleton) > footer {
+    display: none !important;
   }
-  @media (max-width: 560px) {
-    .pgrid {
-      gap: 11px;
-      grid-template-columns: repeat(auto-fill, minmax(max(150px, (100% - 33px) / 4), 1fr));
+
+  /* Footer always document-flow at the end of main — never sticky/fixed mid-page. */
+  .shop-main > footer {
+    position: static;
+    flex-shrink: 0;
+    margin-top: auto;
+  }
+
+  /* Product grids — equal cards in a row (2 → 3 → 5 → 6).
+     No outer border/bg: leftover empty tracks stay plain page background. */
+  .pgrid,
+  .pgrid-full {
+    display: grid;
+    gap: 0;
+    align-items: stretch;
+    width: 100%;
+    background: transparent;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (min-width: 561px) {
+    .pgrid,
+    .pgrid-full {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 900px) {
+    .pgrid,
+    .pgrid-full {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1221px) {
+    .pgrid,
+    .pgrid-full {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
     }
   }
 
@@ -122,7 +145,7 @@
   .skel {
     background: linear-gradient(90deg, #eeefe7 25%, #f6f6f0 50%, #eeefe7 75%);
     background-size: 760px 100%;
-    animation: shimmer 1.25s infinite linear;
+    animation: shimmer 0.5s infinite linear;
     border-radius: 12px;
   }
 }
@@ -300,5 +323,25 @@
   animation: fadeIn 0.2s ease both;
 }
 .animate-spin-slow {
-  animation: spin 0.7s linear infinite;
+  animation: spin 0.5s linear infinite;
+}
+
+/* Paynimo hosted checkout: keep the gateway modal above the shop shell
+   (header / bottom nav) and avoid overflow clipping while it's open. */
+html.paynimo-open,
+body.paynimo-open {
+  overflow: visible !important;
+}
+html.paynimo-open body > div.flex.h-dvh {
+  overflow: visible !important;
+}
+html.paynimo-open #paynimocheckout,
+html.paynimo-open #paynimoCheckout,
+html.paynimo-open .paynimo-checkout,
+html.paynimo-open [id*="paynimo"],
+html.paynimo-open [id*="Paynimo"],
+html.paynimo-open iframe[src*="paynimo"],
+html.paynimo-open .modal,
+html.paynimo-open .modal-backdrop {
+  z-index: 100000 !important;
 }

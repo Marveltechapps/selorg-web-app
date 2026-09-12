@@ -19,54 +19,84 @@ import { BillSummary } from "@/components/cart/BillSummary";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { formatMoney } from "@/lib/money";
+import { productDisplayName } from "@/lib/products";
 import { useUI } from "@/context/UIContext";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function CheckoutClient() {
   const loggedIn = useRequireAuth();
   const router = useRouter();
   const { openModal, showToast } = useUI();
   const [placingOrder, setPlacingOrder] = useState(false);
+  /** Blocks the empty-cart → /cart redirect while we leave for success/payment. */
+  const [leavingCheckout, setLeavingCheckout] = useState(false);
   const { addresses, selectedAddr, selectAddr } = useAddresses();
-  const { lines } = useCart();
+  const { lines, clearCart } = useCart();
   const totals = useCartTotals();
   const { wallet, toggleWalletCheckout } = useWallet();
   const { slot, setSlot, paymentMethod, setPaymentMethod, receiver, setReceiverField, resetPayStep } =
     useCheckout();
   const { placeOrder } = useOrders();
 
-  if (!loggedIn) return null;
+  // Empty cart normally means "go back to cart" — but COD/wallet placeOrder
+  // used to clear the cart *before* navigation. Without this lock, the effect
+  // raced router.replace("/cart") against the confirmation navigate (SUCCESS → CART).
+  useEffect(() => {
+    if (leavingCheckout || placingOrder) return;
+    if (loggedIn && lines.length === 0) {
+      router.replace("/cart");
+    }
+  }, [loggedIn, lines.length, placingOrder, leavingCheckout, router]);
 
-  if (lines.length === 0) {
-    router.replace("/cart");
+  if (!loggedIn || (lines.length === 0 && !leavingCheckout && !placingOrder)) {
     return null;
   }
 
   const startPayment = async () => {
     resetPayStep();
-    // COD and zero-due carts (full wallet / full coupon) skip the gateway UI.
-    // Partial wallet + online remainder keeps grand > 0 and goes through placeOrder
-    // with paymentMethodType:"wallet", then Worldline for onlineAmountDue.
-    if (paymentMethod === "cod" || totals.grand === 0) {
-      router.push("/checkout/payment?direct=1");
+    if (!selectedAddr) {
+      showToast("Please select a delivery address before placing your order.");
       return;
     }
-    if (getToken()) {
-      // The real gateway needs an existing order to create a payment session
-      // for — place it now (pending/unpaid) without clearing the cart, since
-      // the backend itself only clears the cart once payment is confirmed.
+    // COD and zero-due carts (full wallet / full coupon) skip the gateway UI.
+    // Place the order here so failures surface as toasts instead of the old
+    // /checkout/payment?direct=1 path (blank page + silent redirect on error).
+    if (paymentMethod === "cod" || totals.grand === 0) {
       setPlacingOrder(true);
+      setLeavingCheckout(true);
       try {
+        // Navigate with a confirmed order id, then clear cart — clearing
+        // before navigation was racing the empty-cart guard into /cart.
         const id = await placeOrder({ clearCartOnSuccess: false });
-        router.push(`/checkout/payment?orderId=${id}`);
+        router.replace(`/checkout/confirmation?orderId=${encodeURIComponent(id)}`);
+        clearCart();
       } catch (err) {
+        setLeavingCheckout(false);
         showToast(err instanceof Error ? err.message : "Could not place your order. Please try again.");
       } finally {
         setPlacingOrder(false);
       }
       return;
     }
-    router.push("/checkout/payment");
+    if (!getToken()) {
+      showToast("Please sign in to place your order.");
+      router.push(`/auth?redirect=${encodeURIComponent("/checkout")}`);
+      return;
+    }
+    // The real gateway needs an existing order to create a payment session
+    // for — place it now (pending/unpaid) without clearing the cart, since
+    // the backend itself only clears the cart once payment is confirmed.
+    setPlacingOrder(true);
+    setLeavingCheckout(true);
+    try {
+      const id = await placeOrder({ clearCartOnSuccess: false });
+      router.replace(`/checkout/payment?orderId=${encodeURIComponent(id)}`);
+    } catch (err) {
+      setLeavingCheckout(false);
+      showToast(err instanceof Error ? err.message : "Could not place your order. Please try again.");
+    } finally {
+      setPlacingOrder(false);
+    }
   };
 
   return (
@@ -102,7 +132,7 @@ export function CheckoutClient() {
                   key={a.id}
                   address={a}
                   selected={a.id === selectedAddr}
-                  onSelect={() => selectAddr(a.id)}
+                  onSelect={() => void selectAddr(a.id)}
                   onEdit={() => openModal({ type: "address", addressId: a.id })}
                   onDelete={() => openModal({ type: "deleteAddress", addressId: a.id })}
                 />
@@ -139,7 +169,7 @@ export function CheckoutClient() {
           </section>
         </div>
 
-        <div className="flex flex-col gap-4 min-[1041px]:sticky min-[1041px]:top-[130px] min-[1041px]:self-start">
+        <div className="flex flex-col gap-4 min-[1041px]:sticky min-[1041px]:top-4 min-[1041px]:self-start">
           <BillSummary
             variant="checkout"
             totals={totals}
@@ -154,10 +184,18 @@ export function CheckoutClient() {
                   {lines.map((l) => (
                     <div key={l.product.id} className="flex items-center gap-2.5">
                       <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[10px] bg-[#f6f6f0]">
-                        <Image src={l.product.photo} alt={l.product.name} fill sizes="44px" className="object-cover" />
+                        <Image
+                          src={l.product.photo}
+                          alt={productDisplayName(l.product.name)}
+                          fill
+                          sizes="44px"
+                          className="object-cover"
+                        />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[12.5px] font-bold leading-tight">{l.product.name}</div>
+                        <div className="truncate text-[12.5px] font-bold leading-tight">
+                          {productDisplayName(l.product.name)}
+                        </div>
                         <div className="text-[11px] text-muted">
                           {l.variant.label} &middot; Qty {l.qty}
                         </div>
@@ -186,13 +224,21 @@ export function CheckoutClient() {
             cta={
               <>
                 <Button
+                  type="button"
                   size="lg"
                   className="mt-4 w-full"
                   disabled={!selectedAddr || placingOrder}
                   onClick={() => void startPayment()}
                 >
-                  {placingOrder ? "Placing order…" : `${paymentMethod === "cod" ? "Place order" : "Proceed to pay"} · ${formatMoney(totals.grand)}`}
+                  {placingOrder
+                    ? "Placing order…"
+                    : `${paymentMethod === "cod" ? "Place order" : "Proceed to pay"} · ${formatMoney(totals.grand)}`}
                 </Button>
+                {!selectedAddr ? (
+                  <p className="mt-2 text-center text-[12.5px] font-semibold text-warn">
+                    Select a delivery address to continue
+                  </p>
+                ) : null}
                 <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11.5px] text-muted">
                   <Lock size={12} /> 100% secure payments
                 </div>

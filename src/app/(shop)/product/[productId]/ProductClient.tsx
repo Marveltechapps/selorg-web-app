@@ -7,24 +7,20 @@ import { useCart } from "@/context/CartContext";
 import { useAddresses } from "@/context/AddressContext";
 import { useRecentlyViewed } from "@/context/RecentlyViewedContext";
 import { useDeliveryEtaLabel } from "@/context/DeliveryContext";
-import { decorateProduct } from "@/lib/products";
+import { decorateProduct, productDisplayName } from "@/lib/products";
 import { formatDiscountPct, formatMoney } from "@/lib/money";
-import { categoryHref } from "@/lib/categories";
-import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { Button } from "@/components/ui/Button";
 import { QuantityStepper } from "@/components/product/QuantityStepper";
 import { VariantSelector } from "@/components/product/VariantSelector";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductGrid } from "@/components/product/ProductGrid";
-import type { Category, Product } from "@/types";
+import type { Product } from "@/types";
 
 export function ProductClient({
   product,
-  category,
   related,
 }: {
   product: Product;
-  category: Category;
   related: Product[];
 }) {
   const { cart, cartVariant, addToCart, increment, decrement } = useCart();
@@ -32,7 +28,9 @@ export function ProductClient({
   const { pushRecent } = useRecentlyViewed();
   const router = useRouter();
   const [variantIndex, setVariantIndex] = useState(cartVariant[product.id] ?? 0);
-  const variant = product.variants[variantIndex] ?? product.variants[0]!;
+  const variant =
+    product.variants[variantIndex] ??
+    product.variants[0] ?? { label: product.unit, price: product.price, mrp: product.mrp, variantId: product.id };
   const decorated = decorateProduct(product, cart[product.id] ?? 0);
   const selHasDiscount = variant.mrp > variant.price;
   const selDiscount = selHasDiscount ? Math.round((1 - variant.price / variant.mrp) * 100) : 0;
@@ -48,23 +46,28 @@ export function ProductClient({
   }, [product.id]);
 
   return (
-    <div className="wrap pb-14 pt-5">
-      <Breadcrumb
-        items={[
-          { label: "Home", href: "/" },
-          { label: category.name, href: categoryHref(category) },
-          { label: product.name },
-        ]}
-      />
-
-      <div className="mt-[18px] grid grid-cols-1 items-start gap-[26px] pdp:grid-cols-[1.02fr_1fr] pdp:gap-[46px]">
+    <div className="wrap pb-10 pt-4 sm:pb-14 sm:pt-5">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 pdp:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] pdp:gap-8 min-[1200px]:gap-10">
         <ProductGallery product={product} hasDiscount={decorated.hasDiscount} />
 
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <div>
             <span className="text-[12.5px] font-extrabold uppercase tracking-[.4px] text-accent-dark">{product.brand}</span>
-            <h1 className="mt-1.5 mb-2.5 font-sans text-2xl font-extrabold leading-[1.1] tracking-[-0.8px] sm:text-[32px]">{product.name}</h1>
+            <h1 className="mt-1.5 mb-2.5 font-sans text-[26px] font-extrabold leading-[1.1] tracking-[-0.8px] sm:text-[32px]">
+              {productDisplayName(product.name)}
+            </h1>
             <div className="flex flex-wrap items-center gap-3.5">
+              {product.rating != null ? (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[#fff6e8] px-2 py-1 text-[12.5px] font-extrabold text-[#b45309]">
+                  ★ {product.rating.toFixed(1)}
+                  {product.sold != null ? (
+                    <span className="font-semibold text-muted">· {product.sold}+ sold</span>
+                  ) : null}
+                </span>
+              ) : null}
+              {product.sub?.trim() ? (
+                <span className="text-[12.5px] font-bold text-muted">{product.sub}</span>
+              ) : null}
               <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-accent-dark">
                 <Leaf size={16} /> Certified Organic
               </span>
@@ -72,12 +75,12 @@ export function ProductClient({
           </div>
 
           <div>
-            <div className="mb-1.5 flex items-baseline gap-3">
-              <span className="font-sans text-[34px] font-extrabold">{formatMoney(variant.price)}</span>
+            <div className="mb-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-sans text-[30px] font-extrabold sm:text-[34px]">{formatMoney(variant.price)}</span>
               {selHasDiscount ? (
                 <>
-                  <span className="text-lg text-muted line-through">{formatMoney(variant.mrp)}</span>
-                  <span className="text-[15px] font-extrabold text-warn">{formatDiscountPct(selDiscount)}</span>
+                  <span className="text-base text-muted line-through sm:text-lg">{formatMoney(variant.mrp)}</span>
+                  <span className="text-[14px] font-extrabold text-warn sm:text-[15px]">{formatDiscountPct(selDiscount)}</span>
                 </>
               ) : null}
             </div>
@@ -89,9 +92,9 @@ export function ProductClient({
             <VariantSelector variants={product.variants} selected={variantIndex} onSelect={setVariantIndex} />
           </div>
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-col gap-3 pt-1 min-[480px]:flex-row min-[480px]:pt-2">
             {decorated.oos ? (
-              <Button disabled variant="outline" className="flex-1" size="lg">
+              <Button disabled variant="outline" className="w-full flex-1" size="lg">
                 Out of stock
               </Button>
             ) : decorated.inCart ? (
@@ -103,7 +106,7 @@ export function ProductClient({
                   size="lg"
                   variant="outline"
                 />
-                <Button onClick={() => router.push("/checkout")} size="lg" className="flex-1">
+                <Button onClick={() => router.push("/checkout")} size="lg" className="w-full flex-1">
                   Go to checkout
                 </Button>
               </>
@@ -112,14 +115,14 @@ export function ProductClient({
                 <Button
                   variant="secondary"
                   size="lg"
-                  className="flex-1"
+                  className="w-full flex-1"
                   onClick={() => addToCart(product.id, variantIndex, product)}
                 >
                   Add to cart
                 </Button>
                 <Button
                   size="lg"
-                  className="flex-1"
+                  className="w-full flex-1"
                   onClick={() => {
                     addToCart(product.id, variantIndex, product);
                     router.push("/checkout");
@@ -131,19 +134,19 @@ export function ProductClient({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 xs:grid-cols-2">
             <div className="flex items-center gap-[11px] rounded-xl border border-line bg-white p-3.5">
               <Zap size={20} className="shrink-0 text-accent-dark" />
-              <div>
+              <div className="min-w-0">
                 <div className="text-[13px] font-extrabold">{deliveryLine}</div>
-                <div className="text-[11.5px] text-muted">
+                <div className="truncate text-[11.5px] text-muted">
                   To {address?.area ?? "your address"}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-[11px] rounded-xl border border-line bg-white p-3.5">
               <RefreshCw size={20} className="shrink-0 text-accent-dark" />
-              <div>
+              <div className="min-w-0">
                 <div className="text-[13px] font-extrabold">Easy returns</div>
                 <div className="text-[11.5px] text-muted">On-delivery check</div>
               </div>
@@ -188,9 +191,11 @@ export function ProductClient({
       {/* No ratings/reviews section: selorg-service has no review system, so
           there is nothing to render that wouldn't be invented. */}
       {related.length > 0 ? (
-        <section className="mt-[30px]">
-          <h2 className="mb-4 font-sans text-[22px] font-extrabold tracking-[-0.6px]">You might also like</h2>
-          <ProductGrid products={related} />
+        <section className="mt-8 min-w-0 sm:mt-[30px]">
+          <h2 className="mb-3 font-sans text-[20px] font-extrabold tracking-[-0.6px] sm:mb-4 sm:text-[22px]">
+            You might also like
+          </h2>
+          <ProductGrid products={related} variant="full" />
         </section>
       ) : null}
     </div>
@@ -202,7 +207,7 @@ function InfoRow({ label, value }: { label: string; value?: string }) {
   return (
     <>
       <dt className="border-b border-line py-2.5 text-[13px] text-muted">{label}</dt>
-      <dd className="border-b border-line py-2.5 text-right text-[13px] font-bold">{value}</dd>
+      <dd className="break-words border-b border-line py-2.5 text-right text-[13px] font-bold">{value}</dd>
     </>
   );
 }

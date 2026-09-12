@@ -20,7 +20,6 @@ export function PhoneStep() {
     setDialCode,
     startSignup,
     startLogin,
-    loginAsGuest,
   } = useAuth();
 
   const isSignup = auth.mode === "signup";
@@ -38,11 +37,11 @@ export function PhoneStep() {
 
   return (
     <div className="animate-authStepIn">
-      <div className="mb-[22px] flex gap-1 rounded-[13px] border border-line bg-white p-1">
+      <div className="mb-4 flex gap-1 rounded-[12px] bg-accent-tint p-1 min-[720px]:mb-4">
         <button
           onClick={() => setAuthMode("login")}
           className={cn(
-            "flex-1 rounded-[10px] py-[11px] text-[13.5px] font-extrabold transition-all duration-200",
+            "flex-1 rounded-[9px] py-2 text-[13px] font-extrabold transition-all duration-200 min-[480px]:py-2.5",
             !isSignup
               ? "bg-white text-accent-dark shadow-[0_2px_8px_-2px_rgba(40,60,20,.22)]"
               : "bg-transparent text-muted",
@@ -53,7 +52,7 @@ export function PhoneStep() {
         <button
           onClick={() => setAuthMode("signup")}
           className={cn(
-            "flex-1 rounded-[10px] py-[11px] text-[13.5px] font-extrabold transition-all duration-200",
+            "flex-1 rounded-[9px] py-2 text-[13px] font-extrabold transition-all duration-200 min-[480px]:py-2.5",
             isSignup
               ? "bg-white text-accent-dark shadow-[0_2px_8px_-2px_rgba(40,60,20,.22)]"
               : "bg-transparent text-muted",
@@ -65,23 +64,23 @@ export function PhoneStep() {
 
       {isSignup ? <SignupStepper step={1} /> : null}
 
-      <h2 className="font-sans text-[26px] font-extrabold tracking-tight">
+      <h2 className="font-sans text-[20px] font-extrabold tracking-tight min-[480px]:text-[22px]">
         {isSignup ? "Create your account" : "Welcome back"}
       </h2>
-      <p className="mb-5 mt-1.5 text-sm text-muted">
+      <p className="mb-3.5 mt-1 text-[13px] text-muted min-[480px]:mb-4">
         {isSignup
           ? "We'll verify your mobile number with a one-time code."
           : "Log in to continue to fresh & organic."}
       </p>
 
       {!isSignup ? (
-        <div className="mb-5 flex gap-1.5 rounded-xl bg-accent-tint p-[5px]">
+        <div className="mb-4 flex gap-1 rounded-xl bg-accent-tint p-1 min-[560px]:mb-5 min-[560px]:gap-1.5 min-[560px]:p-[5px]">
           {loginMethods.map((m) => (
             <button
               key={m.id}
               onClick={() => setAuthMethod(m.id)}
               className={cn(
-                "flex-1 rounded-[9px] px-1 py-[9px] text-[13px] font-bold",
+                "flex-1 rounded-[9px] px-0.5 py-2 text-[12.5px] font-bold min-[560px]:px-1 min-[560px]:py-[9px] min-[560px]:text-[13px]",
                 auth.method === m.id ? "bg-white text-accent-dark shadow-sm" : "text-muted",
               )}
             >
@@ -95,29 +94,29 @@ export function PhoneStep() {
         {isEmail ? "Email address" : "Mobile number"} <span className="text-warn">*</span>
       </label>
       {isEmail ? (
-        <div className="mt-2 flex h-[52px] items-center rounded-xl border-[1.5px] border-line px-3.5 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15">
+        <div className="mt-2 flex h-12 items-center rounded-xl border-[1.5px] border-line px-3.5 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15 min-[560px]:h-[52px]">
           <input
             value={auth.phone}
             onChange={(e) => setAuthPhone(e.target.value)}
             placeholder="you@email.com"
-            className="h-full min-w-0 flex-1 border-none bg-transparent text-base font-semibold outline-none"
+            className="h-full min-w-0 flex-1 border-none bg-transparent text-[15px] font-semibold outline-none min-[560px]:text-base"
           />
         </div>
       ) : (
-        <div className="mt-2 flex h-[52px] items-center rounded-xl border-[1.5px] border-line focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15">
+        <div className="mt-2 flex h-12 min-w-0 items-center rounded-xl border-[1.5px] border-line focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15 min-[560px]:h-[52px]">
           <DialCodePicker
             dialCode={dialCode}
             dialOpen={dialOpen}
             setDialOpen={setDialOpen}
             setDialCode={setDialCode}
           />
-          <span className="h-6.5 w-px bg-line" />
+          <span className="h-6.5 w-px shrink-0 bg-line" />
           <input
             value={auth.phone}
             onChange={(e) => setAuthPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
             inputMode="numeric"
             placeholder="Mobile number"
-            className="h-full min-w-0 flex-1 border-none bg-transparent px-3.5 text-base font-semibold outline-none"
+            className="h-full min-w-0 flex-1 border-none bg-transparent px-3 text-[15px] font-semibold outline-none min-[560px]:px-3.5 min-[560px]:text-base"
           />
         </div>
       )}
@@ -160,18 +159,17 @@ export function PhoneStep() {
             : "Continue"}
       </Button>
 
-      {!isSignup ? (
-        <button
-          onClick={loginAsGuest}
-          className="mt-3 w-full text-center text-[13px] font-bold text-muted hover:text-accent-dark"
-        >
-          Skip for now
-        </button>
-      ) : null}
-
       {isSignup ? (
         <p className="mt-4 text-center text-[11.5px] leading-relaxed text-muted">
-          By signing up you agree to Selorg&apos;s Terms of Service and Privacy Policy.
+          By signing up you agree to Selorg&apos;s{" "}
+          <a href="/account/policies#terms" className="font-bold text-accent-dark">
+            Terms of Service
+          </a>{" "}
+          and{" "}
+          <a href="/account/policies#privacy" className="font-bold text-accent-dark">
+            Privacy Policy
+          </a>
+          .
         </p>
       ) : null}
     </div>

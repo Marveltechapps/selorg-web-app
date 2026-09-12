@@ -1,6 +1,22 @@
 import type { DecoratedOrder, Order, OrderTimelineStep } from "@/types";
 import { ORDER_STATUS_STEPS } from "./constants";
 
+/** True once checkout is settled (online/wallet paid or COD accepted) and still in flight. */
+export function isLiveTrackableOrder(
+  order: Pick<Order, "status" | "paymentStatus">,
+): boolean {
+  if (order.status === "Cancelled" || order.status === "Delivered") return false;
+  const pay = (order.paymentStatus ?? "").toLowerCase();
+  return pay === "paid" || pay === "cod_pending";
+}
+
+/** Human-facing order reference for UI (never the Mongo ObjectId when orderNumber exists). */
+export function formatOrderRef(order: Pick<Order, "id" | "orderNumber">): string {
+  const ref = String(order.orderNumber || order.id || "").trim();
+  if (!ref) return "";
+  return ref.startsWith("#") ? ref : `#${ref}`;
+}
+
 export function decorateOrder(order: Order): DecoratedOrder {
   const cancelled = order.status === "Cancelled";
   const isDelivered = order.status === "Delivered";
@@ -13,6 +29,7 @@ export function decorateOrder(order: Order): DecoratedOrder {
     done: !cancelled && i <= order.statusIndex,
     active: !cancelled && i === order.statusIndex,
     at: order.stepTimes?.[i],
+    note: order.stepNotes?.[i],
   }));
 
   return {

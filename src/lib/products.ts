@@ -85,3 +85,34 @@ export function sortProducts(products: Product[], sort: SortOptionId): Product[]
       return list.sort((a, b) => (b.sold ?? 0) - (a.sold ?? 0));
   }
 }
+
+/** Display title without pack size / weight (e.g. "Papaya - 1 pc (Approx. 800g - 1.5kg)" → "Papaya"). */
+export function productDisplayName(name?: string | null): string {
+  if (name == null || typeof name !== "string") return "";
+  let s = name.trim().replace(/\s+/g, " ");
+
+  // Parenthetical weight notes: (Approx. 800g - 1.5kg)
+  s = s.replace(/\s*\([^)]*(?:approx\.?|g|kg|ml|pcs?|pack)[^)]*\)\s*$/i, "").trim();
+
+  // Multipack: 100g * 2, 2 * 500ml pack
+  s = s
+    .replace(
+      /\s*[-–—]?\s*\d+(\.\d+)?\s*(g|kg|ml|mL|l|L|ltr|lt|pc|pcs)?\s*\*\s*\d+(\s*[-–—]\s*)?(multipack|bundle|pack)?\s*$/i,
+      "",
+    )
+    .trim();
+
+  // Trailing size with unit, including ranges: 500-700g, 1 pc, 1.5 kg
+  s = s
+    .replace(
+      /\s*[-–—]?\s*\d+(\.\d+)?(\s*[-–—]\s*\d+(\.\d+)?)?\s*(g|kg|ml|mL|l|L|ltr|lt|pc|pcs|pack)\b(\s*(bottle|pouch|jar|tin|can|tub|pack|multipack|bundle))?\s*$/i,
+      "",
+    )
+    .trim();
+
+  // Bare trailing number after a dash: "Jackfruit - 500"
+  s = s.replace(/\s*[-–—]\s*\d+(\.\d+)?\s*$/i, "").trim();
+
+  s = s.replace(/\s*[-–—]+\s*$/g, "").trim();
+  return s || name.trim();
+}

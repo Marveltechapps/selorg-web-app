@@ -37,10 +37,10 @@ export function OtpStep() {
   return (
     <div className="animate-authStepIn">
       {auth.mode === "signup" ? <SignupStepper step={2} /> : null}
-      <h2 className="font-sans text-[26px] font-extrabold tracking-[-0.5px]">
+      <h2 className="font-sans text-[20px] font-extrabold tracking-[-0.5px] min-[480px]:text-[22px]">
         {isEmail ? "Verify your email" : "Verify your number"}
       </h2>
-      <p className="mb-[22px] mt-1.5 text-sm text-muted">
+      <p className="mb-4 mt-1 text-[13px] text-muted">
         Enter the 4-digit code sent to{" "}
         {isEmail ? auth.phone || "your email" : `${dialCode} ${auth.phone || "your number"}`}.
       </p>

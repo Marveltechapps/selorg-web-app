@@ -4,13 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
-  CreditCard,
+  FileText,
+  Headphones,
   LogOut,
   MapPin,
-  MessageCircle,
   Package,
   RefreshCw,
-  Settings,
   User,
   Wallet,
 } from "lucide-react";
@@ -23,11 +22,10 @@ const NAV_ITEMS = [
   { href: "/account/orders", label: "My Orders", Icon: Package },
   { href: "/account/addresses", label: "Saved Addresses", Icon: MapPin },
   { href: "/account/wallet", label: "Selorg Wallet", Icon: Wallet },
-  { href: "/account/payments", label: "Payment Methods", Icon: CreditCard },
   { href: "/account/notifications", label: "Notifications", Icon: Bell },
-  { href: "/account/preferences", label: "Preferences", Icon: Settings },
   { href: "/account/refunds", label: "Refunds", Icon: RefreshCw },
-  { href: "/support", label: "Support", Icon: MessageCircle },
+  { href: "/account/help", label: "Help & Support", Icon: Headphones },
+  { href: "/account/policies", label: "Policies", Icon: FileText },
 ];
 
 export function AccountNav() {
@@ -36,7 +34,7 @@ export function AccountNav() {
   const { openModal } = useUI();
 
   return (
-    <aside className="rounded-app border border-line bg-white p-4 min-[861px]:sticky min-[861px]:top-[130px] min-[861px]:self-start">
+    <aside className="rounded-app border border-line bg-white p-4 min-[861px]:sticky min-[861px]:top-4 min-[861px]:self-start">
       <div className="mb-3 flex items-center gap-3 border-b border-line pb-4">
         <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-accent text-lg font-extrabold text-white">
           {profile.name.charAt(0)}
@@ -48,18 +46,23 @@ export function AccountNav() {
       </div>
 
       <nav className="flex flex-col gap-1">
-        {NAV_ITEMS.map(({ href, label, Icon }) => (
+        {NAV_ITEMS.map(({ href, label, Icon }) => {
+          const active =
+            pathname === href ||
+            (href !== "/account/profile" && pathname.startsWith(href));
+          return (
           <Link
             key={href}
             href={href}
             className={cn(
               "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-bold",
-              pathname === href ? "bg-accent-tint text-accent-dark" : "text-ink hover:bg-black/5",
+              active ? "bg-accent-tint text-accent-dark" : "text-ink hover:bg-black/5",
             )}
           >
             <Icon size={17} className="shrink-0" /> {label}
           </Link>
-        ))}
+          );
+        })}
       </nav>
 
       <button

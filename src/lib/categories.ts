@@ -1,6 +1,6 @@
 import type { Category } from "@/types";
 
-/** Route segment for a category — its real slug for API data, `id` on the static demo catalog. */
+/** Route segment for a category — prefers API slug, falls back to id. */
 export function categorySlug(category: Pick<Category, "id" | "slug">): string {
   return category.slug || category.id;
 }

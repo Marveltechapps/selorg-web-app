@@ -150,12 +150,17 @@ export const orderService = {
     return apiGet<ApiOrder>(`/orders/${id}`);
   },
 
-  async createOrder(input: CreateOrderInput): Promise<ApiOrder> {
-    return apiPost<ApiOrder>("/orders", input);
+  async createOrder(input: CreateOrderInput, opts?: { idempotencyKey?: string }): Promise<ApiOrder> {
+    return apiPost<ApiOrder>("/orders", input, {
+      headers: opts?.idempotencyKey
+        ? { "Idempotency-Key": opts.idempotencyKey }
+        : undefined,
+    });
   },
 
   async cancelOrder(id: string, reason?: string): Promise<void> {
-    await apiPost(`/orders/${id}/cancel`, reason ? { reason } : undefined);
+    // Always send a JSON object — empty body fails Zod `cancelOrderSchema` (422).
+    await apiPost(`/orders/${id}/cancel`, reason ? { reason } : {});
   },
 
   async reorder(id: string): Promise<void> {

@@ -32,6 +32,11 @@ const nextConfig: NextConfig = {
         hostname: "*.cloudfront.net",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "**.cloudfront.net",
+        pathname: "/**",
+      },
     ],
   },
 };

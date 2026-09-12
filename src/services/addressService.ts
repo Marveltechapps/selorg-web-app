@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPost, apiPut } from "./api";
+import { formatAddressArea, formatAddressLine } from "@/lib/formatAddress";
 import type { Address, AddressFormValues, AddressType } from "@/types";
 
 interface BackendAddress {
@@ -21,13 +22,15 @@ function toAddressType(label?: string): AddressType {
   return (KNOWN_TYPES as string[]).includes(label ?? "") ? (label as AddressType) : "Other";
 }
 
-function toAddress(raw: BackendAddress): Address {
+/** Map backend / form fields → display Address with deduped line/area. */
+export function toAddress(raw: BackendAddress): Address {
   const line1 = raw.line1 || "";
   const line2 = raw.line2 || "";
   const landmark = raw.landmark || "";
   const city = raw.city || "";
   const state = raw.state || "";
   const pincode = raw.pincode || "";
+  const parts = { line1, line2, landmark, city, state, pincode };
 
   return {
     id: raw._id,
@@ -41,23 +44,49 @@ function toAddress(raw: BackendAddress): Address {
     latitude: raw.latitude,
     longitude: raw.longitude,
     def: Boolean(raw.isDefault),
-    line: [line1, line2].filter(Boolean).join(", "),
-    area: [landmark, [city, state].filter(Boolean).join(", "), pincode].filter(Boolean).join(" · "),
+    line: formatAddressLine(parts),
+    area: formatAddressArea(parts),
   };
 }
 
-function toPayload(values: AddressFormValues) {
-  return {
+export function toDisplayAddress(
+  values: AddressFormValues & { id: string; def?: boolean },
+): Address {
+  return toAddress({
+    _id: values.id,
     label: values.type,
     line1: values.line1,
-    line2: values.line2 || undefined,
-    landmark: values.landmark || undefined,
+    line2: values.line2,
+    landmark: values.landmark,
     city: values.city,
-    state: values.state || undefined,
-    pincode: values.pincode || undefined,
-    ...(values.latitude != null && values.longitude != null
-      ? { latitude: values.latitude, longitude: values.longitude }
-      : {}),
+    state: values.state,
+    pincode: values.pincode,
+    latitude: values.latitude,
+    longitude: values.longitude,
+    isDefault: values.def,
+  });
+}
+
+function toPayload(values: AddressFormValues) {
+  const hasPin =
+    typeof values.latitude === "number" &&
+    typeof values.longitude === "number" &&
+    Number.isFinite(values.latitude) &&
+    Number.isFinite(values.longitude) &&
+    values.latitude >= -90 &&
+    values.latitude <= 90 &&
+    values.longitude >= -180 &&
+    values.longitude <= 180;
+
+  return {
+    label: values.type,
+    line1: values.line1.trim(),
+    line2: values.line2.trim() || undefined,
+    landmark: values.landmark.trim() || undefined,
+    city: values.city.trim(),
+    state: values.state.trim() || undefined,
+    pincode: values.pincode.trim() || undefined,
+    ...(hasPin ? { latitude: values.latitude, longitude: values.longitude } : {}),
   };
 }
 

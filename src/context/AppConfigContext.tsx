@@ -4,6 +4,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { appConfigService, type AppConfig } from "@/services/appConfigService";
 import { DEFAULT_PRICING_CONFIG, type PricingConfig } from "@/lib/cart";
 import { WALLET_MAX_TOPUP, WALLET_PRESETS } from "@/lib/constants";
+import {
+  DEFAULT_SUPPORT_CONTACT,
+  type SupportContactConfig,
+} from "@/lib/supportContact";
 
 interface AppConfigContextValue {
   loaded: boolean;
@@ -13,6 +17,7 @@ interface AppConfigContextValue {
   paymentMethods: AppConfig["paymentMethods"];
   /** Admin-authored search box copy (`appConfig.search` / `homeConfig`). */
   searchPlaceholder: string;
+  support: SupportContactConfig;
 }
 
 const DEFAULT_SEARCH_PLACEHOLDER = "Search for products…";
@@ -24,7 +29,20 @@ const DEFAULT_VALUE: AppConfigContextValue = {
   walletMaxTopup: WALLET_MAX_TOPUP,
   paymentMethods: [],
   searchPlaceholder: DEFAULT_SEARCH_PLACEHOLDER,
+  support: DEFAULT_SUPPORT_CONTACT,
 };
+
+function resolveSupport(raw: AppConfig["support"] | undefined): SupportContactConfig {
+  if (!raw) return DEFAULT_SUPPORT_CONTACT;
+  return {
+    phone: raw.supportPhone || raw.contactPhone || DEFAULT_SUPPORT_CONTACT.phone,
+    email: raw.supportEmail || raw.contactEmail || DEFAULT_SUPPORT_CONTACT.email,
+    whatsapp: raw.whatsappNumber || raw.supportPhone || DEFAULT_SUPPORT_CONTACT.whatsapp,
+    workingHours: raw.workingHours || DEFAULT_SUPPORT_CONTACT.workingHours,
+    responseTime: raw.responseTime || DEFAULT_SUPPORT_CONTACT.responseTime,
+    liveChatEnabled: raw.liveChatEnabled !== false,
+  };
+}
 
 const AppConfigContext = createContext<AppConfigContextValue>(DEFAULT_VALUE);
 
@@ -59,6 +77,7 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
           config.search?.placeholder ||
           bootstrap.homeConfig?.searchPlaceholder ||
           DEFAULT_SEARCH_PLACEHOLDER,
+        support: resolveSupport(config.support),
       });
     })();
     return () => {

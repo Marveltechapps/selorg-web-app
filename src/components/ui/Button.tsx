@@ -21,9 +21,9 @@ const VARIANT_CLASSES: Record<Variant, string> = {
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
-  sm: "h-9 px-3.5 text-[13px] rounded-[10px]",
-  md: "h-[52px] px-5 text-[15px] rounded-[13px]",
-  lg: "h-14 px-6 text-base rounded-2xl",
+  sm: "h-9 min-h-9 px-3.5 text-[13px] rounded-[10px]",
+  md: "h-11 min-h-11 px-4 text-[13.5px] rounded-xl sm:h-[52px] sm:min-h-[52px] sm:px-5 sm:text-[15px] sm:rounded-[13px]",
+  lg: "h-12 min-h-12 px-5 text-[14.5px] rounded-[14px] sm:h-14 sm:min-h-14 sm:px-6 sm:text-base sm:rounded-2xl",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

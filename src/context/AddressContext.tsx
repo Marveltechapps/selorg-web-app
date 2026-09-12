@@ -8,8 +8,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { detectLocation as detectLocationService } from "@/services/locationService";
+import { detectAndResolveLocation, GeolocationError } from "@/services/locationService";
 import * as addressService from "@/services/addressService";
+import { addressesLookSame } from "@/lib/formatAddress";
 import { getToken, onAuthChange } from "@/services/session";
 import type { Address, AddressFormValues } from "@/types";
 import { useUI } from "./UIContext";
@@ -19,7 +20,8 @@ interface AddressContextValue {
   addresses: Address[];
   loading: boolean;
   selectedAddr: string | null;
-  selectAddr: (id: string) => void;
+  /** Selects delivery address and persists it as default (API when logged in). */
+  selectAddr: (id: string) => Promise<void>;
   addAddress: (values: AddressFormValues) => Promise<void>;
   updateAddress: (id: string, values: AddressFormValues) => Promise<void>;
   deleteAddress: (id: string) => Promise<void>;
@@ -42,7 +44,23 @@ function loadGuestAddresses(): Address[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(GUEST_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Address[]) : [];
+    const list = raw ? (JSON.parse(raw) as Address[]) : [];
+    // Re-derive display fields so older fat line1 values don't keep duplicating.
+    return list.map((a) =>
+      addressService.toDisplayAddress({
+        id: a.id,
+        def: a.def,
+        type: a.type,
+        line1: a.line1,
+        line2: a.line2,
+        landmark: a.landmark,
+        city: a.city,
+        state: a.state,
+        pincode: a.pincode,
+        latitude: a.latitude,
+        longitude: a.longitude,
+      }),
+    );
   } catch {
     return [];
   }
@@ -58,7 +76,7 @@ function saveGuestAddresses(addresses: Address[]) {
 }
 
 export function AddressProvider({ children }: { children: ReactNode }) {
-  const { showToast } = useUI();
+  const { showToast, openModal } = useUI();
   const { resetToken } = useAccountReset();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(false);
@@ -66,7 +84,7 @@ export function AddressProvider({ children }: { children: ReactNode }) {
   const [locOpen, setLocOpen] = useState(false);
   const [locQuery, setLocQuery] = useState("");
   const [locDetecting, setLocDetecting] = useState(false);
-  /** Last GPS/IP coords — attached to new addresses when the form has no pin. */
+  /** Last GPS coords from detect — attached to new addresses when the form has no pin. */
   const [pendingCoords, setPendingCoords] = useState<{
     latitude: number;
     longitude: number;
@@ -123,15 +141,62 @@ export function AddressProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const selectAddr = useCallback((id: string) => setSelectedAddr(id), []);
+  const selectAddr = useCallback(
+    async (id: string) => {
+      setSelectedAddr(id);
+      if (getToken()) {
+        try {
+          await addressService.setDefaultAddress(id);
+          setAddresses((prev) => prev.map((a) => ({ ...a, def: a.id === id })));
+        } catch {
+          showToast("Address selected here, but could not sync default to your account");
+        }
+        return;
+      }
+      setAddresses((prev) => {
+        const next = prev.map((a) => ({ ...a, def: a.id === id }));
+        saveGuestAddresses(next);
+        return next;
+      });
+    },
+    [showToast],
+  );
 
   const addAddress = useCallback(
     async (values: AddressFormValues) => {
       const withCoords: AddressFormValues = {
         ...values,
+        line1: values.line1.trim(),
+        line2: values.line2.trim(),
+        landmark: values.landmark.trim(),
+        city: values.city.trim(),
+        state: values.state.trim(),
+        pincode: values.pincode.trim(),
         latitude: values.latitude ?? pendingCoords?.latitude,
         longitude: values.longitude ?? pendingCoords?.longitude,
       };
+
+      const duplicate = addresses.find((a) => addressesLookSame(a, withCoords));
+      if (duplicate) {
+        setSelectedAddr(duplicate.id);
+        showToast("This address is already saved");
+        if (getToken()) {
+          try {
+            await addressService.setDefaultAddress(duplicate.id);
+            setAddresses((prev) => prev.map((a) => ({ ...a, def: a.id === duplicate.id })));
+          } catch {
+            /* selection already set locally */
+          }
+        } else {
+          setAddresses((prev) => {
+            const next = prev.map((a) => ({ ...a, def: a.id === duplicate.id }));
+            saveGuestAddresses(next);
+            return next;
+          });
+        }
+        return;
+      }
+
       if (getToken()) {
         try {
           const created = await addressService.createAddress(withCoords);
@@ -140,49 +205,35 @@ export function AddressProvider({ children }: { children: ReactNode }) {
             if (created.def) return next.map((a) => ({ ...a, def: a.id === created.id }));
             return next;
           });
-          setSelectedAddr((prev) => prev ?? created.id);
+          setSelectedAddr(created.id);
           showToast("Address added");
-        } catch {
+          try {
+            await addressService.setDefaultAddress(created.id);
+            setAddresses((prev) => prev.map((a) => ({ ...a, def: a.id === created.id })));
+          } catch {
+            /* selection already set locally */
+          }
+        } catch (err) {
           showToast("Could not add address");
+          throw err;
         }
         return;
       }
       setAddresses((prev) => {
         const id = `a${Date.now()}`;
-        const isFirst = prev.length === 0;
-        const line = [withCoords.line1, withCoords.line2].filter(Boolean).join(", ");
-        const area = [
-          withCoords.landmark,
-          [withCoords.city, withCoords.state].filter(Boolean).join(", "),
-          withCoords.pincode,
-        ]
-          .filter(Boolean)
-          .join(" · ");
-        const next = [
-          ...prev,
-          {
-            id,
-            def: isFirst,
-            line,
-            area,
-            type: withCoords.type,
-            line1: withCoords.line1,
-            line2: withCoords.line2,
-            landmark: withCoords.landmark,
-            city: withCoords.city,
-            state: withCoords.state,
-            pincode: withCoords.pincode,
-            latitude: withCoords.latitude,
-            longitude: withCoords.longitude,
-          },
-        ];
+        const created = addressService.toDisplayAddress({
+          ...withCoords,
+          id,
+          def: true,
+        });
+        const next = [...prev.map((a) => ({ ...a, def: false })), created];
         saveGuestAddresses(next);
-        if (isFirst) setSelectedAddr(id);
+        setSelectedAddr(id);
         return next;
       });
       showToast("Address added");
     },
-    [pendingCoords, showToast],
+    [addresses, pendingCoords, showToast],
   );
 
   const updateAddress = useCallback(
@@ -192,13 +243,21 @@ export function AddressProvider({ children }: { children: ReactNode }) {
           const updated = await addressService.updateAddress(id, values);
           setAddresses((prev) => prev.map((a) => (a.id === id ? updated : a)));
           showToast("Address updated");
-        } catch {
+        } catch (err) {
           showToast("Could not update address");
+          throw err;
         }
         return;
       }
       setAddresses((prev) => {
-        const next = prev.map((a) => (a.id === id ? { ...a, ...values } : a));
+        const next = prev.map((a) => {
+          if (a.id !== id) return a;
+          return addressService.toDisplayAddress({
+            ...values,
+            id,
+            def: a.def,
+          });
+        });
         saveGuestAddresses(next);
         return next;
       });
@@ -251,65 +310,46 @@ export function AddressProvider({ children }: { children: ReactNode }) {
     [showToast],
   );
 
+  /**
+   * Real browser geolocation (permission prompt) → reverse geocode → open
+   * address modal for user confirmation. Never auto-saves, never uses IP/fake coords.
+   */
   const detectLocation = useCallback(async () => {
     setLocDetecting(true);
     try {
-      const coords = await detectLocationService();
-      if (!coords) {
-        showToast("Could not detect your location");
-        return;
-      }
+      const { coords, resolved } = await detectAndResolveLocation();
       setPendingCoords({ latitude: coords.latitude, longitude: coords.longitude });
 
-      // Persist pin onto the currently selected address so DeliveryContext can
-      // call /store/assign + /delivery/estimate without waiting for a form edit.
-      const targetId = selectedAddr ?? addresses.find((a) => a.def)?.id ?? addresses[0]?.id;
-      if (targetId) {
-        const addr = addresses.find((a) => a.id === targetId);
-        if (addr) {
-          const values: AddressFormValues = {
-            type: addr.type,
-            line1: addr.line1,
-            line2: addr.line2,
-            landmark: addr.landmark,
-            city: addr.city,
-            state: addr.state,
-            pincode: addr.pincode,
-            latitude: coords.latitude,
-            longitude: coords.longitude,
-          };
-          if (getToken()) {
-            try {
-              const updated = await addressService.updateAddress(targetId, values);
-              setAddresses((prev) => prev.map((a) => (a.id === targetId ? updated : a)));
-              setSelectedAddr(targetId);
-              showToast("Location saved to your delivery address");
-              return;
-            } catch {
-              showToast("Location detected, but could not update the address");
-              return;
-            }
-          }
-          setAddresses((prev) => {
-            const next = prev.map((a) =>
-              a.id === targetId
-                ? { ...a, latitude: coords.latitude, longitude: coords.longitude }
-                : a,
-            );
-            saveGuestAddresses(next);
-            return next;
-          });
-          setSelectedAddr(targetId);
-          showToast("Location saved to your delivery address");
-          return;
-        }
+      const draft: AddressFormValues = {
+        type: "Other",
+        line1: resolved?.line1?.trim() || "",
+        line2: resolved?.line2?.trim() || "",
+        landmark: "",
+        city: resolved?.city?.trim() || "",
+        state: resolved?.state?.trim() || "",
+        pincode: resolved?.pincode?.trim() || "",
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+      };
+
+      setLocOpen(false);
+      openModal({ type: "address", draft });
+      if (!resolved?.city) {
+        showToast(
+          "Location found. Address lookup failed — confirm the pin and fill missing fields.",
+        );
+      } else if (!resolved.line1) {
+        // Google often has no premise for a GPS pin — only the house/flat is missing.
+        showToast("Location found. Add your house / flat number to finish.");
       }
-      showToast(`Location detected (${coords.latitude.toFixed(2)}, ${coords.longitude.toFixed(2)})`);
+    } catch (err) {
+      const message =
+        err instanceof GeolocationError ? err.message : "Could not detect your location";
+      showToast(message);
     } finally {
       setLocDetecting(false);
-      setLocOpen(false);
     }
-  }, [addresses, selectedAddr, showToast]);
+  }, [showToast, openModal]);
 
   return (
     <AddressContext.Provider

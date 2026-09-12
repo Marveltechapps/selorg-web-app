@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { supportService, type SupportMessage } from "@/services/supportService";
 import { Button } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 export function TicketDetailClient() {
   const params = useParams();
@@ -46,13 +47,21 @@ export function TicketDetailClient() {
 
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 py-8 sm:px-8">
-      <Link href="/support" className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-accent-dark">
+      <Link href="/account/help#chat" className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-accent-dark">
         <ArrowLeft size={16} /> Back to support
       </Link>
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="animate-spin-slow text-muted" />
+        <div className="rounded-2xl border border-line bg-white p-4">
+          <div className="flex flex-col gap-4">
+            {Array.from({ length: 4 }, (_, i) => (
+              <div key={i} className="flex flex-col gap-2 border-b border-line pb-3 last:border-0">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-2/3" />
+              </div>
+            ))}
+          </div>
         </div>
       ) : (
         <div className="rounded-2xl border border-line bg-white">

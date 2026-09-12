@@ -5,12 +5,14 @@ import Link from "next/link";
 import { Heart, Leaf, Trash2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatMoney } from "@/lib/money";
+import { productDisplayName } from "@/lib/products";
 import { QuantityStepper } from "@/components/product/QuantityStepper";
 import type { CartLine } from "@/types";
 
 export function CartItemRow({ line }: { line: CartLine }) {
   const { increment, decrement, removeItem, saveForLater } = useCart();
   const hasDiscount = line.variant.mrp > line.variant.price;
+  const displayName = productDisplayName(line.product.name);
 
   return (
     <div className="flex flex-wrap items-center gap-4 rounded-app border border-line bg-white p-4">
@@ -18,11 +20,11 @@ export function CartItemRow({ line }: { line: CartLine }) {
         href={`/product/${line.product.id}`}
         className="relative h-[70px] w-[70px] shrink-0 overflow-hidden rounded-[14px] bg-[#f6f6f0] xs:h-[82px] xs:w-[82px]"
       >
-        <Image src={line.product.photo} alt={line.product.name} fill sizes="82px" className="object-cover" />
+        <Image src={line.product.photo} alt={displayName} fill sizes="82px" className="object-cover" />
       </Link>
       <div className="min-w-[150px] flex-1">
         <Link href={`/product/${line.product.id}`} className="text-[15px] font-extrabold leading-[1.25] text-ink">
-          {line.product.name}
+          {displayName}
         </Link>
         <div className="mt-[2px] text-[12.5px] text-muted">
           {line.variant.label} · {line.product.brand}

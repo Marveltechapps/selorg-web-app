@@ -7,12 +7,17 @@ import { useOrders } from "@/context/OrdersContext";
 import { OrderCard } from "@/components/orders/OrderCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
+import { OrdersPageSkeleton } from "@/components/ui/page-skeletons";
 
 export function OrdersClient() {
   const loggedIn = useRequireAuth();
-  const { orders } = useOrders();
+  const { orders, loading } = useOrders();
 
   if (!loggedIn) return null;
+
+  if (loading && orders.length === 0) {
+    return <OrdersPageSkeleton />;
+  }
 
   return (
     <div className="wrap pb-9 pt-[18px]">

@@ -1,8 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Zap } from "lucide-react";
 import { ProductGrid } from "@/components/product/ProductGrid";
+import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import { categoryHref } from "@/lib/categories";
+import { cn } from "@/lib/cn";
 import { DynamicHeroBanner } from "./DynamicHeroBanner";
 import { SectionCountdown } from "./SectionCountdown";
 import type { Product } from "@/types";
@@ -29,15 +30,6 @@ function lifestyleHref(item: HomeLifestyleItem): string {
   return "/";
 }
 
-/** The prototype's promo trio paints each card in a flat brand gradient rather than a photo.
- *  Real CMS banners usually carry an image, so the gradient is the fallback for the ones that
- *  don't — cycled by position so a row of three reads green / amber / slate like the design. */
-const BANNER_GRADIENTS = [
-  "linear-gradient(120deg,#5E8C3A,#446a20)",
-  "linear-gradient(120deg,#c98a3a,#9c6420)",
-  "linear-gradient(120deg,#5f7d8c,#3a5560)",
-];
-
 /** The design's full-bleed hero maps to the backend's `hero` banner slot. A slot can mix
  *  `single` and `carousel` presentation modes across its banners, so the slot — not the first
  *  banner's mode — decides; any explicit "carousel" banner also forces the hero treatment. */
@@ -46,6 +38,17 @@ export function isHeroSection(section: ResolvedHomeSection): boolean {
     section.kind === "banners" &&
     section.items.some((b) => b.slot === "hero" || b.presentationMode === "carousel")
   );
+}
+
+function hasBannerImage(b: HomeBanner): boolean {
+  return typeof b.imageUrl === "string" && b.imageUrl.trim().length > 0;
+}
+
+/** CMS test uploads under `/sample banner/` 500 on CloudFront — skip so we never request them. */
+function isUsableBannerImage(b: HomeBanner): boolean {
+  if (!hasBannerImage(b)) return false;
+  const url = b.imageUrl!.toLowerCase();
+  return !url.includes("/sample%20banner/") && !url.includes("/sample banner/");
 }
 
 /** The prototype pairs a live countdown with its "Flash Deals" heading. The backend has no
@@ -98,22 +101,32 @@ export function DynamicHomeSection({ section }: { section: ResolvedHomeSection }
         <div className="mb-4">
           <SectionHeading>{section.label}</SectionHeading>
         </div>
-        <div className="no-scrollbar flex gap-4 overflow-x-auto pb-1">
-          {section.items.map((c) => (
+        {/* Mobile: horizontal scroll. Desktop/tablet: equal columns fill full row width. */}
+        <div className="no-scrollbar flex gap-4 overflow-x-auto pb-1 min-[700px]:w-full min-[700px]:justify-between min-[700px]:gap-2 min-[700px]:overflow-visible">
+          {section.items.map((c, i) => (
             <Link
-              key={c._id}
+              key={`${c._id}-${i}`}
               href={categoryHref({ id: c._id, slug: c.slug })}
               prefetch={false}
-              className="flex shrink-0 flex-col items-center gap-2 text-center transition-opacity hover:opacity-80"
+              className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center transition-opacity hover:opacity-80 min-[700px]:w-auto min-[700px]:min-w-0 min-[700px]:flex-1"
             >
-              <span className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-accent-tint text-2xl">
+              <span className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-accent-tint text-2xl min-[900px]:h-[4.5rem] min-[900px]:w-[4.5rem]">
                 {c.imageUrl || c.cardImageUrl ? (
-                  <Image src={(c.imageUrl || c.cardImageUrl)!} alt="" fill sizes="64px" className="object-cover" />
+                  <SafeRemoteImage
+                    src={(c.imageUrl || c.cardImageUrl)!}
+                    alt=""
+                    fill
+                    sizes="(min-width: 900px) 72px, 64px"
+                    className="object-cover"
+                    fallbackClassName="object-contain opacity-40 p-2"
+                  />
                 ) : (
                   c.emoji || null
                 )}
               </span>
-              <span className="max-w-[72px] text-[12px] font-bold leading-tight">{c.name}</span>
+              <span className="w-full max-w-[72px] text-[12px] font-bold leading-tight min-[700px]:max-w-none">
+                {c.name}
+              </span>
             </Link>
           ))}
         </div>
@@ -125,67 +138,52 @@ export function DynamicHomeSection({ section }: { section: ResolvedHomeSection }
     if (isHeroSection(section)) {
       return <DynamicHeroBanner banners={section.items} />;
     }
-    // These banners come through with `aspectRatio: "auto"` and `contentFit: "fill"`, i.e.
-    // the admin uploaded artwork that already carries its own headline and wants it shown
-    // whole. Cropping it to a 150px box under a dark scrim hid most of it, so an image
-    // banner now renders at its own intrinsic ratio and the card height follows the image.
-    // Tracks are wider than the product grid's because this artwork is 2.4:1 to 3.4:1 —
-    // at a third of the row it would collapse to a ~70px sliver.
+
+    // Image-only promo row — skip text/gradient dummies; CMS artwork carries its own copy.
+    const imageBanners = section.items.filter(isUsableBannerImage);
+    if (imageBanners.length === 0) return null;
+
+    const count = imageBanners.length;
+
     return (
-      <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4">
-        {section.items.map((b, i) => (
+      <section
+        className={cn(
+          "grid w-full gap-3 min-[900px]:gap-4",
+          // Columns follow banner count so a lone Moringa/Honey banner is full-width,
+          // not stuck in a 1/3 grid track with empty space beside it.
+          count === 1 && "grid-cols-1",
+          count === 2 && "grid-cols-1 sm:grid-cols-2",
+          count >= 3 && "grid-cols-1 sm:grid-cols-2 min-[900px]:grid-cols-3",
+        )}
+      >
+        {imageBanners.map((b, i) => (
           <Link
-            key={b._id}
+            key={`${b._id}-${i}`}
             href={bannerHref(b)}
             prefetch={false}
-            className="relative flex flex-col justify-center self-start overflow-hidden rounded-[20px] text-white"
-            style={
-              b.imageUrl
-                ? undefined
-                : { background: BANNER_GRADIENTS[i % BANNER_GRADIENTS.length] }
-            }
-          >
-            {b.imageUrl ? (
-              <Image
-                src={b.imageUrl}
-                alt={b.title || ""}
-                // Reservation hint only — `h-auto` means the rendered height follows the
-                // image's real ratio once decoded. Passing 0/0 collapses the box to zero
-                // height, and a zero-height lazy image below the fold never enters the
-                // viewport, so it would never load at all.
-                width={1600}
-                height={500}
-                // A lone banner spans the whole main column (~1000px at 1680); two or more
-                // share it. Describing it as 33vw made Next serve a 475px file into a
-                // 739px slot, which upscaled the artwork.
-                sizes={
-                  section.items.length === 1
-                    ? "(max-width: 940px) 100vw, 1000px"
-                    : "(max-width: 940px) 100vw, 500px"
-                }
-                className="h-auto w-full"
-              />
-            ) : (
-              // Text-only banners keep the design source's promo-card treatment.
-              <div className="min-h-[150px] p-[26px]">
-                {b.kicker ? (
-                  <span className="block text-[11px] font-extrabold tracking-[1.5px] opacity-85">
-                    {b.kicker}
-                  </span>
-                ) : null}
-                {b.title ? (
-                  <div className="mb-0.5 mt-1.5 font-sans text-[30px] font-extrabold leading-tight tracking-[-0.8px]">
-                    {b.title}
-                  </div>
-                ) : null}
-                {b.subtitle ? (
-                  <div className="text-[13.5px] opacity-90">{b.subtitle}</div>
-                ) : null}
-                <span className="mt-3.5 inline-block rounded-[20px] bg-white/20 px-[15px] py-[7px] text-[12.5px] font-bold">
-                  Shop now →
-                </span>
-              </div>
+            className={cn(
+              "relative block w-full min-w-0 overflow-hidden rounded-[14px] bg-[#f3f4ef] sm:rounded-[18px]",
+              // Shorter responsive heights — always full track width.
+              count === 1
+                ? "aspect-[2.2/1] sm:aspect-[3.4/1] min-[941px]:aspect-[4.5/1]"
+                : "aspect-[2/1] sm:aspect-[2.5/1]",
             )}
+            aria-label={b.title?.trim() || "Open banner"}
+          >
+            <SafeRemoteImage
+              src={b.imageUrl}
+              alt={b.title?.trim() || "Banner"}
+              fill
+              sizes={
+                count === 1
+                  ? "(max-width: 940px) 100vw, 1100px"
+                  : count === 2
+                    ? "(max-width: 640px) 100vw, (max-width: 1220px) 50vw, 520px"
+                    : "(max-width: 640px) 100vw, (max-width: 900px) 50vw, 360px"
+              }
+              className="object-cover object-center"
+              fallbackClassName="object-contain opacity-40 p-8"
+            />
           </Link>
         ))}
       </section>
@@ -199,19 +197,20 @@ export function DynamicHomeSection({ section }: { section: ResolvedHomeSection }
           <SectionHeading>{section.label}</SectionHeading>
         </div>
         <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-          {section.items.map((item) => (
+          {section.items.map((item, i) => (
             <Link
-              key={item._id}
+              key={`${item._id}-${i}`}
               href={lifestyleHref(item)}
               prefetch={false}
               className="relative flex aspect-square flex-col justify-end overflow-hidden rounded-app border border-line"
             >
-              <Image
+              <SafeRemoteImage
                 src={item.imageUrl}
                 alt={item.title || item.name || ""}
                 fill
                 sizes="(max-width: 640px) 50vw, 25vw"
                 className="object-cover"
+                fallbackClassName="object-contain opacity-40 p-6"
               />
               {item.title || item.name ? (
                 <span className="relative bg-gradient-to-t from-black/70 to-transparent p-3 text-[12.5px] font-bold text-white">

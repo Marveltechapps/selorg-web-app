@@ -1,15 +1,19 @@
-import { useSyncExternalStore } from "react";
+"use client";
 
-// Never notifies: "have we mounted?" only ever flips once, and React already
-// re-reads the client snapshot on the commit after hydration.
-const subscribe = () => () => {};
-const getSnapshot = () => true;
-const getServerSnapshot = () => false;
+import { useEffect, useState } from "react";
 
-/** True only after the client has mounted — false on the server and during
- *  hydration so SSR markup and the first client paint agree. `useSyncExternalStore`
- *  models this directly via its server snapshot; the previous useState+useEffect
- *  form tripped react-hooks/set-state-in-effect. */
+/**
+ * False on the server and on the client's first render (hydration), then true
+ * after mount. Keeps SSR HTML and the hydration pass identical — React 19
+ * treats useSyncExternalStore(server=false, client=true) as a recoverable
+ * hydration mismatch, which is why this uses useState + useEffect instead.
+ */
 export function useMounted(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    // Mount gate only: first client paint must match SSR (mounted=false).
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional
+    setMounted(true);
+  }, []);
+  return mounted;
 }

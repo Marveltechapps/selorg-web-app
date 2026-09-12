@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { contentService, type FaqItem } from "@/services/contentService";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 export function FaqClient() {
   const [items, setItems] = useState<FaqItem[]>([]);
@@ -23,7 +24,12 @@ export function FaqClient() {
 
   return (
     <div className="wrap max-w-[720px] py-8">
-      <h1 className="mb-6 text-2xl font-extrabold">Frequently asked questions</h1>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <h1 className="text-2xl font-extrabold">Frequently asked questions</h1>
+        <a href="/help" className="text-[13px] font-bold text-accent-dark">
+          Help &amp; Support →
+        </a>
+      </div>
 
       {categories.length > 0 ? (
         <div className="mb-5 flex flex-wrap gap-2">
@@ -50,7 +56,11 @@ export function FaqClient() {
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-muted">Loading…</p>
+        <div className="flex flex-col gap-3">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} className="h-16 w-full rounded-2xl" />
+          ))}
+        </div>
       ) : items.length === 0 ? (
         <p className="text-sm text-muted">No FAQ entries available.</p>
       ) : (

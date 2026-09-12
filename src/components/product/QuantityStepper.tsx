@@ -19,10 +19,12 @@ export function QuantityStepper({
   onInc: () => void;
   onDec: () => void;
   size?: "sm" | "md" | "lg";
-  variant?: "solid" | "outline";
+  /** `circle` = pill stepper used after the product-card circular add. */
+  variant?: "solid" | "outline" | "circle";
   className?: string;
 }) {
   const { h, w, icon, text, minW } = SIZE_CLASSES[size];
+  const isCircle = variant === "circle";
 
   return (
     <div
@@ -30,31 +32,35 @@ export function QuantityStepper({
         "flex items-center font-extrabold",
         variant === "outline"
           ? "rounded-[14px] border-[1.5px] border-accent bg-accent-tint text-accent-dark"
-          : "rounded-[10px] bg-accent text-white",
-        h,
+          : isCircle
+            ? "rounded-full bg-accent px-1 text-white shadow-[0_6px_14px_-4px_rgba(68,106,32,0.55)]"
+            : "rounded-[10px] bg-accent text-white",
+        isCircle ? "h-[38px]" : h,
         className,
       )}
     >
       <button
         onClick={(e) => {
+          e.preventDefault();
           e.stopPropagation();
           onDec();
         }}
         aria-label="Decrease quantity"
-        className={cn("flex items-center justify-center", h, w)}
+        className={cn("flex items-center justify-center", isCircle ? "h-[34px] w-[26px]" : cn(h, w))}
       >
-        <Minus size={icon} />
+        <Minus size={isCircle ? 15 : icon} strokeWidth={isCircle ? 2.8 : 2} />
       </button>
-      <span className={cn("text-center", minW, text)}>{qty}</span>
+      <span className={cn("text-center", isCircle ? "min-w-4 text-[13px]" : cn(minW, text))}>{qty}</span>
       <button
         onClick={(e) => {
+          e.preventDefault();
           e.stopPropagation();
           onInc();
         }}
         aria-label="Increase quantity"
-        className={cn("flex items-center justify-center", h, w)}
+        className={cn("flex items-center justify-center", isCircle ? "h-[34px] w-[26px]" : cn(h, w))}
       >
-        <Plus size={icon} />
+        <Plus size={isCircle ? 15 : icon} strokeWidth={isCircle ? 2.8 : 2} />
       </button>
     </div>
   );

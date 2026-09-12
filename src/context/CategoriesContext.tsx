@@ -19,12 +19,7 @@ const CategoriesContext = createContext<CategoriesContextValue>({
 
 /**
  * Fetches GET /customer/categories once and shares it across Header,
- * HomeSidebar, category banners, etc.
- *
- * Deliberately has no static seed list: the demo catalog's ids (`rice`,
- * `dairy`, …) are not the real category slugs (`rice-mandi`,
- * `dairy-products`, …), so seeding the nav with them produced links that
- * resolved to nothing. Consumers render their skeleton while `loading`.
+ * HomeSidebar, category banners, etc. Consumers render their skeleton while `loading`.
  */
 export function CategoriesProvider({ children }: { children: ReactNode }) {
   const [categories, setCategories] = useState<Category[]>([]);

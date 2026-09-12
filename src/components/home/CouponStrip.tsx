@@ -5,15 +5,15 @@ import { useCouponList } from "@/hooks/useCouponList";
 
 export function CouponStrip() {
   const { showToast } = useUI();
-  const coupons = useCouponList();
+  const { coupons } = useCouponList();
 
   if (coupons.length === 0) return null;
 
   return (
     <div className="grid grid-cols-1 gap-4 pdp:grid-cols-3">
-      {coupons.map((c) => (
+      {coupons.map((c, i) => (
         <div
-          key={c.code}
+          key={`${c.code}-${i}`}
           className="flex flex-wrap items-center justify-between gap-3 rounded-app border-[1.5px] border-dashed border-accent bg-accent-tint px-5 py-[18px]"
         >
           <div className="min-w-0">

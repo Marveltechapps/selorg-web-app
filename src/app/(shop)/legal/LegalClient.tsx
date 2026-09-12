@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { contentService } from "@/services/contentService";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 export function LegalClient({ type }: { type: "terms" | "privacy" }) {
   const [title, setTitle] = useState("");
@@ -32,9 +34,27 @@ export function LegalClient({ type }: { type: "terms" | "privacy" }) {
 
   return (
     <div className="wrap max-w-[720px] py-8">
-      <h1 className="mb-6 text-2xl font-extrabold">{title || (type === "terms" ? "Terms of Service" : "Privacy Policy")}</h1>
+      <div className="mb-2 text-[12px] font-bold text-muted">
+        <Link href="/policies" className="text-accent-dark">
+          All policies
+        </Link>
+        <span className="mx-1.5 text-[#d5d6ce]">/</span>
+        <span>{type === "terms" ? "Terms" : "Privacy"}</span>
+      </div>
+      <h1 className="mb-6 text-2xl font-extrabold">
+        {title || (type === "terms" ? "Terms of Service" : "Privacy Policy")}
+      </h1>
       {loading ? (
-        <p className="text-sm text-muted">Loading…</p>
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-[92%]" />
+          <Skeleton className="h-4 w-[88%]" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-[70%]" />
+          <Skeleton className="mt-2 h-4 w-full" />
+          <Skeleton className="h-4 w-[85%]" />
+          <Skeleton className="h-4 w-[60%]" />
+        </div>
       ) : error ? (
         <p className="text-sm text-muted">{error}</p>
       ) : (

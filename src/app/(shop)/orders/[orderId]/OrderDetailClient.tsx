@@ -7,25 +7,27 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Download, MapPin, Receipt, Star } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useOrders } from "@/context/OrdersContext";
-import { decorateOrder } from "@/lib/orders";
+import { decorateOrder, formatOrderRef } from "@/lib/orders";
 import { formatMoney } from "@/lib/money";
+import { productDisplayName } from "@/lib/products";
 import { orderService } from "@/services/orderService";
 import { getSocket } from "@/services/socket";
+import { downloadCustomerInvoiceHtml } from "@/lib/invoiceHtml";
 import { Button } from "@/components/ui/Button";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { LiveTrackingMap } from "@/components/orders/LiveTrackingMap";
 import { RiderCard } from "@/components/orders/RiderCard";
+import { OrderDetailPageSkeleton } from "@/components/ui/page-skeletons";
 import { useUI } from "@/context/UIContext";
 
 export function OrderDetailClient({ orderId }: { orderId: string }) {
   const loggedIn = useRequireAuth();
   const router = useRouter();
-  const { showToast } = useUI();
+  const { showToast, openModal } = useUI();
   const {
     getOrder,
     fetchOrderById,
     orderDetailLoading,
-    cancelOrder,
     reorder,
     rateOrder,
     trackProgress,
@@ -71,41 +73,20 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
   }, [trackLive, orderId]);
 
   const downloadInvoice = async () => {
-    if (orderId.startsWith("LOCAL-")) {
-      showToast("Invoice is only available for real orders");
-      return;
-    }
     setInvoiceLoading(true);
     try {
       const invoice = await orderService.getInvoice(orderId);
-      const lines = [
-        `INVOICE ${invoice.invoiceNumber}`,
-        `Order: ${invoice.orderNumber}`,
-        `Date: ${new Date(invoice.orderDate).toLocaleString("en-IN")}`,
-        `Payment: ${invoice.paymentMethod}`,
-        `Deliver to: ${invoice.deliveryAddress}`,
-        "",
-        ...invoice.items.map(
-          (i) =>
-            `${i.name} x${i.quantity} — ${formatMoney(i.total)}${i.variantSize ? ` (${i.variantSize})` : ""}`,
-        ),
-        "",
-        `Subtotal: ${formatMoney(invoice.subtotal)}`,
-        `Delivery: ${formatMoney(invoice.deliveryFee)}`,
-        `Handling: ${formatMoney(invoice.handlingCharge)}`,
-        invoice.discount > 0 ? `Discount: -${formatMoney(invoice.discount)}` : "",
-        `Total: ${formatMoney(invoice.totalAmount)}`,
-        "",
-        invoice.taxInfo?.note ?? "",
-      ].filter(Boolean);
-
-      const blob = new Blob([lines.join("\n")], { type: "text/plain" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${invoice.invoiceNumber}.txt`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadCustomerInvoiceHtml(invoice, {
+        customerName: order?.addr.name,
+        deliveryNote:
+          decorated?.isDelivered
+            ? "Delivered to customer address"
+            : decorated?.cancelled
+              ? "Order cancelled"
+              : order?.status
+                ? `Status: ${order.status}`
+                : "Delivered to customer address",
+      });
     } catch {
       showToast("Could not download invoice");
     } finally {
@@ -133,12 +114,7 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
   if (!loggedIn) return null;
 
   if (orderDetailLoading && !order) {
-    return (
-      <div className="mx-auto flex max-w-[900px] flex-col items-center gap-4 px-4 py-24 text-center">
-        <div className="h-10 w-10 animate-spin-slow rounded-full border-4 border-[#eeefe7] border-t-accent" />
-        <p className="text-sm text-muted">Loading order details…</p>
-      </div>
-    );
+    return <OrderDetailPageSkeleton />;
   }
 
   if (!order || !decorated) {
@@ -163,13 +139,15 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
           <ArrowLeft size={17} />
         </button>
         <div>
-          <h1 className="font-sans text-2xl font-extrabold tracking-[-0.6px]">Order #{order.id}</h1>
+          <h1 className="font-sans text-2xl font-extrabold tracking-[-0.6px]">
+            Order {formatOrderRef(order)}
+          </h1>
           <div className="text-[12.5px] text-muted">Placed on {order.date}</div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_396px]">
-        <div className="order-1 flex min-w-0 flex-col gap-3.5 min-[1081px]:sticky min-[1081px]:top-24 min-[1081px]:order-2">
+        <div className="order-1 flex min-w-0 flex-col gap-3.5 min-[1081px]:sticky min-[1081px]:top-4 min-[1081px]:order-2">
           <div className="rounded-2xl border border-line bg-white p-[22px]">
             <div className="mb-5 flex items-center justify-between">
               <span
@@ -204,7 +182,7 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
             </>
           ) : null}
 
-          {decorated.isDelivered && !orderId.startsWith("LOCAL-") ? (
+          {decorated.isDelivered ? (
             <div className="rounded-2xl border border-line bg-white p-[22px]">
               <h3 className="mb-3 text-sm font-extrabold">Rate your order</h3>
               <div className="mb-3 flex gap-1">
@@ -248,13 +226,13 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
                     style={item.photo ? undefined : { background: item.bg }}
                   >
                     {item.photo ? (
-                      <Image src={item.photo} alt={item.name} fill sizes="50px" className="object-cover" />
+                      <Image src={item.photo} alt={productDisplayName(item.name)} fill sizes="50px" className="object-cover" />
                     ) : (
                       item.emoji
                     )}
                   </span>
                   <div className="flex-1">
-                    <div className="text-sm font-bold">{item.name}</div>
+                    <div className="text-sm font-bold">{productDisplayName(item.name)}</div>
                     <div className="text-xs text-muted">{item.variant} × {item.qty}</div>
                   </div>
                   <span className="text-sm font-extrabold">{formatMoney(item.price * item.qty)}</span>
@@ -269,7 +247,9 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
                 <MapPin size={15} className="text-accent-dark" /> Delivery address
               </h2>
               <p className="text-[13.5px] font-bold">{order.addr.name} · {order.addr.type}</p>
-              <p className="mt-1 text-[13px] text-[#4a4d43]">{order.addr.line}, {order.addr.area}</p>
+              <p className="mt-1 text-[13px] text-[#4a4d43]">
+                {[order.addr.line, order.addr.area].filter(Boolean).join(", ")}
+              </p>
             </div>
             <div className="rounded-2xl border border-line bg-white p-5">
               <h2 className="mb-3 flex items-center gap-[7px] text-sm font-extrabold">
@@ -293,19 +273,21 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
             <Button onClick={() => reorder(order.id)} className="flex-1">
               Reorder items
             </Button>
-            {!orderId.startsWith("LOCAL-") ? (
+            <Button
+              variant="outline"
+              onClick={() => void downloadInvoice()}
+              disabled={invoiceLoading}
+              className="flex-1"
+            >
+              <Download size={16} className="mr-1.5 inline" />
+              {invoiceLoading ? "Downloading…" : "Download invoice"}
+            </Button>
+            {decorated.canCancel ? (
               <Button
-                variant="outline"
-                onClick={() => void downloadInvoice()}
-                disabled={invoiceLoading}
+                variant="danger"
+                onClick={() => openModal({ type: "cancelOrder", orderId: order.id })}
                 className="flex-1"
               >
-                <Download size={16} className="mr-1.5 inline" />
-                {invoiceLoading ? "Downloading…" : "Download invoice"}
-              </Button>
-            ) : null}
-            {decorated.canCancel ? (
-              <Button variant="danger" onClick={() => cancelOrder(order.id)} className="flex-1">
                 Cancel order
               </Button>
             ) : null}

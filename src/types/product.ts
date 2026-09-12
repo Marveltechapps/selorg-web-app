@@ -2,7 +2,7 @@ export interface ProductVariant {
   label: string;
   price: number;
   mrp: number;
-  /** selorg-service's real variant identifier (cart/order APIs need this, not the array index) — undefined on the static demo catalog. */
+  /** selorg-service's real variant identifier (cart/order APIs need this, not the array index). */
   variantId?: string;
 }
 
@@ -14,19 +14,21 @@ export interface Product {
   unit: string;
   price: number;
   mrp: number;
-  /** selorg-service has no rating/review system — undefined for real API data, only present on the static demo catalog. */
+  /** Optional rating when the catalog provides one. */
   rating?: number;
-  /** selorg-service has no sales-count field — undefined for real API data, only present on the static demo catalog. */
+  /** Optional sales count when the catalog provides one. */
   sold?: number;
   bg: string;
   brand: string;
   stock: boolean;
   best: boolean;
   only: number;
-  /** selorg-service has no "organic" flag — undefined for real API data, only present on the static demo catalog. */
+  /** Optional organic flag when the catalog provides one. */
   organic?: boolean;
   discount: number;
   photo: string;
+  /** Gallery images for PDP (primary first). Falls back to `[photo]` when API sends one. */
+  photos: string[];
   variants: ProductVariant[];
   /** Long-form copy from `GET /products/:id` (`description.*`). Absent on list/card
    *  responses, which don't carry these fields. */
@@ -47,8 +49,7 @@ export interface Category {
   bg: string;
   subs: string[];
   photo: string;
-  /** selorg-service's human-readable route segment (`/categories/:slug/products`) — falls
-   *  back to `id` on the static demo catalog, where ids already read like slugs. */
+  /** Route segment for category pages (`/category/:slug`). Falls back to `id`. */
   slug?: string;
 }
 
@@ -60,7 +61,6 @@ export interface PromoTile {
 }
 
 export interface TrustBadge {
-  emoji: string;
   title: string;
   sub: string;
 }

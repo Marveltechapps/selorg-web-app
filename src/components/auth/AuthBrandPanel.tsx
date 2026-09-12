@@ -21,11 +21,9 @@ const HERO_PHOTO = {
     "https://images.pexels.com/photos/33975355/pexels-photo-33975355.jpeg?auto=compress&cs=tinysrgb&w=900",
 } as const;
 
-export function AuthBrandPanel() {
+function useAuthPerks(): { isSignup: boolean; perks: Perk[]; eta: string | null } {
   const { auth } = useAuth();
   const { pricing } = useAppConfig();
-  // The auth route sits outside DeliveryProvider, so this reads the ETA when a
-  // provider is present and returns null otherwise instead of throwing.
   const eta = useDeliveryEtaLabel();
   const isSignup = auth.mode === "signup";
 
@@ -49,17 +47,65 @@ export function AuthBrandPanel() {
         { Icon: RefreshCw, title: "Easy returns", sub: "Quality checked on delivery" },
       ];
 
-  // Hidden by default and revealed on the same `min-[900px]` query the card's
-  // two-column grid uses. Pairing it as `max-[899px]:hidden` instead leaves a gap
-  // on fractional viewport widths (899.33px matches neither query), which showed
-  // the brand panel stacked above the form inside the narrow single-column card.
+  return { isSignup, perks, eta };
+}
+
+/** Compact green strip for the single-column (small) auth card. */
+export function AuthMobileBrand() {
+  const { isSignup } = useAuthPerks();
+
   return (
-    <div className="relative hidden min-h-[560px] flex-col justify-between overflow-hidden bg-accent p-[44px_40px] text-white min-[900px]:flex">
+    <div className="relative overflow-hidden bg-accent px-4 py-3 text-white min-[720px]:hidden">
       <Image
         src={isSignup ? HERO_PHOTO.signup : HERO_PHOTO.login}
         alt=""
         fill
-        sizes="470px"
+        sizes="380px"
+        className="object-cover"
+        priority
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(165deg,rgba(94,140,58,.94) 0%,rgba(68,106,32,.92) 55%,rgba(40,64,18,.96) 100%)",
+        }}
+      />
+      <div className="relative flex items-center gap-2.5">
+        <Image
+          src="/selorg-logo.png"
+          alt="Selorg"
+          width={40}
+          height={40}
+          className="h-10 w-10 rounded-[10px] object-cover shadow-md"
+        />
+        <div className="min-w-0">
+          <div className="font-sans text-[15px] font-extrabold leading-tight tracking-tight">
+            {isSignup ? "Join Selorg today." : "Good food, free ride home."}
+          </div>
+          <p className="mt-0.5 truncate text-[11.5px] leading-snug opacity-90">
+            {isSignup
+              ? "Create your account in under a minute."
+              : "Fresh organic groceries · free delivery"}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AuthBrandPanel() {
+  const { isSignup, perks, eta } = useAuthPerks();
+
+  // Stretches with the form column (no fixed min-height) so landscape / short
+  // frames don't force the card taller than the viewport.
+  return (
+    <div className="relative hidden min-h-0 flex-col justify-between overflow-hidden bg-accent p-6 text-white min-[720px]:flex min-[900px]:p-7 [@media(max-height:640px)]:p-5">
+      <Image
+        src={isSignup ? HERO_PHOTO.signup : HERO_PHOTO.login}
+        alt=""
+        fill
+        sizes="(min-width: 900px) 360px, 340px"
         className="object-cover"
         priority
       />
@@ -70,52 +116,54 @@ export function AuthBrandPanel() {
             "linear-gradient(165deg,rgba(94,140,58,.93) 0%,rgba(68,106,32,.9) 55%,rgba(40,64,18,.95) 100%)",
         }}
       />
-      <div className="animate-glowPulse absolute -right-[90px] -top-[90px] h-[280px] w-[280px] rounded-full bg-white opacity-[0.07]" />
-      <div className="animate-glowPulse absolute -bottom-[70px] -left-[60px] h-[190px] w-[190px] rounded-full bg-white opacity-[0.06]" />
+      <div className="animate-glowPulse absolute -right-[70px] -top-[70px] h-[200px] w-[200px] rounded-full bg-white opacity-[0.07]" />
+      <div className="animate-glowPulse absolute -bottom-[50px] -left-[40px] h-[140px] w-[140px] rounded-full bg-white opacity-[0.06]" />
 
-      <div className="relative flex items-center gap-2.5">
+      <div className="relative flex items-center gap-2">
         <Image
           src="/selorg-logo.png"
           alt="Selorg"
-          width={64}
-          height={64}
-          className="animate-floatY rounded-2xl object-cover shadow-lg"
+          width={48}
+          height={48}
+          className="animate-floatY h-10 w-10 rounded-xl object-cover shadow-lg min-[900px]:h-12 min-[900px]:w-12"
         />
       </div>
 
-      <div className="relative">
-        <div className="font-sans text-[36px] font-extrabold leading-[1.04] tracking-[-1px]">
+      <div className="relative my-4 min-w-0 [@media(max-height:640px)]:my-2">
+        <div className="font-sans text-[22px] font-extrabold leading-[1.1] tracking-[-0.6px] min-[900px]:text-[26px] min-[900px]:leading-[1.08] [@media(max-height:640px)]:text-[20px]">
           {isSignup ? "Join Selorg today." : "Good food, free ride home."}
         </div>
-        <p className="mb-6 mt-3.5 max-w-[288px] text-[15px] leading-[1.6] opacity-90">
+        <p className="mb-3.5 mt-2 max-w-[240px] text-[13px] leading-[1.5] opacity-90 min-[900px]:mb-4 min-[900px]:text-[13.5px] [@media(max-height:640px)]:mb-2.5 [@media(max-height:640px)]:mt-1.5 [@media(max-height:640px)]:line-clamp-2">
           {isSignup
             ? "Create your account in under a minute and get 10% off your first order."
             : "Fresh, organic groceries delivered to your door in minutes — with zero delivery fees."}
         </p>
-        <div className="flex flex-col gap-[13px]">
+        <div className="flex flex-col gap-2.5 [@media(max-height:640px)]:gap-2">
           {perks.map(({ Icon, title, sub }) => (
-            <div key={title} className="animate-authFieldIn flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-white/[.16]">
-                <Icon size={18} />
+            <div key={title} className="animate-authFieldIn flex items-center gap-2.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-white/[.16] min-[900px]:h-8 min-[900px]:w-8">
+                <Icon size={15} />
               </span>
-              <span>
-                <span className="block text-[13.5px] font-bold">{title}</span>
-                <span className="mt-px block text-xs opacity-[.82]">{sub}</span>
+              <span className="min-w-0">
+                <span className="block text-[12.5px] font-bold min-[900px]:text-[13px]">{title}</span>
+                <span className="mt-px block text-[10.5px] opacity-[.82] min-[900px]:text-[11px] [@media(max-height:640px)]:hidden">
+                  {sub}
+                </span>
               </span>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="relative flex gap-6 text-[13px] opacity-90">
+      <div className="relative flex gap-4 text-[11.5px] opacity-90 min-[900px]:gap-5 min-[900px]:text-[12px] [@media(max-height:560px)]:hidden">
         {eta ? (
           <div>
-            <div className="font-sans text-[22px] font-extrabold">{eta}</div>
+            <div className="font-sans text-[17px] font-extrabold min-[900px]:text-[18px]">{eta}</div>
             avg delivery
           </div>
         ) : null}
         <div>
-          <div className="font-sans text-[22px] font-extrabold">100%</div>
+          <div className="font-sans text-[17px] font-extrabold min-[900px]:text-[18px]">100%</div>
           organic sourced
         </div>
       </div>
