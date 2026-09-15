@@ -105,6 +105,7 @@ export function ProductClient({
                   onDec={() => decrement(product.id)}
                   size="lg"
                   variant="outline"
+                  disableInc={decorated.qty >= 6}
                 />
                 <Button onClick={() => router.push("/checkout")} size="lg" className="w-full flex-1">
                   Go to checkout

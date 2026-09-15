@@ -64,7 +64,11 @@ export function CartItemRow({ line }: { line: CartLine }) {
           size="sm"
           onInc={() => increment(line.product.id)}
           onDec={() => decrement(line.product.id)}
+          disableInc={line.qty >= 6}
         />
+        {line.qty >= 6 && (
+          <span className="text-[11px] font-semibold text-warn">Max limit reached</span>
+        )}
         <span className="text-base font-extrabold">{formatMoney(line.lineTotal)}</span>
       </div>
     </div>

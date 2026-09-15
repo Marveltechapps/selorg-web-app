@@ -95,6 +95,7 @@ export function ProductCard({ product }: { product: Product }) {
               onInc={() => increment(product.id)}
               onDec={() => decrement(product.id)}
               variant="circle"
+              disableInc={decorated.qty >= 6}
             />
           ) : (
             <button

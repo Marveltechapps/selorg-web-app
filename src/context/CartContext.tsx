@@ -248,12 +248,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const MAX_CART_QTY = 6;
+
   const addCore = useCallback(
     (productId: string, delta: number, variantIndex?: number) => {
       // Read qty from the eager snapshot (not inside setState). Calling
       // syncQuantity inside the updater double-fires POST /cart/items under
       // React StrictMode because updaters may run twice in development.
       const prevQty = cartSnapshot.current.cart[productId] ?? 0;
+
+      if (delta > 0 && prevQty >= MAX_CART_QTY) {
+        showToast(`You can only add up to ${MAX_CART_QTY} of this item`);
+        return;
+      }
+
       const nextQty = prevQty + delta;
       const updatedCart = { ...cartSnapshot.current.cart };
       if (nextQty <= 0) {

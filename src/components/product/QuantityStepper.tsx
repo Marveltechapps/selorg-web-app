@@ -14,6 +14,7 @@ export function QuantityStepper({
   size = "md",
   variant = "solid",
   className,
+  disableInc = false,
 }: {
   qty: number;
   onInc: () => void;
@@ -22,6 +23,7 @@ export function QuantityStepper({
   /** `circle` = pill stepper used after the product-card circular add. */
   variant?: "solid" | "outline" | "circle";
   className?: string;
+  disableInc?: boolean;
 }) {
   const { h, w, icon, text, minW } = SIZE_CLASSES[size];
   const isCircle = variant === "circle";
@@ -58,7 +60,12 @@ export function QuantityStepper({
           onInc();
         }}
         aria-label="Increase quantity"
-        className={cn("flex items-center justify-center", isCircle ? "h-[34px] w-[26px]" : cn(h, w))}
+        disabled={disableInc}
+        className={cn(
+          "flex items-center justify-center",
+          isCircle ? "h-[34px] w-[26px]" : cn(h, w),
+          disableInc && "opacity-40 cursor-not-allowed",
+        )}
       >
         <Plus size={isCircle ? 15 : icon} strokeWidth={isCircle ? 2.8 : 2} />
       </button>
