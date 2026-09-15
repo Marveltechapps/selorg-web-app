@@ -1,8 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import { useBannerRotation } from "@/hooks/useBannerRotation";
+import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import { cn } from "@/lib/cn";
 import type { HomeBanner } from "@/services/homeService";
 
@@ -13,76 +14,76 @@ function bannerHref(b: HomeBanner): string {
   return "/offers";
 }
 
-/** Rotating hero for a `sections[key]` entry whose banners are `presentationMode: "carousel"`.
- *  Geometry, scrim and typography follow the prototype hero (1000/300, 90° dark scrim,
- *  left-aligned kicker/headline/sub + white pill, centred dots). */
+function isUsableBannerImage(url: string | undefined): boolean {
+  const trimmed = typeof url === "string" ? url.trim() : "";
+  if (!trimmed) return false;
+  const lower = trimmed.toLowerCase();
+  // CMS test uploads under `/sample banner/` 500 on CloudFront.
+  return !lower.includes("/sample%20banner/") && !lower.includes("/sample banner/");
+}
+
+/** Image-only hero carousel — CMS artwork already includes copy; no overlay text/CTA. */
 export function DynamicHeroBanner({ banners }: { banners: HomeBanner[] }) {
-  const [index, setIndex] = useBannerRotation(banners.length);
+  const slides = useMemo(() => {
+    const seen = new Set<string>();
+    const out: HomeBanner[] = [];
+    for (const b of banners) {
+      if (!isUsableBannerImage(b.imageUrl)) continue;
+      const id = b._id?.trim() || b.imageUrl!.trim();
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push(b);
+    }
+    return out;
+  }, [banners]);
+  const [index, setIndex] = useBannerRotation(slides.length);
   const router = useRouter();
-  const banner = banners[index];
-  if (!banner) return null;
+
+  if (slides.length === 0) return null;
+
+  const active = slides[Math.min(index, slides.length - 1)];
+  if (!active) return null;
 
   return (
     <section>
-      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[20px] bg-accent-tint xs:aspect-[21/9] pdp:aspect-[1000/300]">
-        {banners.map((b, i) => (
-          <div
-            key={b._id}
+      <div className="relative aspect-[2.2/1] w-full overflow-hidden rounded-[14px] bg-[#f3f4ef] sm:aspect-[3.2/1] sm:rounded-[18px] min-[941px]:aspect-[4.2/1]">
+        {slides.map((b, i) => (
+          <button
+            key={`slide-${b._id}-${i}`}
+            type="button"
             onClick={() => router.push(bannerHref(b))}
+            aria-label={b.title?.trim() || "Open banner"}
             className={cn(
-              "absolute inset-0 cursor-pointer",
-              i === index ? "block" : "hidden",
+              "absolute inset-0 block w-full cursor-pointer border-0 p-0",
+              i === index ? "visible" : "invisible",
             )}
           >
-            {b.imageUrl ? (
-              <Image
-                src={b.imageUrl}
-                alt={b.title || ""}
-                fill
-                sizes="(max-width: 1024px) 100vw, 1100px"
-                className="object-cover"
-                priority={i === 0}
-              />
-            ) : (
-              <div className="absolute inset-0 bg-accent" />
-            )}
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(90deg,rgba(20,34,10,.86) 0%,rgba(20,34,10,.62) 42%,rgba(20,34,10,.1) 78%)",
-              }}
+            <SafeRemoteImage
+              src={b.imageUrl}
+              alt={b.title?.trim() || "Banner"}
+              fill
+              sizes="(max-width: 560px) 100vw, (max-width: 1220px) 90vw, 1100px"
+              className="object-cover object-center"
+              fallbackClassName="object-contain opacity-40 p-10"
+              priority={i === 0}
             />
-            <div className="absolute inset-0 flex max-w-[640px] flex-col justify-center px-[clamp(18px,5%,64px)] pb-8 text-white pdp:pb-0">
-              {b.kicker ? (
-                <span className="text-[11px] font-extrabold tracking-[2px] opacity-90 pdp:text-xs">
-                  {b.kicker}
-                </span>
-              ) : null}
-              {b.title ? (
-                <div className="mb-1.5 mt-2 font-sans text-[clamp(20px,5.2vw,46px)] font-extrabold leading-[1.02] tracking-[-1.4px]">
-                  {b.title}
-                </div>
-              ) : null}
-              {b.subtitle ? (
-                <div className="text-[clamp(12px,1.5vw,16px)] opacity-95">{b.subtitle}</div>
-              ) : null}
-              <span className="mt-3 w-fit self-start rounded-3xl bg-white px-4 py-2 text-[13px] font-extrabold text-accent-dark pdp:mt-[18px] pdp:px-[22px] pdp:py-2.5 pdp:text-sm">
-                Shop now →
-              </span>
-            </div>
-          </div>
+          </button>
         ))}
 
-        {banners.length > 1 ? (
-          <div className="absolute bottom-3 left-1/2 z-[3] flex -translate-x-1/2 gap-[7px]">
-            {banners.map((b, i) => (
+        {slides.length > 1 ? (
+          <div className="absolute bottom-2.5 left-1/2 z-[3] flex -translate-x-1/2 gap-1.5 sm:bottom-3 sm:gap-[7px]">
+            {slides.map((b, i) => (
               <button
-                key={b._id}
-                onClick={() => setIndex(i)}
+                key={`dot-${b._id}-${i}`}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIndex(i);
+                }}
                 aria-label={`Go to banner ${i + 1}`}
+                aria-current={i === index}
                 className={cn(
-                  "h-[9px] w-[9px] rounded-full shadow-[0_1px_3px_rgba(0,0,0,.3)] transition-colors",
+                  "h-2 w-2 rounded-full shadow-[0_1px_3px_rgba(0,0,0,.3)] transition-colors sm:h-[9px] sm:w-[9px]",
                   i === index ? "bg-white" : "bg-white/50",
                 )}
               />

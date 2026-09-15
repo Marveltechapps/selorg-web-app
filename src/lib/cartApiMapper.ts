@@ -19,6 +19,7 @@ function lineToProduct(item: ApiCartLine): Product {
     only: 0,
     discount: mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0,
     photo: item.image || "",
+    photos: item.image ? [item.image] : [],
     variants: [
       {
         label: item.variantSize || "1 unit",

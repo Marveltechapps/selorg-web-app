@@ -6,7 +6,7 @@ import { useCouponList } from "@/hooks/useCouponList";
 
 export function ExclusiveOffers() {
   const { couponApplied, setCoupon, applyCoupon, totals } = useCart();
-  const coupons = useCouponList(totals.sub);
+  const { coupons } = useCouponList(totals.sub);
 
   return (
     <div className="rounded-2xl border border-line bg-white px-5 py-[18px]">

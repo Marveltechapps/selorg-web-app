@@ -21,11 +21,11 @@ export function CategoryRightRail() {
 
   // This card used to advertise a fabricated "SELORG10" code that `/coupons/validate`
   // rejects. Show a real coupon, or nothing at all.
-  const coupons = useCouponList();
+  const { coupons } = useCouponList();
   const promo = coupons[0];
 
   return (
-    <aside className="hidden min-[1221px]:sticky min-[1221px]:top-[135px] min-[1221px]:flex min-[1221px]:flex-col min-[1221px]:gap-4 min-[1221px]:self-start">
+    <aside className="hidden min-[1221px]:sticky min-[1221px]:top-4 min-[1221px]:flex min-[1221px]:max-h-[calc(100dvh-6rem)] min-[1221px]:flex-col min-[1221px]:gap-4 min-[1221px]:self-start min-[1221px]:overflow-y-auto">
       {promo ? (
         <div className="rounded-2xl bg-[#20241c] p-5 text-white">
           <div className="font-sans text-[22px] font-extrabold tracking-[-0.5px]">
@@ -63,10 +63,10 @@ export function CategoryRightRail() {
         <div className="mb-1 text-[15px] font-extrabold">Need help?</div>
         <p className="mb-3 text-xs text-muted">We&apos;re here for you, every day.</p>
         <div className="flex flex-col gap-[9px] text-[12.5px] font-semibold">
-          <Link href="/support" className="flex items-center gap-[9px] text-accent-dark">
+          <Link href="/account/help#chat" className="flex items-center gap-[9px] text-accent-dark">
             <MessageCircle size={15} /> Chat with us
           </Link>
-          <Link href="/support" className="flex items-center gap-[9px] text-accent-dark">
+          <Link href="/account/help" className="flex items-center gap-[9px] text-accent-dark">
             <Phone size={15} /> Contact support
           </Link>
         </div>

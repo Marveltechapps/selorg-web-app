@@ -4,6 +4,7 @@ export interface Address {
   id: string;
   type: AddressType;
   line1: string;
+  /** Neighborhood / locality (e.g. Adyar). */
   line2: string;
   landmark: string;
   city: string;
@@ -21,6 +22,7 @@ export interface Address {
 export interface AddressFormValues {
   type: AddressType;
   line1: string;
+  /** Neighborhood / locality (e.g. Adyar). Stored as backend `line2`. */
   line2: string;
   landmark: string;
   city: string;

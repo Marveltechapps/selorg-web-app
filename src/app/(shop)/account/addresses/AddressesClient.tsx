@@ -27,7 +27,7 @@ export function AddressesClient() {
           subtitle="Add an address to speed up checkout."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className={`grid grid-cols-1 gap-3 ${addresses.length > 1 ? "sm:grid-cols-2" : ""}`}>
           {addresses.map((a) => (
             <AddressCard
               key={a.id}

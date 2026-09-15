@@ -77,6 +77,8 @@ export function getToken(): string | null {
     }
   }
   if (token && isJwtExpired(token)) {
+    // Drop expired JWT before any request; clearSession emits once. Callers must
+    // not treat this as a refresh-retry signal — there is no refresh-token loop.
     clearSession();
     return null;
   }

@@ -4,10 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Leaf, PackageX, SlidersHorizontal } from "lucide-react";
-import { useCategoryLoading } from "@/hooks/useCategoryLoading";
 import { Select } from "@/components/ui/Select";
 import { ProductGrid } from "@/components/product/ProductGrid";
-import { ProductCardSkeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CategoryFilters } from "@/components/category/CategoryFilters";
 import { CategoryRightRail } from "@/components/category/CategoryRightRail";
@@ -37,7 +35,6 @@ export function CategoryClient({
   const [filters, setFilters] = useState<ProductFilters>(EMPTY_FILTERS);
   const [sort, setSort] = useState<SortOptionId>("popular");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const loading = useCategoryLoading(category.id, filters, sort);
   const { pricing } = useAppConfig();
   const { promiseText } = useDelivery();
   const etaLine = promiseText ? `Delivered in ${promiseText}` : "Fast delivery";
@@ -144,7 +141,7 @@ export function CategoryClient({
       {/* `.catShell` from the design source: 210px sidebar from 941px, 252px + a
           320px right rail from 1221px. This was using `.listing`'s 238px at both. */}
       <div className="grid grid-cols-1 items-start gap-[22px] min-[941px]:grid-cols-[210px_minmax(0,1fr)] min-[1221px]:grid-cols-[252px_minmax(0,1fr)_320px] min-[1221px]:gap-[26px]">
-        <div className="hidden min-[941px]:sticky min-[941px]:top-[135px] min-[941px]:block">
+        <div className="hidden min-[941px]:sticky min-[941px]:top-4 min-[941px]:block min-[941px]:max-h-[calc(100dvh-6rem)] min-[941px]:self-start min-[941px]:overflow-y-auto">
           <CategoryFilters
             category={category}
             filters={filters}
@@ -199,13 +196,7 @@ export function CategoryClient({
             </div>
           </div>
 
-          {loading ? (
-            <div className="pgrid">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <ProductCardSkeleton key={i} />
-              ))}
-            </div>
-          ) : list.length === 0 ? (
+          {list.length === 0 ? (
             <EmptyState
               icon={PackageX}
               title="No products match your filters"
@@ -222,7 +213,7 @@ export function CategoryClient({
               }
             />
           ) : (
-            <ProductGrid products={list} />
+            <ProductGrid products={list} variant="full" />
           )}
         </div>
 

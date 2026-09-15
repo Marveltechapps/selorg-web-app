@@ -16,8 +16,10 @@ export function SignupDetailsStep() {
         <CheckCircle2 size={14} />
         {dialCode} {auth.phone} verified
       </div>
-      <h2 className="font-sans text-[26px] font-extrabold tracking-[-0.5px]">Almost there</h2>
-      <p className="mb-5 mt-1.5 text-sm text-muted">
+      <h2 className="font-sans text-[20px] font-extrabold tracking-[-0.5px] min-[480px]:text-[22px]">
+        Almost there
+      </h2>
+      <p className="mb-4 mt-1 text-[13px] text-muted">
         Tell us a little about you to finish setting up.
       </p>
 

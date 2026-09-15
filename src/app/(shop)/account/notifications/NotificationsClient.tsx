@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { Bell, CheckCheck } from "lucide-react";
 import { usePreferences } from "@/context/PreferencesContext";
 import { useNotificationsInbox } from "@/context/NotificationsInboxContext";
 import { Switch } from "@/components/ui/Switch";
+import { PanelListSkeleton } from "@/components/ui/page-skeletons";
 
 const PREF_ROWS: { key: "offers" | "sms" | "whatsapp"; title: string; sub: string }[] = [
   { key: "offers", title: "Offers & promotions", sub: "Deals, coupons and sale alerts" },
@@ -35,7 +35,7 @@ export function NotificationsClient() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="max-w-[560px] rounded-2xl border border-line bg-white p-6">
+      <div className="w-full min-w-0 rounded-2xl border border-line bg-white p-6">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-extrabold">
             <Bell size={18} className="text-accent-dark" /> Inbox
@@ -56,7 +56,7 @@ export function NotificationsClient() {
         </div>
 
         {loading ? (
-          <div className="py-8 text-center text-sm text-muted">Loading notifications…</div>
+          <PanelListSkeleton rows={5} />
         ) : error ? (
           <div className="rounded-xl border border-[#ffd9cf] bg-[#fff2ef] p-4 text-sm font-semibold text-warn">
             {error}
@@ -88,7 +88,7 @@ export function NotificationsClient() {
         )}
       </div>
 
-      <div className="max-w-[560px] rounded-2xl border border-line bg-white p-6">
+      <div className="w-full min-w-0 rounded-2xl border border-line bg-white p-6">
         <h2 className="mb-4 text-lg font-extrabold">Notification preferences</h2>
         <div className="flex flex-col">
           {PREF_ROWS.map((row) => (
@@ -101,9 +101,6 @@ export function NotificationsClient() {
             </div>
           ))}
         </div>
-        <Link href="/account/preferences" className="mt-4 inline-block text-xs font-bold text-accent-dark">
-          More preferences →
-        </Link>
       </div>
     </div>
   );

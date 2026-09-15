@@ -38,6 +38,16 @@ export interface AppConfig {
   paymentMethods: AppPaymentMethodConfig[];
   featureFlags?: Record<string, boolean | number>;
   search?: { placeholder?: string; popularSearches?: string[] };
+  support?: {
+    contactPhone?: string;
+    contactEmail?: string;
+    supportPhone?: string;
+    supportEmail?: string;
+    whatsappNumber?: string;
+    workingHours?: string;
+    responseTime?: string;
+    liveChatEnabled?: boolean;
+  };
 }
 
 export interface BootstrapPayload {

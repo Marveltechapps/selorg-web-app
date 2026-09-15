@@ -69,6 +69,18 @@ export type SectionProductsResult = {
   pagination: { page: number; limit: number; total: number; totalPages: number };
 };
 
+function dedupeProducts(products: Product[]): Product[] {
+  const seen = new Set<string>();
+  const out: Product[] = [];
+  for (const p of products) {
+    const id = p.id?.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(p);
+  }
+  return out;
+}
+
 export const homeService = {
   /** GET /customer/home — auth optional; identical content for guests/logged-in. */
   async getHome(): Promise<HomePayload | undefined> {
@@ -107,7 +119,7 @@ export const homeService = {
         }>(`/collections/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`);
         return {
           title: result.name,
-          products: (result.products ?? []).map(toProduct),
+          products: dedupeProducts((result.products ?? []).map(toProduct)),
           pagination: result.pagination,
         };
       } catch (err) {
@@ -127,7 +139,7 @@ export const homeService = {
       }>(`/sections/${encodeURIComponent(key)}/products${qs ? `?${qs}` : ""}`);
       return {
         title: result.title,
-        products: (result.products ?? []).map(toProduct),
+        products: dedupeProducts((result.products ?? []).map(toProduct)),
         pagination: result.pagination,
       };
     } catch (err) {

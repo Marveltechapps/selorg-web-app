@@ -103,7 +103,7 @@ export function SearchClient() {
 
       {loading ? (
         <div className="pgrid">
-          {Array.from({ length: 8 }).map((_, i) => (
+          {Array.from({ length: 12 }).map((_, i) => (
             <ProductCardSkeleton key={i} />
           ))}
         </div>
@@ -118,7 +118,7 @@ export function SearchClient() {
           }
         />
       ) : (
-        <ProductGrid products={products} />
+        <ProductGrid products={products} variant="full" />
       )}
     </div>
   );

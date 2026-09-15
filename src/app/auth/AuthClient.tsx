@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
+import { AuthBrandPanel, AuthMobileBrand } from "@/components/auth/AuthBrandPanel";
 import { PhoneStep } from "@/components/auth/PhoneStep";
 import { OtpStep } from "@/components/auth/OtpStep";
 import { SignupDetailsStep } from "@/components/auth/SignupDetailsStep";
@@ -22,25 +22,25 @@ export function AuthClient() {
 
   return (
     <div
-      className="flex min-h-screen items-center justify-center p-4 min-[900px]:p-[26px]"
+      className="flex min-h-dvh items-center justify-center overflow-y-auto p-2.5 min-[480px]:p-3.5 min-[720px]:p-4"
       style={{
-        background: "radial-gradient(1100px 560px at 18% -10%, #eef4e6, #ffffff)",
+        background: "radial-gradient(900px 480px at 18% -10%, #eef4e6, #ffffff)",
       }}
     >
-      {/* The design source only drops the brand panel below 560px, which leaves
-          561-899px rendering two ~293px columns: the 36px hero headline wraps to
-          three lines into the stats row, and the dial-code + number field is wider
-          than the column it sits in. The split now waits for 900px, where each
-          column is ~430px, and narrower viewports get the single-column form card. */}
+      {/* Single-column below 720px. Split brand/form from 720px. Height follows
+          form content so short / landscape viewports stay within the frame. */}
       <div
-        className="grid w-full max-w-[420px] animate-authCardIn grid-cols-1 overflow-hidden rounded-[20px] border border-line bg-white min-[900px]:max-w-[940px] min-[900px]:grid-cols-2 min-[900px]:rounded-[26px]"
-        style={{ boxShadow: "0 34px 80px -34px rgba(40,60,20,.42)" }}
+        className="grid w-full max-w-[min(100%,360px)] animate-authCardIn grid-cols-1 overflow-hidden rounded-[16px] border border-line bg-white min-[480px]:max-w-[380px] min-[480px]:rounded-[18px] min-[720px]:max-w-[680px] min-[720px]:grid-cols-2 min-[720px]:rounded-[20px] min-[900px]:max-w-[720px] min-[900px]:rounded-[22px] max-h-[calc(100dvh-1.25rem)] min-[720px]:max-h-[calc(100dvh-2rem)]"
+        style={{ boxShadow: "0 24px 56px -28px rgba(40,60,20,.4)" }}
       >
         <AuthBrandPanel />
-        <div className="flex flex-col justify-center p-6 min-[900px]:p-[44px_40px]">
-          {auth.step === "phone" ? <PhoneStep /> : null}
-          {auth.step === "otp" ? <OtpStep /> : null}
-          {auth.step === "details" ? <SignupDetailsStep /> : null}
+        <div className="flex min-h-0 min-w-0 flex-col justify-center overflow-y-auto">
+          <AuthMobileBrand />
+          <div className="p-4 min-[480px]:p-5 min-[720px]:p-[28px_24px] min-[900px]:p-[32px_28px]">
+            {auth.step === "phone" ? <PhoneStep /> : null}
+            {auth.step === "otp" ? <OtpStep /> : null}
+            {auth.step === "details" ? <SignupDetailsStep /> : null}
+          </div>
         </div>
       </div>
     </div>

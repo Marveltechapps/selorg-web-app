@@ -55,6 +55,18 @@ function toCategory(raw: BackendCategoryListRow): Category {
   };
 }
 
+function dedupeById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const item of items) {
+    const id = item.id?.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(item);
+  }
+  return out;
+}
+
 export type CategorySort = "sortOrder" | "price_asc" | "price_desc" | "name_asc" | "newest";
 
 export interface CategoryProductsParams {
@@ -76,7 +88,7 @@ export const categoryService = {
   /** GET /categories — top-level category list (id, name, slug, images, emoji). */
   async getCategories(): Promise<Category[]> {
     const result = await apiGet<BackendCategoryListRow[]>("/categories");
-    return (result ?? []).map(toCategory);
+    return dedupeById((result ?? []).map(toCategory));
   },
 
   /** GET /categories/:slug/products — real category browse endpoint (pagination + filters + subcategories). */
@@ -93,19 +105,23 @@ export const categoryService = {
       `/categories/${encodeURIComponent(slug)}/products${qs ? `?${qs}` : ""}`,
     );
 
-    // This endpoint's product cards don't carry their own categoryId — but
-    // every product here belongs to the category we just fetched, so we can
-    // fill it in with certainty. `subcategoryId` (when present) needs
-    // remapping to the matching subcategory's name, since the frontend's
-    // filter UI groups/labels by name — but live responses have been
-    // observed to omit it entirely, in which case `sub` stays "" and
-    // CategoryFilters hides the (otherwise non-functional) subcategory list.
+    // This endpoint's product cards now carry subcategoryName when known.
+    // Keep the id→name remap as a fallback for older payloads that only had subcategoryId.
     const subNameById = new Map(result.subcategories.map((s) => [s._id, s.name]));
-    const products = result.products.map(toProduct).map((p) => ({
-      ...p,
-      cat: result.category._id,
-      sub: subNameById.get(p.sub) ?? p.sub,
-    }));
+    const products = result.products.map((raw) => {
+      const p = toProduct({
+        ...raw,
+        subcategoryName:
+          raw.subcategoryName ||
+          (raw.subcategoryId ? subNameById.get(raw.subcategoryId) : undefined) ||
+          undefined,
+      });
+      return {
+        ...p,
+        cat: result.category._id,
+        sub: p.sub || subNameById.get(raw.subcategoryId || "") || "",
+      };
+    });
 
     return {
       category: {

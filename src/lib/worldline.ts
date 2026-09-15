@@ -38,6 +38,34 @@ export function isWorldlinePendingStatus(status: {
   return ui === "PENDING_VERIFICATION" || ui === "WAITING_FOR_PAYMENT" || ui === "UNKNOWN";
 }
 
+export function isWorldlineFailedStatus(status: {
+  uiState?: string;
+  orderPaymentStatus?: string;
+  paymentStatus?: string;
+  status?: string;
+  walletCredited?: boolean;
+  latestPayment?: { status?: string };
+}): boolean {
+  // Never treat a credited wallet top-up as failed/cancelled.
+  if (status.walletCredited) return false;
+  const ui = String(status.uiState || "").toUpperCase();
+  if (ui === "PAID") return false;
+  if (ui === "FAILED") return true;
+  const pay = String(status.orderPaymentStatus || status.paymentStatus || "").toLowerCase();
+  if (pay === "paid") return false;
+  if (pay === "failed") return true;
+  const st = String(status.status || status.latestPayment?.status || "").toLowerCase();
+  if (st === "success" || st === "paid") return false;
+  if (st === "failed" || st === "cancelled" || st === "canceled") return true;
+  // RETRY_AVAILABLE alone is ambiguous (cancel vs expired) — only fail when status says so.
+  return false;
+}
+
+/** Wallet top-up success requires confirmed backend credit (not gateway-only success). */
+export function isWalletTopupCredited(status: { walletCredited?: boolean }): boolean {
+  return !!status.walletCredited;
+}
+
 export function isWorldlineReturnUrl(url: string): boolean {
   const lower = url.toLowerCase();
   return (

@@ -1,116 +1,162 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
-import { useEffect } from "react";
-import { useOrders } from "@/context/OrdersContext";
+import { useEffect, useState } from "react";
+import { OrderResultCard } from "@/components/checkout/OrderResultCard";
+import { OrderResultPageSkeleton } from "@/components/ui/page-skeletons";
+import { useCart } from "@/context/CartContext";
 import { useCheckout } from "@/context/CheckoutContext";
-import { Button } from "@/components/ui/Button";
-import { formatMoney } from "@/lib/money";
+import { useOrders } from "@/context/OrdersContext";
+import { paymentService } from "@/services/paymentService";
 
 export function ConfirmationClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const orderId = searchParams.get("orderId");
-  const { getOrder } = useOrders();
-  const { payTxn } = useCheckout();
+  const txnFromUrl = searchParams.get("txnId");
+  const { getOrder, fetchOrderById, orderDetailLoading } = useOrders();
+  const { payTxn, setPayTxn, pendingGatewayTxnId } = useCheckout();
+  const { clearCart } = useCart();
   const order = orderId ? getOrder(orderId) : undefined;
+  const [remoteMiss, setRemoteMiss] = useState(false);
+  const [fetchedTxn, setFetchedTxn] = useState<string | undefined>();
+
+  const resolvedTxnId =
+    txnFromUrl || payTxn || pendingGatewayTxnId || fetchedTxn || undefined;
 
   useEffect(() => {
-    if (!orderId || !order) {
+    if (!orderId) {
       router.replace("/");
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderId, order]);
+    if (order) return;
 
-  if (!order) return null;
+    let cancelled = false;
+    void (async () => {
+      const fetched = await fetchOrderById(orderId);
+      if (cancelled) return;
+      if (!fetched) {
+        // Synthetic wallet top-up ids have no CustomerOrder — bounce to wallet.
+        try {
+          const status = await paymentService.getPaymentStatus(orderId);
+          if (status.purpose === "wallet_topup") {
+            const q = new URLSearchParams({
+              paynimo_bridge: "1",
+              purpose: "wallet_topup",
+              orderId,
+              status: status.walletCredited ? "success" : "failed",
+            });
+            if (status.latestPayment?.txnId) q.set("txnId", status.latestPayment.txnId);
+            router.replace(`/account/wallet?${q.toString()}`);
+            return;
+          }
+        } catch {
+          /* fall through */
+        }
+        setRemoteMiss(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [orderId, order, fetchOrderById, router]);
+
+  // Prefer real gateway txn ids (URL / session / status API) — never invent TXN*.
+  useEffect(() => {
+    if (txnFromUrl && txnFromUrl !== payTxn) {
+      queueMicrotask(() => setPayTxn(txnFromUrl));
+    }
+    if (txnFromUrl || payTxn || pendingGatewayTxnId) return;
+    if (!orderId || !order || order.paymentStatus === "cod_pending") return;
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const status = await paymentService.getPaymentStatus(orderId);
+        const txn = status.latestPayment?.txnId;
+        if (!cancelled && txn) {
+          setFetchedTxn(txn);
+          setPayTxn(txn);
+        }
+      } catch {
+        /* COD / no payment row — leave blank */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [orderId, order, txnFromUrl, payTxn, pendingGatewayTxnId, setPayTxn]);
+
+  // Settled orders: clear local cart after success is confirmed (online path
+  // places without clearing; backend clears server cart on paid).
+  useEffect(() => {
+    if (!order) return;
+    if (order.paymentStatus === "paid" || order.paymentStatus === "cod_pending") {
+      clearCart();
+    }
+  }, [order, clearCart]);
+
+  // Unpaid gateway drafts must not land on the success screen.
+  useEffect(() => {
+    if (!order || !orderId) return;
+    if (order.paymentStatus === "failed") {
+      router.replace(
+        `/checkout/failed?orderId=${encodeURIComponent(orderId)}&reason=${encodeURIComponent(
+          "Payment was not completed for this order.",
+        )}`,
+      );
+      return;
+    }
+    if (order.paymentStatus === "pending") {
+      router.replace(
+        `/checkout/failed?orderId=${encodeURIComponent(orderId)}&reason=${encodeURIComponent(
+          "Payment is still pending. Please complete payment to confirm your order.",
+        )}`,
+      );
+    }
+  }, [order, orderId, router]);
+
+  if (!orderId || (!order && (orderDetailLoading || !remoteMiss))) {
+    return <OrderResultPageSkeleton />;
+  }
+
+  if (!order) {
+    return (
+      <OrderResultCard
+        variant="failed"
+        title="Order not found"
+        subtitle="We couldn't load this order. It may still be processing — check My Orders, or continue shopping."
+        primaryAction={{ label: "View orders", href: "/orders" }}
+        secondaryAction={{ label: "Continue shopping", href: "/" }}
+      />
+    );
+  }
+
+  if (order.paymentStatus === "failed" || order.paymentStatus === "pending") {
+    return <OrderResultPageSkeleton />;
+  }
+
+  const etaRaw = (order.eta || "").trim();
+  let etaDisplay: string | undefined;
+  if (etaRaw) {
+    const mins = etaRaw.match(/(\d+)\s*min/i);
+    if (mins) etaDisplay = `Arriving in ${mins[1]} minutes`;
+    else if (/^in\s+/i.test(etaRaw)) etaDisplay = etaRaw.replace(/^in\s+/i, "Arriving in ");
+    else etaDisplay = etaRaw;
+  }
 
   return (
-    <div className="mx-auto w-full max-w-[720px] px-4 py-10 sm:py-14">
-      <div className="rounded-[22px] border border-line bg-white p-6 text-center sm:p-10">
-        <span className="mx-auto flex h-[88px] w-[88px] animate-popIn items-center justify-center rounded-full bg-accent-tint text-accent-dark">
-          <CheckCircle2 size={40} />
-        </span>
-        <h1 className="mt-4.5 text-2xl font-extrabold tracking-tight sm:text-[28px]">
-          Order placed successfully!
-        </h1>
-        <p className="mt-1.5 text-sm text-muted">
-          Thank you for shopping with Selorg. Your fresh picks are on the way.
-        </p>
-
-        <div className="my-5.5 inline-flex gap-6 rounded-2xl bg-black/[0.03] px-6 py-3.5">
-          <div className="text-left">
-            <div className="text-[11.5px] font-semibold text-muted">Order ID</div>
-            <div className="text-[15px] font-extrabold">{order.id}</div>
-          </div>
-          <div className="border-l border-line" />
-          <div className="text-left">
-            <div className="text-[11.5px] font-semibold text-muted">Arriving</div>
-            <div className="text-[15px] font-extrabold text-accent-dark">{order.eta}</div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-black/[0.03] p-5 text-left">
-          <h2 className="mb-3 text-sm font-extrabold">Order summary</h2>
-          <div className="flex flex-col">
-            {order.items.map((item, i) => (
-              <div key={i} className="flex items-center gap-3 py-2">
-                <span
-                  className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[#f6f6f0] text-lg"
-                  style={item.photo ? undefined : { background: item.bg }}
-                >
-                  {item.photo ? (
-                    <Image src={item.photo} alt={item.name} fill sizes="42px" className="object-cover" />
-                  ) : (
-                    item.emoji
-                  )}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[13.5px] font-bold leading-tight">{item.name}</div>
-                  <div className="text-[11.5px] text-muted">
-                    {item.variant} × {item.qty}
-                  </div>
-                </div>
-                <span className="text-[13.5px] font-extrabold">{formatMoney(item.price * item.qty)}</span>
-              </div>
-            ))}
-          </div>
-          <div className="my-3 border-t border-dashed border-line" />
-          <div className="mb-1.5 flex justify-between text-[13.5px]">
-            <span className="text-muted">Delivery to</span>
-            <span className="max-w-[60%] text-right font-bold">
-              {order.addr.type} · {order.addr.area}
-            </span>
-          </div>
-          <div className="mb-1.5 flex justify-between text-[13.5px]">
-            <span className="text-muted">Payment</span>
-            <span className="font-bold">{order.payment}</span>
-          </div>
-          {payTxn ? (
-            <div className="mb-1.5 flex justify-between text-[13.5px]">
-              <span className="text-muted">Transaction ID</span>
-              <span className="font-bold">{payTxn}</span>
-            </div>
-          ) : null}
-          <div className="mt-2 flex justify-between text-base font-extrabold">
-            <span>Total paid</span>
-            <span>{formatMoney(order.total)}</span>
-          </div>
-        </div>
-
-        <div className="mt-5 flex gap-3">
-          <Link href={`/orders/${order.id}`} className="flex-1">
-            <Button className="w-full">Track order</Button>
-          </Link>
-          <Link href="/" className="flex-1">
-            <Button variant="secondary" className="w-full">
-              Continue shopping
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </div>
+    <OrderResultCard
+      variant="success"
+      title="Order placed successfully!"
+      subtitle="Thank you for shopping with Selorg. Your fresh picks are on the way."
+      order={order}
+      etaLabel="Estimated Arrival"
+      etaValue={etaDisplay}
+      transactionId={resolvedTxnId}
+      primaryAction={{ label: "Track order", href: `/orders/${order.id}` }}
+      secondaryAction={{ label: "Continue shopping", href: "/" }}
+    />
   );
 }

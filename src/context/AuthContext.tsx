@@ -45,7 +45,6 @@ interface AuthContextValue {
   verifyOtp: () => Promise<boolean>;
   backToPhone: () => void;
   completeSignup: () => Promise<void>;
-  loginAsGuest: () => void;
   logout: () => void;
   // profile editing
   profileEditing: boolean;
@@ -308,10 +307,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [auth.phone, dialCode, showToast, signup, triggerAccountReset]);
 
-  const loginAsGuest = useCallback(() => {
-    setAuth((s) => ({ ...s, loggedIn: true }));
-  }, []);
-
   const logout = useCallback(() => {
     authService.logout();
     setAuth(INITIAL_AUTH);
@@ -443,7 +438,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         verifyOtp,
         backToPhone,
         completeSignup,
-        loginAsGuest,
         logout,
         profileEditing,
         profileDraft,

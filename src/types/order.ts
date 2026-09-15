@@ -19,8 +19,12 @@ export interface OrderItem {
   photo?: string;
 }
 
+export type OrderPaymentStatus = "paid" | "cod_pending" | "pending" | "failed";
+
 export interface Order {
   id: string;
+  /** Human-facing order number from API when available (e.g. SEL18031884). */
+  orderNumber?: string;
   date: string;
   status: OrderStatusLabel;
   statusIndex: number;
@@ -30,6 +34,8 @@ export interface Order {
   sub: number;
   total: number;
   payment: string;
+  /** From API — unpaid gateway drafts must not drive home/track widgets. */
+  paymentStatus?: OrderPaymentStatus;
   walletUsed?: number;
   /** `name` is the recipient's name from their profile at order time — addresses
    *  themselves don't carry a per-address contact name/phone in selorg-service. */
@@ -38,6 +44,8 @@ export interface Order {
   /** ISO timestamp per progress step, taken from the order's `timeline[]`.
    *  Sparse — only steps the order has actually reached are present. */
   stepTimes?: Record<number, string>;
+  /** Optional note per progress step from API `timeline[].note`. */
+  stepNotes?: Record<number, string>;
 }
 
 export interface OrderTimelineStep {
@@ -46,6 +54,8 @@ export interface OrderTimelineStep {
   active: boolean;
   /** Real time this step happened, when the backend recorded one. */
   at?: string;
+  /** Backend note for this step (e.g. "Order confirmed by store"). */
+  note?: string;
 }
 
 export interface DecoratedOrder extends Order {

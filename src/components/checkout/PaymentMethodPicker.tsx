@@ -18,10 +18,21 @@ const METHODS: { id: PaymentMethod; label: string; sub: string; Icon: typeof Sma
 const KEY_TO_METHOD: Record<string, PaymentMethod> = {
   upi: "upi",
   card: "card",
+  debit: "card",
+  debit_card: "card",
+  credit: "card",
+  credit_card: "card",
   netbanking: "netbanking",
+  net_banking: "netbanking",
   cash: "cod",
   cod: "cod",
+  cash_on_delivery: "cod",
 };
+
+function resolveMethodKey(key: string): PaymentMethod | undefined {
+  const normalized = key.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return KEY_TO_METHOD[normalized];
+}
 
 export function PaymentMethodPicker({
   selected,
@@ -34,8 +45,14 @@ export function PaymentMethodPicker({
   // list advertised Netbanking, which isn't among the configured methods.
   const { paymentMethods, loaded } = useAppConfig();
   const enabled = new Set(
-    paymentMethods.filter((m) => m.isActive).flatMap((m) => KEY_TO_METHOD[m.key] ?? []),
+    paymentMethods
+      .filter((m) => m.isActive !== false)
+      .flatMap((m) => {
+        const id = resolveMethodKey(m.key);
+        return id ? [id] : [];
+      }),
   );
+
   const methods = loaded && enabled.size > 0 ? METHODS.filter((m) => enabled.has(m.id)) : METHODS;
 
   const fallback = methods[0]?.id;
@@ -45,31 +62,37 @@ export function PaymentMethodPicker({
   }, [selectedAvailable, fallback, onSelect]);
 
   return (
-    <div className="flex flex-col gap-2.5">
-      {methods.map(({ id, label, sub, Icon }) => (
-        <button
-          key={id}
-          onClick={() => onSelect(id)}
-          className={cn(
-            "flex items-center gap-3 rounded-[13px] border-[1.5px] px-4 py-3.5 text-left",
-            selected === id ? "border-accent bg-accent-tint" : "border-line",
-          )}
-        >
-          <span className="flex w-[26px] shrink-0 justify-center">
-            <Icon size={18} className="text-accent-dark" />
-          </span>
-          <div className="flex-1">
-            <div className="text-sm font-extrabold">{label}</div>
-            <div className="text-xs text-muted">{sub}</div>
-          </div>
-          <span
+    <div className="flex flex-col gap-2.5" role="radiogroup" aria-label="Payment method">
+      {methods.map(({ id, label, sub, Icon }) => {
+        const isSelected = selected === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            onClick={() => onSelect(id)}
             className={cn(
-              "h-5 w-5 shrink-0 rounded-full border-2 border-accent",
-              selected === id ? "bg-accent" : "bg-white",
+              "flex items-center gap-3 rounded-[13px] border-[1.5px] px-4 py-3.5 text-left transition-colors",
+              isSelected ? "border-accent bg-accent-tint" : "border-line hover:border-accent/50",
             )}
-          />
-        </button>
-      ))}
+          >
+            <span className="flex w-[26px] shrink-0 justify-center">
+              <Icon size={18} className="text-accent-dark" />
+            </span>
+            <div className="flex-1">
+              <div className="text-sm font-extrabold">{label}</div>
+              <div className="text-xs text-muted">{sub}</div>
+            </div>
+            <span
+              className={cn(
+                "h-5 w-5 shrink-0 rounded-full border-2 border-accent",
+                isSelected ? "bg-accent" : "bg-white",
+              )}
+            />
+          </button>
+        );
+      })}
     </div>
   );
 }

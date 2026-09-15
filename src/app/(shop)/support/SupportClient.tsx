@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2, MessageSquare, Plus } from "lucide-react";
+import { MessageSquare, Plus } from "lucide-react";
 import { supportService, type SupportTicket } from "@/services/supportService";
 import { useUI } from "@/context/UIContext";
 import { Button } from "@/components/ui/Button";
+import { PanelListSkeleton } from "@/components/ui/page-skeletons";
 
 export function SupportClient() {
   const { showToast } = useUI();
@@ -111,9 +112,7 @@ export function SupportClient() {
       ) : null}
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-muted">
-          <Loader2 className="animate-spin-slow" size={20} /> Loading tickets…
-        </div>
+        <PanelListSkeleton rows={4} />
       ) : error ? (
         <div className="rounded-xl border border-[#ffd9cf] bg-[#fff2ef] p-4 text-sm font-semibold text-warn">
           {error}

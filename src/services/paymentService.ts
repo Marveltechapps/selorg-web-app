@@ -41,7 +41,20 @@ export interface PaymentStatusResult {
   orderPaymentStatus: "paid" | "pending" | "failed" | "cod_pending";
   uiState: "WAITING_FOR_PAYMENT" | "PENDING_VERIFICATION" | "PAID" | "UNKNOWN" | "RETRY_AVAILABLE" | "FAILED";
   recommendedAction: "NONE" | "CREATE_SESSION" | "POLL_STATUS" | "CONTACT_SUPPORT" | "RETRY_PAYMENT" | "OPEN_GATEWAY" | "GO_TO_ORDER";
-  latestPayment?: { txnId: string; attemptNo: number; status: string; statusCode?: string; statusMessage?: string; isExpired?: boolean };
+  /** Present for wallet top-ups (`wallet_topup`) vs grocery orders (`order`). */
+  purpose?: "order" | "wallet_topup" | string;
+  /** True only after backend credits the wallet (idempotent). */
+  walletCredited?: boolean;
+  amountInr?: number;
+  latestPayment?: {
+    txnId: string;
+    attemptNo?: number;
+    status: string;
+    statusCode?: string;
+    statusMessage?: string;
+    isExpired?: boolean;
+    verificationError?: string;
+  };
 }
 
 export interface CompletePaymentResult {
@@ -56,10 +69,27 @@ export interface CompletePaymentResult {
 
 export const paymentService = {
   /** POST /payments/worldline/session — only valid for orders paid by card/upi/digital (not cash/pure-wallet). */
-  async createOrderPaymentSession(orderId: string): Promise<CreateSessionResult> {
+  async createOrderPaymentSession(
+    orderId: string,
+    options?: { paymentMode?: "upi" | "card" | "netbanking" | "all" },
+  ): Promise<CreateSessionResult> {
+    const paymentMode =
+      options?.paymentMode === "upi"
+        ? "upi"
+        : options?.paymentMode === "card"
+          ? "cards"
+          : options?.paymentMode === "netbanking"
+            ? "netbanking"
+            : options?.paymentMode === "all"
+              ? "all"
+              : undefined;
+
     return apiPost<CreateSessionResult>("/payments/worldline/session", {
       orderId,
       platform: "web",
+      ...(paymentMode ? { paymentMode } : {}),
+      // Lets the API redirect back to this origin after Paynimo (local :3000 vs prod).
+      checkoutOrigin: typeof window !== "undefined" ? window.location.origin : undefined,
     });
   },
 
@@ -92,12 +122,23 @@ export async function openPaynimoCheckout(session: CreateSessionResult): Promise
 export async function pollUntilPaymentSettled(
   orderId: string,
   maxAttempts = 8,
-  intervalMs = 1500,
+  intervalMs = 500,
 ): Promise<"paid" | "failed" | "pending"> {
   for (let i = 0; i < maxAttempts; i++) {
     const status = await paymentService.getPaymentStatus(orderId);
+    // Wallet top-ups: credited balance is the real success signal.
+    if (status.walletCredited) return "paid";
     if (status.uiState === "PAID" || status.orderPaymentStatus === "paid") return "paid";
-    if (status.uiState === "FAILED" || status.uiState === "RETRY_AVAILABLE") return "failed";
+    if (status.uiState === "FAILED") return "failed";
+    // RETRY_AVAILABLE covers cancelled/expired — not a hard fail until settled.
+    const st = String(status.latestPayment?.status || "").toLowerCase();
+    if (st === "failed") return "failed";
+    if (st === "cancelled" || st === "canceled") {
+      // Give success path a moment (abort can race after a successful charge).
+      if (i >= maxAttempts - 1) return "failed";
+    } else if (status.uiState === "RETRY_AVAILABLE" && i >= maxAttempts - 1) {
+      return "failed";
+    }
     if (status.orderPaymentStatus === "failed") return "failed";
     if (i < maxAttempts - 1) {
       await new Promise((r) => setTimeout(r, intervalMs));

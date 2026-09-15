@@ -63,26 +63,52 @@ export function DeliveryProvider({ children }: { children: ReactNode }) {
     [addresses, selectedAddr],
   );
 
+  // Primitive deps only — `lines` is a new array whenever Cart's productCache
+  // identity changes, which previously re-fired store/delivery APIs on idle.
+  const cartItemCount = useMemo(() => lines.reduce((n, l) => n + l.qty, 0), [lines]);
+  const orderSubtotal = totals.sub;
+  const lat = selectedAddress?.latitude ?? null;
+  const lng = selectedAddress?.longitude ?? null;
+  const freeDeliveryThreshold = pricing.freeDeliveryThreshold;
+  const fallbackDeliveryFee = pricing.deliveryFee;
+
   const refresh = useCallback(async () => {
-    if (!selectedAddress?.latitude || !selectedAddress?.longitude) {
-      setState((s) => ({
-        ...s,
-        loading: false,
-        promiseText: null,
-        estimatedMinutes: null,
-        deliveryFee: totals.sub >= pricing.freeDeliveryThreshold ? 0 : pricing.deliveryFee,
-        platformFee: 0,
-        freeDeliveryApplied: totals.sub >= pricing.freeDeliveryThreshold,
-      }));
+    if (lat == null || lng == null) {
+      const fee = orderSubtotal >= freeDeliveryThreshold ? 0 : fallbackDeliveryFee;
+      const free = orderSubtotal >= freeDeliveryThreshold;
+      setState((s) => {
+        if (
+          !s.loading &&
+          s.promiseText == null &&
+          s.estimatedMinutes == null &&
+          s.deliveryFee === fee &&
+          s.platformFee === 0 &&
+          s.freeDeliveryApplied === free
+        ) {
+          return s;
+        }
+        return {
+          ...s,
+          loading: false,
+          promiseText: null,
+          estimatedMinutes: null,
+          deliveryFee: fee,
+          platformFee: 0,
+          freeDeliveryApplied: free,
+        };
+      });
       return;
     }
 
     setState((s) => ({ ...s, loading: true, error: null }));
-    try {
-      const assign = await storeService.assignStore(
-        selectedAddress.latitude,
-        selectedAddress.longitude,
+    if (process.env.NODE_ENV === "development") {
+      console.debug(
+        "[API REQUEST]\nmethod: POST|GET\nendpoint: /store/assign + /delivery/estimate + /delivery/fee\ntrigger: DeliveryProvider.refresh\ntimestamp:",
+        new Date().toISOString(),
       );
+    }
+    try {
+      const assign = await storeService.assignStore(lat, lng);
 
       if (!assign.serviceable) {
         setState({
@@ -90,7 +116,7 @@ export function DeliveryProvider({ children }: { children: ReactNode }) {
           loading: false,
           serviceable: false,
           error: assign.message,
-          deliveryFee: pricing.deliveryFee,
+          deliveryFee: fallbackDeliveryFee,
         });
         return;
       }
@@ -99,15 +125,15 @@ export function DeliveryProvider({ children }: { children: ReactNode }) {
       const [estimate, fee] = await Promise.all([
         deliveryService.getEstimate({
           storeId,
-          latitude: selectedAddress.latitude,
-          longitude: selectedAddress.longitude,
-          cartItemCount: lines.reduce((n, l) => n + l.qty, 0) || 1,
+          latitude: lat,
+          longitude: lng,
+          cartItemCount: cartItemCount || 1,
         }),
         deliveryService.getFee({
           storeId,
-          latitude: selectedAddress.latitude,
-          longitude: selectedAddress.longitude,
-          orderTotal: totals.sub,
+          latitude: lat,
+          longitude: lng,
+          orderTotal: orderSubtotal,
         }),
       ]);
 
@@ -129,11 +155,11 @@ export function DeliveryProvider({ children }: { children: ReactNode }) {
         ...s,
         loading: false,
         error: err instanceof Error ? err.message : "Could not calculate delivery",
-        deliveryFee: totals.sub >= pricing.freeDeliveryThreshold ? 0 : pricing.deliveryFee,
-        freeDeliveryApplied: totals.sub >= pricing.freeDeliveryThreshold,
+        deliveryFee: orderSubtotal >= freeDeliveryThreshold ? 0 : fallbackDeliveryFee,
+        freeDeliveryApplied: orderSubtotal >= freeDeliveryThreshold,
       }));
     }
-  }, [selectedAddress, lines, totals.sub, pricing]);
+  }, [lat, lng, cartItemCount, orderSubtotal, freeDeliveryThreshold, fallbackDeliveryFee]);
 
   useEffect(() => {
     void refresh();

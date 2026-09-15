@@ -28,12 +28,19 @@ const DEFAULT_BACKEND_PORT = process.env.NEXT_PUBLIC_API_PORT || "3333";
  * - Production/staging: uses NEXT_PUBLIC_API_BASE_URL when set to a non-localhost host.
  * - LAN dev: when the page is opened via a LAN IP/hostname, targets the same host on
  *   the backend port so mobile testing works without hardcoding an IP in env.
- * - Local dev: falls back to localhost:3333.
+ * - Local / SSR: uses 127.0.0.1 (not localhost) so Windows Node fetch doesn't hit
+ *   IPv6 ::1 while selorg-service is listening on IPv4 0.0.0.0 only.
  */
 export function resolveApiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/$/, "");
+  const localFallback = `http://127.0.0.1:${DEFAULT_BACKEND_PORT}`;
   if (typeof window === "undefined") {
-    return configured || `http://localhost:${DEFAULT_BACKEND_PORT}`;
+    if (!configured) return localFallback;
+    // Rewrite bare localhost → 127.0.0.1 for the same IPv4 SSR reliability.
+    return configured.replace(
+      /^https?:\/\/localhost(?=:\d+|$)/i,
+      (m) => m.replace(/localhost/i, "127.0.0.1"),
+    );
   }
   if (
     configured &&
@@ -45,7 +52,10 @@ export function resolveApiBaseUrl(): string {
   if (hostname !== "localhost" && hostname !== "127.0.0.1") {
     return `${protocol}//${hostname}:${DEFAULT_BACKEND_PORT}`;
   }
-  return configured || `http://localhost:${DEFAULT_BACKEND_PORT}`;
+  return configured?.replace(
+    /^https?:\/\/localhost(?=:\d+|$)/i,
+    (m) => m.replace(/localhost/i, "127.0.0.1"),
+  ) || localFallback;
 }
 
 /** All customer-facing selorg-service routes are mounted under this prefix. */
@@ -101,6 +111,14 @@ async function request<T>(
 ): Promise<T> {
   const url = path.startsWith("http") ? path : `${resolveApiBaseUrl()}${CUSTOMER_PREFIX}${path}`;
   const token = skipAuth ? null : getToken();
+
+  if (process.env.NODE_ENV === "development") {
+    // Structured breadcrumb for spotting accidental idle loops in DevTools.
+    // Keep lightweight — no payloads. Remove or gate further if noisy.
+    console.debug(
+      `[API REQUEST]\nmethod: ${method}\nendpoint: ${path}\ntimestamp: ${new Date().toISOString()}`,
+    );
+  }
 
   let res: Response;
   try {

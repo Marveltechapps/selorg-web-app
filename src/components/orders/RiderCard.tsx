@@ -38,7 +38,7 @@ export function RiderCard({ rider, progress }: { rider: RiderInfo | null; progre
             </a>
           ) : null}
           <Link
-            href="/support"
+            href="/account/help"
             className="flex items-center gap-[7px] rounded-[11px] border-[1.5px] border-line px-4 py-2.5 text-[12.5px] font-bold text-accent-dark"
           >
             <MessageCircle size={15} /> Chat

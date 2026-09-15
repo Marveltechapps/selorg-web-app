@@ -1,5 +1,5 @@
 export type PaymentMethod = "upi" | "card" | "netbanking" | "cod";
-export type DeliverySlotId = "now" | "slot1" | "slot2";
+export type DeliverySlotId = "now";
 
 export interface DeliverySlotOption {
   id: DeliverySlotId;
@@ -24,10 +24,4 @@ export interface PayFormState {
   otp: string;
 }
 
-export type PayStep = "details" | "processing" | "otp" | "failed";
-
-export interface BankOffer {
-  title: string;
-  sub: string;
-  tag: string;
-}
+export type PayStep = "details" | "processing" | "failed";

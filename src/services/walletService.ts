@@ -56,5 +56,9 @@ import type { CreateSessionResult } from "./paymentService";
  * stub (`openPaynimoCheckout`) since the SDK itself isn't available here.
  */
 export async function initiateTopUp(amount: number): Promise<CreateSessionResult> {
-  return apiPost<CreateSessionResult>("/wallet/top-up/session", { amount, platform: "web" });
+  return apiPost<CreateSessionResult>("/wallet/top-up/session", {
+    amount,
+    platform: "web",
+    checkoutOrigin: typeof window !== "undefined" ? window.location.origin : undefined,
+  });
 }

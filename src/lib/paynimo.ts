@@ -26,6 +26,7 @@ declare global {
 
 const scriptLoads = new Map<string, Promise<void>>();
 let sdkLoad: Promise<void> | null = null;
+let overlayWatch: MutationObserver | null = null;
 
 function loadScript(src: string): Promise<void> {
   const inFlight = scriptLoads.get(src);
@@ -77,6 +78,58 @@ export async function loadPaynimoScripts(): Promise<void> {
   return sdkLoad;
 }
 
+function isPaynimoOverlayPresent(): boolean {
+  const nodes = document.querySelectorAll(
+    "#paynimocheckout, #paynimoCheckout, .paynimo-checkout, [id*='paynimo'], [id*='Paynimo'], iframe[src*='paynimo'], iframe[src*='worldline']",
+  );
+  return nodes.length > 0;
+}
+
+/** Mark the document so CSS can lift stacking / overflow while the gateway is open. */
+function markPaynimoOpen(): void {
+  document.documentElement.classList.add("paynimo-open");
+  document.body.classList.add("paynimo-open");
+
+  overlayWatch?.disconnect();
+  overlayWatch = new MutationObserver(() => {
+    if (!isPaynimoOverlayPresent() && !document.querySelector(".modal-backdrop, .modal.show")) {
+      // Paynimo often leaves a brief empty frame; wait one tick before clearing.
+      requestAnimationFrame(() => {
+        if (!isPaynimoOverlayPresent()) {
+          document.documentElement.classList.remove("paynimo-open");
+          document.body.classList.remove("paynimo-open");
+          overlayWatch?.disconnect();
+          overlayWatch = null;
+        }
+      });
+    }
+  });
+  overlayWatch.observe(document.body, { childList: true, subtree: true });
+}
+
+/**
+ * Normalize the signed session for the web SDK.
+ * - `paymentMode: all` so instrument tabs always render
+ * - express-pay off (saved-instrument-only UI can look empty with no cards on file)
+ */
+function payloadForWebCheckout(sessionPayload: WorldlineSessionPayload): WorldlineSessionPayload {
+  return {
+    ...sessionPayload,
+    features: {
+      ...sessionPayload.features,
+      enableAbortResponse: true,
+      enableMerTxnDetails: true,
+      showLoader: true,
+      enableExpressPay: false,
+      enableInstrumentDeRegistration: false,
+    },
+    consumerData: {
+      ...sessionPayload.consumerData,
+      paymentMode: "all",
+    },
+  };
+}
+
 /**
  * Launch Worldline/Paynimo hosted checkout using the server-signed session payload.
  * On success the gateway redirects to the backend returnUrl — this promise intentionally
@@ -88,5 +141,6 @@ export async function launchPaynimoCheckout(sessionPayload: WorldlineSessionPayl
   if (!$?.pnCheckout) {
     throw new Error("Paynimo checkout SDK is not available.");
   }
-  $.pnCheckout(sessionPayload);
+  markPaynimoOpen();
+  $.pnCheckout(payloadForWebCheckout(sessionPayload));
 }

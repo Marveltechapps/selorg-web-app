@@ -9,7 +9,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { formatOrderDate, generateTxnId } from "@/lib/orders";
+import { formatOrderDate, isLiveTrackableOrder } from "@/lib/orders";
+import { formatAddressArea, formatAddressLine } from "@/lib/formatAddress";
+import type { OrderPaymentStatus } from "@/types";
 import {
   TRACK_PROGRESS_CAP,
   TRACK_PROGRESS_STEP,
@@ -17,8 +19,9 @@ import {
 } from "@/lib/constants";
 import { orderService } from "@/services/orderService";
 import type { ApiOrder, OrderTrackingResult } from "@/services/orderService";
+import { ApiError } from "@/services/api";
 import { getToken, onAuthChange } from "@/services/session";
-import type { Order, PaymentMethod } from "@/types";
+import type { Order } from "@/types";
 import type { AddressType } from "@/types";
 import { useAddresses } from "./AddressContext";
 import { useAuth } from "./AuthContext";
@@ -27,13 +30,6 @@ import { useCheckout } from "./CheckoutContext";
 import { useUI } from "./UIContext";
 import { useWallet } from "./WalletContext";
 import { useAccountReset } from "./AccountResetContext";
-
-const PAYMENT_LABELS: Record<PaymentMethod, string> = {
-  upi: "UPI",
-  card: "Card",
-  netbanking: "Netbanking",
-  cod: "Cash on Delivery",
-};
 
 const STATUS_MAP: Record<string, { label: Order["status"]; index: number }> = {
   pending: { label: "Placed", index: 0 },
@@ -62,6 +58,18 @@ function toStepTimes(raw: ApiOrder): Record<number, string> | undefined {
   return Object.keys(times).length > 0 ? times : undefined;
 }
 
+function toStepNotes(raw: ApiOrder): Record<number, string> | undefined {
+  const entries = raw.timeline ?? [];
+  if (entries.length === 0) return undefined;
+  const notes: Record<number, string> = {};
+  for (const entry of entries) {
+    const step = STATUS_MAP[entry.status?.toLowerCase() ?? ""];
+    const note = String(entry.note || "").trim();
+    if (step && step.index >= 0 && note) notes[step.index] = note;
+  }
+  return Object.keys(notes).length > 0 ? notes : undefined;
+}
+
 function toLocalOrder(raw: ApiOrder, profile: { name: string }): Order {
   const mapped = STATUS_MAP[raw.status?.toLowerCase()] ?? { label: "Placed" as const, index: 0 };
   const items = raw.items ?? [];
@@ -76,8 +84,18 @@ function toLocalOrder(raw: ApiOrder, profile: { name: string }): Order {
     raw.eta ??
     (etaMin != null ? `Arriving in ${etaMin} min` : "Processing");
 
+  const paymentStatusRaw = (raw.paymentStatus ?? "").toLowerCase();
+  const paymentStatus: OrderPaymentStatus | undefined =
+    paymentStatusRaw === "paid" ||
+    paymentStatusRaw === "cod_pending" ||
+    paymentStatusRaw === "pending" ||
+    paymentStatusRaw === "failed"
+      ? paymentStatusRaw
+      : undefined;
+
   return {
     id: orderIdOf(raw),
+    orderNumber: raw.orderNumber || undefined,
     date: formatOrderDate(new Date(raw.createdAt ?? Date.now())),
     status: mapped.label,
     statusIndex: mapped.index,
@@ -91,17 +109,28 @@ function toLocalOrder(raw: ApiOrder, profile: { name: string }): Order {
       raw.paymentMethod?.display ??
       raw.paymentMethodType ??
       "UPI",
+    paymentStatus,
     addr: {
       type: (["Home", "Work", "Other"].includes(addr?.label ?? "")
         ? addr!.label
         : "Home") as AddressType,
       name: profile.name,
-      line:
-        (addr?.address ??
-          [addr?.line1, addr?.line2].filter(Boolean).join(", ")) ||
-        "",
-      area:
-        [addr?.city, addr?.state, addr?.pincode].filter(Boolean).join(", ") || "",
+      line: formatAddressLine({
+        line1: addr?.line1 || addr?.address || "",
+        line2: addr?.line2 || "",
+        landmark: addr?.landmark || "",
+        city: addr?.city || "",
+        state: addr?.state || "",
+        pincode: addr?.pincode || "",
+      }),
+      area: formatAddressArea({
+        line1: addr?.line1 || "",
+        line2: addr?.line2 || "",
+        landmark: addr?.landmark || "",
+        city: addr?.city || "",
+        state: addr?.state || "",
+        pincode: addr?.pincode || "",
+      }),
     },
     items: items.map((it) => ({
       name: it.productName ?? it.name ?? it.productId,
@@ -113,6 +142,7 @@ function toLocalOrder(raw: ApiOrder, profile: { name: string }): Order {
       photo: it.image ?? it.photo,
     })),
     stepTimes: toStepTimes(raw),
+    stepNotes: toStepNotes(raw),
   };
 }
 
@@ -132,7 +162,7 @@ interface OrdersContextValue {
   loading: boolean;
   orderDetailLoading: boolean;
   placeOrder: (options?: { clearCartOnSuccess?: boolean }) => Promise<string>;
-  cancelOrder: (orderId: string) => Promise<void>;
+  cancelOrder: (orderId: string, reason?: string) => Promise<void>;
   reorder: (orderId: string) => Promise<void>;
   rateOrder: (orderId: string, rating: number, comment?: string) => Promise<void>;
   getOrder: (orderId: string) => Order | undefined;
@@ -152,8 +182,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const { lines, totals, clearCart, couponApplied, refreshFromServer } = useCart();
   const { addresses, selectedAddr } = useAddresses();
   const { profile } = useAuth();
-  const { debitForOrder, refreshWallet, clearWalletCheckoutFlag } = useWallet();
-  const { paymentMethod, setPayTxn } = useCheckout();
+  const { refreshWallet, clearWalletCheckoutFlag } = useWallet();
+  const { paymentMethod } = useCheckout();
   const { resetToken } = useAccountReset();
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -165,6 +195,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const etaSecs = Math.max(0, Math.round((1 - trackProgress) * 720));
   const trackTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const trackingOrderId = useRef<string | null>(null);
+  const placeIdempotencyKeyRef = useRef<string | null>(null);
   const ordersRef = useRef(orders);
   useEffect(() => {
     ordersRef.current = orders;
@@ -184,7 +215,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     try {
       const raw = await orderService.getActiveOrder();
       if (raw) {
-        setActiveOrder(toLocalOrder(raw, { name: profile.name }));
+        const order = toLocalOrder(raw, { name: profile.name });
+        setActiveOrder(isLiveTrackableOrder(order) ? order : null);
       } else {
         setActiveOrder(null);
       }
@@ -209,7 +241,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         ]);
         if (!cancelled) {
           setOrders(raw.map((o) => toLocalOrder(o, { name: profile.name })));
-          setActiveOrder(active ? toLocalOrder(active, { name: profile.name }) : null);
+          const mappedActive = active ? toLocalOrder(active, { name: profile.name }) : null;
+          setActiveOrder(mappedActive && isLiveTrackableOrder(mappedActive) ? mappedActive : null);
         }
       } catch {
         // keep whatever was shown
@@ -234,7 +267,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     async (orderId: string): Promise<Order | undefined> => {
       const cached = orders.find((o) => o.id === orderId);
       if (cached) return cached;
-      if (!getToken() || orderId.startsWith("LOCAL-")) return undefined;
+      if (!getToken()) return undefined;
 
       setOrderDetailLoading(true);
       try {
@@ -260,13 +293,6 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     async (options?: { clearCartOnSuccess?: boolean }): Promise<string> => {
       const clearCartOnSuccess = options?.clearCartOnSuccess ?? true;
       const address = addresses.find((a) => a.id === selectedAddr);
-      const methodLabel = PAYMENT_LABELS[paymentMethod];
-      const paymentLabel =
-        totals.walletUsed > 0
-          ? totals.grand > 0
-            ? `Wallet + ${methodLabel}`
-            : "Selorg Wallet"
-          : methodLabel;
 
       const apiItems = lines.map((l) => ({
         productId: l.product.id,
@@ -287,110 +313,118 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
           )[paymentMethod] ?? "upi";
 
       if (getToken() && address && apiItems.length > 0) {
-        const raw = await orderService.createOrder({
-          items: apiItems,
-          addressId: address.id,
-          paymentMethodType: payType as "card" | "upi" | "cash" | "wallet" | "digital",
-          couponCode: couponApplied?.code,
-          customerName: profile.name || undefined,
-        });
-        const order = toLocalOrder(raw, { name: profile.name });
-        setOrders((prev) => [order, ...prev]);
-        setActiveOrder(order);
-        if (useWalletPay) {
-          // Server already debited the ledger — sync UI from GET /wallet/balance.
-          clearWalletCheckoutFlag();
-          void refreshWallet();
+        if (!placeIdempotencyKeyRef.current) {
+          placeIdempotencyKeyRef.current =
+            typeof crypto !== "undefined" && "randomUUID" in crypto
+              ? crypto.randomUUID()
+              : `web-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
         }
-        if (clearCartOnSuccess) clearCart();
-        setPayTxn(generateTxnId());
-        return order.id;
+        try {
+          const raw = await orderService.createOrder(
+            {
+              items: apiItems,
+              addressId: address.id,
+              paymentMethodType: payType as "card" | "upi" | "cash" | "wallet" | "digital",
+              couponCode: couponApplied?.code,
+              customerName: profile.name || undefined,
+            },
+            { idempotencyKey: placeIdempotencyKeyRef.current },
+          );
+          placeIdempotencyKeyRef.current = null;
+          const order = toLocalOrder(raw, { name: profile.name });
+          if (!order.id) {
+            throw new Error("Order was created but no order id was returned. Please check My Orders.");
+          }
+          setOrders((prev) => [order, ...prev]);
+          // Unpaid gateway drafts stay off the home/header track widgets until payment settles.
+          if (isLiveTrackableOrder(order)) {
+            setActiveOrder(order);
+          }
+          if (useWalletPay) {
+            // Server already debited the ledger — sync UI from GET /wallet/balance.
+            clearWalletCheckoutFlag();
+            void refreshWallet();
+          }
+          if (clearCartOnSuccess) clearCart();
+          // Do not invent a fake TXN* id — gateway txn ids come from Paynimo
+          // session/bridge; COD has no transaction id to show.
+          return order.id;
+        } catch (err) {
+          // Keep idempotency key so a client retry cannot create a duplicate order.
+          throw err;
+        }
       }
 
-      if (getToken()) {
-        throw new Error(
-          address
-            ? "Could not place your order. Please check your cart and try again."
-            : "Please select a delivery address before placing your order.",
-        );
+      if (!getToken()) {
+        throw new Error("Please sign in to place your order.");
       }
 
-      // Guest demo flow only — not a real backend order
-      const localId = `LOCAL-${Date.now()}`;
-      const localOrder: Order = {
-        id: localId,
-        date: formatOrderDate(),
-        status: "Confirmed",
-        statusIndex: 1,
-        eta: "Demo order — sign in for real delivery tracking",
-        delivery: totals.delivery,
-        discount: totals.discount + totals.couponAmt,
-        sub: totals.sub,
-        total: totals.grand,
-        payment: paymentLabel,
-        walletUsed: totals.walletUsed,
-        addr: address
-          ? { type: address.type, name: profile.name, line: address.line, area: address.area }
-          : { type: "Home", name: profile.name, line: "", area: "" },
-        items: lines.map((l) => ({
-          name: l.product.name,
-          emoji: "🛒",
-          bg: l.product.bg,
-          qty: l.qty,
-          variant: l.variant.label,
-          price: l.variant.price,
-          photo: l.product.photo,
-        })),
-      };
-      setOrders((prev) => [localOrder, ...prev]);
-      if (totals.walletUsed > 0) debitForOrder(totals.walletUsed, `Paid for order #${localId}`);
-      if (clearCartOnSuccess) clearCart();
-      setPayTxn(generateTxnId());
-      return localId;
+      throw new Error(
+        address
+          ? "Could not place your order. Please check your cart and try again."
+          : "Please select a delivery address before placing your order.",
+      );
     },
     [
       addresses,
       clearCart,
       clearWalletCheckoutFlag,
       couponApplied,
-      debitForOrder,
       lines,
       paymentMethod,
       profile.name,
       refreshWallet,
       selectedAddr,
-      setPayTxn,
       totals,
     ],
   );
 
   const cancelOrder = useCallback(
-    async (orderId: string) => {
-      setOrders((prev) =>
-        prev.map((o) =>
+    async (orderId: string, reason?: string) => {
+      const trimmed = reason?.trim();
+      if (!trimmed) {
+        showToast("Please select a reason to cancel");
+        throw new Error("Please select a reason to cancel");
+      }
+      let snapshot: Order | undefined;
+      setOrders((prev) => {
+        snapshot = prev.find((o) => o.id === orderId);
+        return prev.map((o) =>
           o.id === orderId ? { ...o, status: "Cancelled" as const, statusIndex: -1 } : o,
-        ),
-      );
-      try {
-        if (getToken() && !orderId.startsWith("LOCAL-")) {
-          await orderService.cancelOrder(orderId);
-        }
-        showToast("Order cancelled");
-      } catch {
-        showToast("Could not cancel order");
-        setOrders((prev) =>
-          prev.map((o) =>
-            o.id === orderId ? { ...o, status: "Confirmed" as const, statusIndex: 1 } : o,
-          ),
         );
+      });
+      setActiveOrder((prev) => (prev?.id === orderId ? null : prev));
+      try {
+        if (!getToken()) {
+          throw new Error("Please sign in to cancel this order");
+        }
+        await orderService.cancelOrder(orderId, trimmed);
+        showToast("Order cancelled");
+      } catch (err) {
+        const message =
+          err instanceof ApiError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : "Could not cancel order";
+        showToast(message);
+        if (snapshot) {
+          const restored = snapshot;
+          setOrders((prev) => prev.map((o) => (o.id === orderId ? restored : o)));
+          if (isLiveTrackableOrder(restored)) {
+            setActiveOrder((prev) => prev ?? restored);
+          }
+        }
+        void refreshActiveOrder();
+        throw err instanceof Error ? err : new Error(message);
       }
     },
-    [showToast],
+    [refreshActiveOrder, showToast],
   );
 
   const reorder = useCallback(
     async (orderId: string) => {
-      if (getToken() && !orderId.startsWith("LOCAL-")) {
+      if (getToken()) {
         try {
           await orderService.reorder(orderId);
           await refreshFromServer();
@@ -401,11 +435,9 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
           return;
         }
       }
-      const order = orders.find((o) => o.id === orderId);
-      if (!order) return;
-      showToast("Reorder is only available for signed-in users with real orders");
+      showToast("Please sign in to reorder");
     },
-    [orders, refreshFromServer, showToast],
+    [refreshFromServer, showToast],
   );
 
   const clearTrackTimer = useCallback(() => {
@@ -417,8 +449,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
 
   const rateOrder = useCallback(
     async (orderId: string, rating: number, comment?: string) => {
-      if (!getToken() || orderId.startsWith("LOCAL-")) {
-        showToast("Rating is only available for real orders");
+      if (!getToken()) {
+        showToast("Please sign in to rate your order");
         return;
       }
       await orderService.rateOrder(orderId, rating, comment);
@@ -429,8 +461,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   );
 
   const pollTracking = useCallback(async (orderId: string) => {
-    if (!getToken() || orderId.startsWith("LOCAL-")) {
-      setTrackProgress((p) => Math.min(TRACK_PROGRESS_CAP, p + TRACK_PROGRESS_STEP));
+    if (!getToken()) {
       return;
     }
     try {
@@ -481,7 +512,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch {
-      setTrackProgress((p) => Math.min(TRACK_PROGRESS_CAP, p + TRACK_PROGRESS_STEP));
+      // Do not fabricate progress when the tracking API fails — keep last known state.
     }
   }, [clearTrackTimer]);
 
@@ -493,6 +524,9 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       clearTrackTimer();
       void pollTracking(orderId);
       trackTimer.current = setInterval(() => {
+        // Intentional live tracking — pause while the tab is hidden so idle
+        // background tabs do not hammer GET /orders/:id/tracking every tick.
+        if (typeof document !== "undefined" && document.hidden) return;
         const order = ordersRef.current.find((o) => o.id === trackingOrderId.current);
         if (!order || order.statusIndex < 0 || order.statusIndex >= 4) return;
         void pollTracking(trackingOrderId.current!);

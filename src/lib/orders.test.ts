@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decorateOrder } from "./orders";
+import { decorateOrder, isLiveTrackableOrder } from "./orders";
 import type { Order } from "@/types";
 
 function makeOrder(overrides: Partial<Order>): Order {
@@ -14,11 +14,31 @@ function makeOrder(overrides: Partial<Order>): Order {
     sub: 100,
     total: 100,
     payment: "UPI",
+    paymentStatus: "paid",
     addr: { type: "Home", name: "Test", line: "Line", area: "Area" },
     items: [],
     ...overrides,
   };
 }
+
+describe("isLiveTrackableOrder", () => {
+  it("is true only for paid or COD in-flight orders", () => {
+    expect(isLiveTrackableOrder(makeOrder({ paymentStatus: "paid" }))).toBe(true);
+    expect(isLiveTrackableOrder(makeOrder({ paymentStatus: "cod_pending" }))).toBe(true);
+    expect(isLiveTrackableOrder(makeOrder({ paymentStatus: "pending" }))).toBe(false);
+    expect(isLiveTrackableOrder(makeOrder({ paymentStatus: "failed" }))).toBe(false);
+    expect(isLiveTrackableOrder(makeOrder({ paymentStatus: undefined }))).toBe(false);
+  });
+
+  it("excludes cancelled and delivered orders", () => {
+    expect(
+      isLiveTrackableOrder(makeOrder({ status: "Cancelled", statusIndex: -1, paymentStatus: "paid" })),
+    ).toBe(false);
+    expect(
+      isLiveTrackableOrder(makeOrder({ status: "Delivered", statusIndex: 4, paymentStatus: "paid" })),
+    ).toBe(false);
+  });
+});
 
 describe("decorateOrder", () => {
   it("allows cancellation for Placed/Confirmed/Packed (statusIndex 0-2)", () => {

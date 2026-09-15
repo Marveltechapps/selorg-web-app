@@ -1,21 +1,70 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Wallet as WalletIcon } from "lucide-react";
+import { WalletTopupResult } from "@/components/account/WalletTopupResult";
 import { useAppConfig } from "@/context/AppConfigContext";
 import { useWallet } from "@/context/WalletContext";
-import { formatMoney } from "@/lib/money";
-import { WALLET_MIN_TOPUP } from "@/lib/constants";
-import { Switch } from "@/components/ui/Switch";
 import { cn } from "@/lib/cn";
+import { formatMoney } from "@/lib/money";
+import { isWalletTopupPurpose } from "@/lib/walletTopupSession";
 
 export function WalletClient() {
-  const { wallet, walletTopup, setWalletTopup, startTopup, toggleWalletCheckout, toggleAutoTopup } =
-    useWallet();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const {
+    wallet,
+    walletTopup,
+    setWalletTopup,
+    startTopup,
+    topupResult,
+    handleTopupReturn,
+    dismissTopupResult,
+    retryTopup,
+  } = useWallet();
   // Top-up amounts are admin-configured (`/bootstrap` → `appConfig.wallet.topUpAmounts`).
   const { walletPresets } = useAppConfig();
+  const bridgeHandledRef = useRef(false);
+
+  useEffect(() => {
+    const paynimoBridge = searchParams.get("paynimo_bridge") === "1";
+    if (!paynimoBridge || bridgeHandledRef.current) return;
+    bridgeHandledRef.current = true;
+
+    const purpose = searchParams.get("purpose");
+    // Defensive: if an order bridge somehow lands here without wallet purpose, ignore.
+    if (purpose && !isWalletTopupPurpose(purpose) && purpose !== "order") {
+      /* unknown purpose — still try wallet handling if we have pending session */
+    }
+
+    void handleTopupReturn({
+      status: searchParams.get("status"),
+      orderId: searchParams.get("orderId"),
+      txnId: searchParams.get("txnId"),
+      amount: searchParams.get("amount"),
+      message: searchParams.get("message"),
+      returnUrl: typeof window !== "undefined" ? window.location.href : undefined,
+    }).finally(() => {
+      // Strip bridge query so refresh does not re-run the handler.
+      router.replace("/account/wallet", { scroll: false });
+    });
+  }, [searchParams, handleTopupReturn, router]);
 
   return (
     <div className="flex flex-col gap-5">
+      {topupResult ? (
+        <WalletTopupResult
+          result={topupResult}
+          onDismiss={dismissTopupResult}
+          onRetry={() => {
+            dismissTopupResult();
+            if (topupResult.amount > 0) setWalletTopup(String(Math.round(topupResult.amount)));
+            retryTopup();
+          }}
+        />
+      ) : null}
+
       <div className="rounded-app bg-gradient-to-br from-accent to-accent-dark px-6 py-[22px] text-white">
         <div className="flex items-center gap-3">
           <span className="flex h-[46px] w-[46px] items-center justify-center rounded-[13px] bg-white/18">
@@ -23,7 +72,9 @@ export function WalletClient() {
           </span>
           <div>
             <div className="text-xs font-semibold opacity-90">Selorg Wallet balance</div>
-            <div className="text-[30px] font-extrabold leading-tight tracking-tight">{formatMoney(wallet.balance)}</div>
+            <div className="text-[30px] font-extrabold leading-tight tracking-tight">
+              {formatMoney(wallet.balance)}
+            </div>
           </div>
         </div>
       </div>
@@ -52,7 +103,7 @@ export function WalletClient() {
             <input
               value={walletTopup}
               onChange={(e) => setWalletTopup(e.target.value.replace(/\D/g, "").slice(0, 5))}
-              placeholder={`Enter amount (min ₹${WALLET_MIN_TOPUP})`}
+              placeholder="Enter amount"
               inputMode="numeric"
               className="min-w-0 flex-1 border-none bg-transparent text-[14.5px] font-semibold outline-none"
             />
@@ -66,6 +117,7 @@ export function WalletClient() {
         </div>
       </div>
 
+      {/* Wallet checkout / auto top-up toggles hidden for now
       <div className="flex flex-col rounded-app border border-line bg-white px-5">
         <div className="flex items-center justify-between gap-3.5 border-b border-line py-[15px]">
           <div>
@@ -82,6 +134,7 @@ export function WalletClient() {
           <Switch checked={wallet.autoTopup} onChange={toggleAutoTopup} />
         </div>
       </div>
+      */}
 
       <div className="rounded-app border border-line bg-white p-5">
         <h3 className="mb-3 text-[15px] font-extrabold">Transaction history</h3>
@@ -92,7 +145,12 @@ export function WalletClient() {
                 <div className="text-[13px] font-bold">{t.label}</div>
                 <div className="text-xs text-muted">{t.when}</div>
               </div>
-              <span className={cn("text-sm font-extrabold", t.type === "credit" ? "text-accent-dark" : "text-warn")}>
+              <span
+                className={cn(
+                  "text-sm font-extrabold",
+                  t.type === "credit" ? "text-accent-dark" : "text-warn",
+                )}
+              >
                 {t.type === "credit" ? "+" : "-"}
                 {formatMoney(t.amt)}
               </span>

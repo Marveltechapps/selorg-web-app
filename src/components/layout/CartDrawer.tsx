@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
 import { formatMoney } from "@/lib/money";
+import { productDisplayName } from "@/lib/products";
 
 export function CartDrawer() {
   const { drawerOpen, closeDrawer } = useUI();
@@ -19,9 +20,9 @@ export function CartDrawer() {
     <div className="fixed inset-0 z-[60] bg-[rgba(20,24,16,0.42)] animate-fadeIn" onClick={closeDrawer}>
       <aside
         onClick={(e) => e.stopPropagation()}
-        className="fixed inset-y-0 right-0 flex h-full w-[410px] max-w-[92vw] flex-col bg-white shadow-2xl animate-drawerIn"
+        className="fixed inset-0 flex h-[100dvh] w-full flex-col bg-white animate-fadeIn min-[861px]:inset-y-0 min-[861px]:right-0 min-[861px]:left-auto min-[861px]:h-full min-[861px]:w-[410px] min-[861px]:max-w-[92vw] min-[861px]:animate-drawerIn min-[861px]:shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-line bg-white px-[22px] py-5">
+        <div className="flex shrink-0 items-center justify-between border-b border-line bg-white px-4 py-4 min-[861px]:px-[22px] min-[861px]:py-5">
           <h2 className="font-sans text-[19px] font-extrabold">
             Your cart <span className="text-sm font-semibold text-muted">({totals.count})</span>
           </h2>
@@ -47,7 +48,7 @@ export function CartDrawer() {
             </button>
           </div>
         ) : (
-          <div className="flex-1 overflow-y-auto px-4 py-3.5">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3.5">
             <div className="flex flex-col gap-2.5">
               {lines.map((l) => (
                 <div
@@ -55,10 +56,18 @@ export function CartDrawer() {
                   className="flex items-center gap-3 rounded-[14px] border border-line bg-white p-2.5"
                 >
                   <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[11px] bg-[#f6f6f0]">
-                    <Image src={l.product.photo} alt={l.product.name} fill sizes="56px" className="object-cover" />
+                    <Image
+                      src={l.product.photo}
+                      alt={productDisplayName(l.product.name)}
+                      fill
+                      sizes="56px"
+                      className="object-cover"
+                    />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[13.5px] font-bold leading-tight">{l.product.name}</div>
+                    <div className="text-[13.5px] font-bold leading-tight">
+                      {productDisplayName(l.product.name)}
+                    </div>
                     <div className="text-[11.5px] text-muted">{l.variant.label}</div>
                     <div className="mt-0.5 text-sm font-extrabold">{formatMoney(l.lineTotal)}</div>
                   </div>
@@ -84,7 +93,10 @@ export function CartDrawer() {
         )}
 
         {lines.length > 0 ? (
-          <div className="border-t border-line bg-white px-5 py-[18px]">
+          <div
+            className="shrink-0 border-t border-line bg-white px-4 py-4 min-[861px]:px-5 min-[861px]:py-[18px]"
+            style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}
+          >
             {!totals.belowFree ? (
               <div className="mb-3 text-[12.5px] font-bold text-accent-dark">
                 🎉 You&apos;ve unlocked free delivery!
@@ -96,7 +108,9 @@ export function CartDrawer() {
             </div>
             <div className="mb-3.5 flex justify-between text-sm">
               <span className="text-muted">Delivery</span>
-              <b className="text-accent-dark">{totals.delivery === 0 ? "FREE" : formatMoney(totals.delivery)}</b>
+              <b className="text-accent-dark">
+                {totals.delivery === 0 ? "FREE" : formatMoney(totals.delivery)}
+              </b>
             </div>
             <button
               onClick={() => {
@@ -110,7 +124,7 @@ export function CartDrawer() {
             <Link
               href="/cart"
               onClick={closeDrawer}
-              className="mt-2.5 block text-center text-[13.5px] font-bold text-accent-dark"
+              className="mt-2.5 hidden text-center text-[13.5px] font-bold text-accent-dark min-[861px]:block"
             >
               View full cart
             </Link>

@@ -14,7 +14,7 @@ export function PhoneOtpModal() {
   return (
     <Modal open={open} onClose={cancelPhoneOtp} title="Verify your new number">
       <p className="mb-4 text-sm text-muted">
-        Enter the 4-digit code sent to your new mobile number. Use <b>1234</b> for this demo.
+        Enter the 4-digit code sent to your new mobile number.
       </p>
       <OtpInput length={4} value={phoneOtp} onChange={setPhoneOtp} error={phoneOtpError} autoFocus />
       <div className="mt-5 flex gap-3">

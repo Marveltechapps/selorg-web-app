@@ -29,19 +29,26 @@ function toDisplayCoupon(c: CouponListItem): Coupon {
  * backend has never heard of only produces an "Invalid coupon code" toast when
  * the customer tries to apply it.
  */
-export function useCouponList(cartValue?: number): Coupon[] {
+export function useCouponList(cartValue?: number): { coupons: Coupon[]; loading: boolean } {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
     couponService.list(cartValue).then((list) => {
       if (cancelled) return;
       setCoupons(list.map(toDisplayCoupon));
+      setLoading(false);
+    }).catch(() => {
+      if (cancelled) return;
+      setCoupons([]);
+      setLoading(false);
     });
     return () => {
       cancelled = true;
     };
   }, [cartValue]);
 
-  return coupons;
+  return { coupons, loading };
 }

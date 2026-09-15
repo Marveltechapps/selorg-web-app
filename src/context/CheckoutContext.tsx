@@ -8,11 +8,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  beginPaymentProcessing,
-  confirmPaymentOtp as confirmPaymentOtpService,
-  validatePaymentForm,
-} from "@/services/paymentService.mock";
-import {
   openPaynimoCheckout,
   paymentService,
   pollUntilPaymentSettled,
@@ -20,22 +15,10 @@ import {
 import { parseReturnUrl } from "@/lib/worldline";
 import type {
   DeliverySlotId,
-  PayFormState,
   PayStep,
   PaymentMethod,
   ReceiverInfo,
 } from "@/types";
-
-const INITIAL_PAY_FORM: PayFormState = {
-  vpa: "",
-  upiApp: "",
-  cardNo: "",
-  exp: "",
-  cvv: "",
-  cardName: "",
-  bank: "",
-  otp: "",
-};
 
 const INITIAL_RECEIVER: ReceiverInfo = { name: "", phone: "", note: "" };
 
@@ -46,14 +29,10 @@ interface CheckoutContextValue {
   setPaymentMethod: (method: PaymentMethod) => void;
   receiver: ReceiverInfo;
   setReceiverField: (field: keyof ReceiverInfo, value: string) => void;
-  payForm: PayFormState;
-  setPayField: (field: keyof PayFormState, value: string) => void;
   payStep: PayStep;
   payError: string;
   payTxn: string;
   pendingGatewayTxnId: string | null;
-  submitPayment: () => Promise<void>;
-  confirmPayOtp: () => Promise<boolean>;
   retryPayment: () => void;
   cancelPayment: () => void;
   resetPayStep: () => void;
@@ -70,8 +49,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   const [slot, setSlot] = useState<DeliverySlotId>("now");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("upi");
   const [receiver, setReceiver] = useState<ReceiverInfo>(INITIAL_RECEIVER);
-  const [payForm, setPayForm] = useState<PayFormState>(INITIAL_PAY_FORM);
-  const [payStep, setPayStep] = useState<PayStep>("details");
+  const [payStep, setPayStep] = useState<PayStep>("processing");
   const [payError, setPayError] = useState("");
   const [payTxn, setPayTxn] = useState("");
   const [pendingGatewayTxnId, setPendingGatewayTxnId] = useState<string | null>(null);
@@ -80,51 +58,21 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     setReceiver((s) => ({ ...s, [field]: value }));
   }, []);
 
-  const setPayField = useCallback((field: keyof PayFormState, value: string) => {
-    setPayForm((s) => ({ ...s, [field]: value }));
-  }, []);
-
-  const submitPayment = useCallback(async () => {
-    const result = validatePaymentForm(paymentMethod, payForm);
-    if (!result.ok) {
-      setPayError(result.error ?? "Something went wrong");
-      return;
-    }
-    setPayError("");
-    setPayStep("processing");
-    await beginPaymentProcessing();
-    setPayForm((s) => ({ ...s, otp: "" }));
-    setPayStep("otp");
-  }, [payForm, paymentMethod]);
-
-  const confirmPayOtp = useCallback(async (): Promise<boolean> => {
-    setPayStep("processing");
-    const result = await confirmPaymentOtpService(payForm.otp);
-    if (!result.success) {
-      setPayError(result.error ?? "Payment failed");
-      setPayStep("failed");
-      return false;
-    }
-    return true;
-  }, [payForm.otp]);
-
   const retryPayment = useCallback(() => {
-    setPayStep("details");
-    setPayForm((s) => ({ ...s, otp: "" }));
+    setPayStep("processing");
     setPayError("");
     setPendingGatewayTxnId(null);
   }, []);
 
   const cancelPayment = useCallback(() => {
-    setPayStep("details");
+    setPayStep("processing");
     setPayError("");
     setPendingGatewayTxnId(null);
   }, []);
 
   const resetPayStep = useCallback(() => {
-    setPayStep("details");
+    setPayStep("processing");
     setPayError("");
-    setPayForm(INITIAL_PAY_FORM);
     setPendingGatewayTxnId(null);
   }, []);
 
@@ -132,8 +80,14 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     setPayError("");
     setPayStep("processing");
     try {
-      const session = await paymentService.createOrderPaymentSession(orderId);
+      // Always open Paynimo with `all` on web. Scoping to UPI/cards/netBanking alone
+      // often renders an empty instrument list when the merchant scheme isn't set up
+      // for that single mode — shopper still picked a preferred method on checkout.
+      const session = await paymentService.createOrderPaymentSession(orderId, {
+        paymentMode: "all",
+      });
       setPendingGatewayTxnId(session.txnId);
+      setPayTxn(session.txnId);
       await openPaynimoCheckout(session);
       // Success navigates away via Paynimo returnUrl — no resolve here.
     } catch (err) {
@@ -154,7 +108,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
       await paymentService.completePayment(orderId, pendingGatewayTxnId ?? "", response);
       const result = await pollUntilPaymentSettled(orderId);
       if (result === "paid") {
-        setPayStep("details");
+        setPayStep("processing");
         setPendingGatewayTxnId(null);
         return "paid" as const;
       }
@@ -188,13 +142,19 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     try {
       const result = await pollUntilPaymentSettled(orderId);
       if (result === "paid") {
-        setPayStep("details");
+        setPayStep("processing");
         setPendingGatewayTxnId(null);
         return "paid" as const;
       }
       if (result === "failed") {
         const status = await paymentService.getPaymentStatus(orderId);
-        setPayError(status.latestPayment?.statusMessage || "Payment failed");
+        const msg = status.latestPayment?.statusMessage || "Payment failed";
+        const st = String(status.latestPayment?.status || "").toLowerCase();
+        setPayError(
+          st === "cancelled" || /cancel/i.test(msg)
+            ? "You cancelled the payment. No amount has been charged."
+            : msg,
+        );
         setPayStep("failed");
         return "failed" as const;
       }
@@ -215,14 +175,10 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
         setPaymentMethod,
         receiver,
         setReceiverField,
-        payForm,
-        setPayField,
         payStep,
         payError,
         payTxn,
         pendingGatewayTxnId,
-        submitPayment,
-        confirmPayOtp,
         retryPayment,
         cancelPayment,
         resetPayStep,
