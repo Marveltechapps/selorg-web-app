@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -38,8 +39,8 @@ interface AuthContextValue {
   setAuthMethod: (method: AuthMethod) => void;
   setAuthPhone: (phone: string) => void;
   setSignupField: (field: keyof SignupDraft, value: string) => void;
-  startSignup: () => Promise<void>;
-  startLogin: () => Promise<void>;
+  startSignup: (identifierOverride?: string) => Promise<void>;
+  startLogin: (identifierOverride?: string) => Promise<void>;
   resendOtp: () => void;
   setOtp: (otp: string) => void;
   verifyOtp: () => Promise<boolean>;
@@ -87,6 +88,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { triggerAccountReset } = useAccountReset();
   const [authReady, setAuthReady] = useState(false);
   const [auth, setAuth] = useState<AuthState>(INITIAL_AUTH);
+  const authRef = useRef(auth);
+  authRef.current = auth;
   const [profile, setProfile] = useState<UserProfile>({ name: "", email: "", phone: "" });
   const [signup, setSignup] = useState<SignupDraft>(INITIAL_SIGNUP);
   const [signupError, setSignupError] = useState("");
@@ -108,19 +111,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const hydrate = () => {
       const token = getToken();
       const user = getSessionUser();
-      if (token && user) {
-        const restored: UserProfile = {
-          name: user.name || "",
-          email: user.email || "",
-          phone: user.phone || "",
-        };
-        setProfile(restored);
-        setProfileDraft(restored);
-        setPhoneLocked(Boolean(user.phoneVerified && user.phone));
+      if (token) {
+        // Token alone is enough to treat the session as authenticated. Requiring
+        // a cached user blob previously left CartContext / guards idle when the
+        // user cookie was missing or unreadable despite a valid token.
+        if (user) {
+          const restored: UserProfile = {
+            name: user.name || "",
+            email: user.email || "",
+            phone: user.phone || "",
+          };
+          setProfile(restored);
+          setProfileDraft(restored);
+          setPhoneLocked(Boolean(user.phoneVerified && user.phone));
+        }
         setAuth((s) => ({ ...s, loggedIn: true }));
       } else {
         setPhoneLocked(false);
-        setAuth((s) => (s.loggedIn ? { ...s, loggedIn: false } : s));
+        setAuth((s) => ({ ...s, loggedIn: false }));
       }
       setAuthReady(true);
     };
@@ -160,20 +168,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [showToast],
   );
 
-  const startSignup = useCallback(async () => {
-    const result = validateSignupPhoneOrEmail(auth);
+  const startSignup = useCallback(async (identifierOverride?: string) => {
+    const current = authRef.current;
+    const identifier = (identifierOverride ?? current.phone).trim();
+    const snapshot = { ...current, phone: identifier };
+    const result = validateSignupPhoneOrEmail(snapshot);
     if (!result.ok) {
       setSignupError(result.error ?? "Invalid phone number");
       return;
     }
     setSignupError("");
     setOtpError("");
-    setSignup((s) => ({ ...s, phone: auth.phone }));
-    setAuth((s) => ({ ...s, submitting: true }));
+    setSignup((s) => ({ ...s, phone: identifier }));
+    setAuth((s) => ({ ...s, phone: identifier, submitting: true }));
     try {
       const { sessionId, deliveryStatus, devNote, resendCooldownSeconds } = await authService.sendOtp(
-        auth.phone,
-        channelForMethod(auth.method),
+        identifier,
+        channelForMethod(snapshot.method),
         "signup",
       );
       const resendAvailableAt = Date.now() + (resendCooldownSeconds ?? 30) * 1000;
@@ -183,21 +194,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSignupError(formatAuthError(err, "Could not send the code. Please try again."));
       setAuth((s) => ({ ...s, submitting: false }));
     }
-  }, [auth, warnIfUndelivered]);
+  }, [warnIfUndelivered]);
 
-  const startLogin = useCallback(async () => {
-    const result = validateSignupPhoneOrEmail(auth);
+  const startLogin = useCallback(async (identifierOverride?: string) => {
+    const current = authRef.current;
+    const identifier = (identifierOverride ?? current.phone).trim();
+    const snapshot = { ...current, phone: identifier };
+    const result = validateSignupPhoneOrEmail(snapshot);
     if (!result.ok) {
       setSignupError(result.error ?? "Enter a valid mobile number or email address");
       return;
     }
     setSignupError("");
     setOtpError("");
-    setAuth((s) => ({ ...s, submitting: true }));
+    setAuth((s) => ({ ...s, phone: identifier, submitting: true }));
     try {
       const { sessionId, deliveryStatus, devNote, resendCooldownSeconds } = await authService.sendOtp(
-        auth.phone,
-        channelForMethod(auth.method),
+        identifier,
+        channelForMethod(snapshot.method),
         "login",
       );
       const resendAvailableAt = Date.now() + (resendCooldownSeconds ?? 30) * 1000;
@@ -207,7 +221,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSignupError(formatAuthError(err, "Could not send the code. Please try again."));
       setAuth((s) => ({ ...s, submitting: false }));
     }
-  }, [auth, warnIfUndelivered]);
+  }, [warnIfUndelivered]);
 
   const resendOtp = useCallback(() => {
     if (!auth.sessionId) return;

@@ -15,7 +15,8 @@ export function AuthClient() {
 
   useEffect(() => {
     if (auth.loggedIn) {
-      const redirect = searchParams.get("redirect");
+      const redirect =
+        searchParams.get("redirect") || searchParams.get("returnTo");
       router.replace(redirect && redirect.startsWith("/") ? redirect : "/");
     }
   }, [auth.loggedIn, router, searchParams]);

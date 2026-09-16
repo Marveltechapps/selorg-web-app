@@ -8,7 +8,11 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:api": "playwright test --project=api",
+    "test:e2e": "playwright test --project=e2e-chromium",
+    "test:automation": "playwright test && node scripts/generate-api-test-report.mjs",
+    "test:automation:report": "node scripts/generate-api-test-report.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

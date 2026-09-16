@@ -1,17 +1,35 @@
 import type { NextConfig } from "next";
 
-const allowedDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS ?? "")
+/**
+ * Normalize NEXT_ALLOWED_DEV_ORIGINS entries to hostnames Next expects
+ * (e.g. "192.168.1.47" — with or without protocol/port in the env value).
+ */
+function toDevOriginHost(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  try {
+    if (/^https?:\/\//i.test(trimmed)) return new URL(trimmed).hostname;
+  } catch {
+    /* fall through */
+  }
+  return trimmed.replace(/^https?:\/\//i, "").split("/")[0]!.split(":")[0]!;
+}
+
+const envOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS ?? "")
   .split(",")
-  .map((origin) => origin.trim())
+  .map(toDevOriginHost)
   .filter(Boolean);
 
+// Next.js 15+ blocks cross-origin /_next/* asset loads in dev. `localhost` and
+// `127.0.0.1` are different origins — Playwright and resolveApiBaseUrl use
+// 127.0.0.1, so without this every dynamic chunk 403s and React never hydrates
+// (Continue / auth guards / cart hydrate appear broken).
+const allowedDevOrigins = Array.from(
+  new Set(["127.0.0.1", "localhost", ...envOrigins]),
+);
+
 const nextConfig: NextConfig = {
-  // Next's dev server 403s requests for /_next/* assets whose Origin isn't
-  // localhost or explicitly allowlisted here — without this, opening the app
-  // via the LAN IP (e.g. from a phone on the same network) loads the HTML but
-  // every JS chunk 403s, so the page renders but no button/handler works.
-  // Set NEXT_ALLOWED_DEV_ORIGINS=http://192.168.x.x:3000 in .env.local for LAN testing.
-  ...(allowedDevOrigins.length > 0 ? { allowedDevOrigins } : {}),
+  allowedDevOrigins,
   images: {
     remotePatterns: [
       {

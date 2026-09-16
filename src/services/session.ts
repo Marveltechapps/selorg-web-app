@@ -103,16 +103,20 @@ function isJwtExpired(token: string): boolean {
 
 export function getSessionUser(): SessionUser | null {
   if (typeof window === "undefined") return null;
-  let raw = getCookie(USER_KEY);
-  if (!raw) {
+  const tryParse = (raw: string | null): SessionUser | null => {
+    if (!raw) return null;
     try {
-      raw = localStorage.getItem(USER_KEY);
+      return JSON.parse(raw) as SessionUser;
     } catch {
-      raw = null;
+      return null;
     }
-  }
+  };
+  // Prefer cookie, but fall back to localStorage when the cookie is missing or corrupt
+  // (a bad cookie must not mask a valid localStorage session).
+  const fromCookie = tryParse(getCookie(USER_KEY));
+  if (fromCookie) return fromCookie;
   try {
-    return raw ? (JSON.parse(raw) as SessionUser) : null;
+    return tryParse(localStorage.getItem(USER_KEY));
   } catch {
     return null;
   }

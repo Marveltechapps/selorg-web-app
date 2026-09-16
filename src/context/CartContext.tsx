@@ -204,19 +204,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
     // so a stale token does not fire merge during the first paint.
     // Deps are auth flags only — NOT the hydrate callback — so productCache /
     // cart updates never re-subscribe or re-fetch.
-    if (!auth.loggedIn || !getToken()) {
+    const token = getToken();
+    if (!auth.loggedIn || !token) {
       hydratedTokenRef.current = null;
+      syncing.current = false;
     } else {
       void mergeAndHydrateRef.current();
     }
 
     return onAuthChange(() => {
-      const token = getToken();
-      if (!token) {
+      const next = getToken();
+      if (!next) {
         hydratedTokenRef.current = null;
+        syncing.current = false;
         return;
       }
-      if (hydratedTokenRef.current !== token) {
+      if (hydratedTokenRef.current !== next) {
+        syncing.current = false;
         void mergeAndHydrateRef.current();
       }
     });

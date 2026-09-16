@@ -15,10 +15,11 @@ function handleUnauthorized() {
   if (path.startsWith("/auth")) return;
   handlingUnauthorized = true;
   clearSession();
-  const returnTo = encodeURIComponent(path + window.location.search);
+  const redirect = encodeURIComponent(path + window.location.search);
   // Centralized auth expiry — must hard-navigate to clear client state fully.
+  // Param name matches useRequireAuth / AuthClient (`redirect`), not a second convention.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- not a Next.js route transition
-  window.location.href = `/auth?returnTo=${returnTo}`;
+  window.location.href = `/auth?redirect=${redirect}`;
 }
 
 const DEFAULT_BACKEND_PORT = process.env.NEXT_PUBLIC_API_PORT || "3333";

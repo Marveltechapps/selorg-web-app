@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
@@ -21,6 +22,7 @@ export function PhoneStep() {
     startSignup,
     startLogin,
   } = useAuth();
+  const identifierRef = useRef<HTMLInputElement>(null);
 
   const isSignup = auth.mode === "signup";
   const isEmail = auth.method === "email";
@@ -35,10 +37,25 @@ export function PhoneStep() {
     { id: "whatsapp", label: "WhatsApp" },
   ];
 
+  /** Read the live input value so Continue works even if a synthetic fill
+   *  updated the DOM ahead of React state (Playwright / autofill). */
+  const readIdentifier = () => {
+    const raw = (identifierRef.current?.value ?? auth.phone).trim();
+    if (isEmail) return raw;
+    return raw.replace(/\D/g, "").slice(0, 10);
+  };
+
+  const handleContinue = () => {
+    const identifier = readIdentifier();
+    if (identifier !== auth.phone) setAuthPhone(identifier);
+    void (isSignup ? startSignup(identifier) : startLogin(identifier));
+  };
+
   return (
     <div className="animate-authStepIn">
       <div className="mb-4 flex gap-1 rounded-[12px] bg-accent-tint p-1 min-[720px]:mb-4">
         <button
+          type="button"
           onClick={() => setAuthMode("login")}
           className={cn(
             "flex-1 rounded-[9px] py-2 text-[13px] font-extrabold transition-all duration-200 min-[480px]:py-2.5",
@@ -50,6 +67,7 @@ export function PhoneStep() {
           Log in
         </button>
         <button
+          type="button"
           onClick={() => setAuthMode("signup")}
           className={cn(
             "flex-1 rounded-[9px] py-2 text-[13px] font-extrabold transition-all duration-200 min-[480px]:py-2.5",
@@ -77,6 +95,7 @@ export function PhoneStep() {
         <div className="mb-4 flex gap-1 rounded-xl bg-accent-tint p-1 min-[560px]:mb-5 min-[560px]:gap-1.5 min-[560px]:p-[5px]">
           {loginMethods.map((m) => (
             <button
+              type="button"
               key={m.id}
               onClick={() => setAuthMethod(m.id)}
               className={cn(
@@ -96,6 +115,7 @@ export function PhoneStep() {
       {isEmail ? (
         <div className="mt-2 flex h-12 items-center rounded-xl border-[1.5px] border-line px-3.5 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15 min-[560px]:h-[52px]">
           <input
+            ref={identifierRef}
             value={auth.phone}
             onChange={(e) => setAuthPhone(e.target.value)}
             placeholder="you@email.com"
@@ -112,6 +132,7 @@ export function PhoneStep() {
           />
           <span className="h-6.5 w-px shrink-0 bg-line" />
           <input
+            ref={identifierRef}
             value={auth.phone}
             onChange={(e) => setAuthPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
             inputMode="numeric"
@@ -127,6 +148,7 @@ export function PhoneStep() {
           <div className="flex gap-1.5 rounded-xl bg-accent-tint p-[5px]">
             {signupChannels.map((m) => (
               <button
+                type="button"
                 key={m.id}
                 onClick={() => setAuthMethod(m.id)}
                 className={cn(
@@ -148,7 +170,8 @@ export function PhoneStep() {
       ) : null}
 
       <Button
-        onClick={isSignup ? startSignup : startLogin}
+        type="button"
+        onClick={handleContinue}
         disabled={auth.submitting}
         className={cn("w-full", isSignup ? "mt-5" : "mt-[22px]")}
       >
