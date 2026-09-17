@@ -24,12 +24,23 @@ interface BackendSubcategoryRow {
   imageUrl?: string;
   thumbnailUrl?: string;
   cardImageUrl?: string;
+  bannerImage?: string | null;
+  bannerId?: string | null;
+  bannerVideo?: string | null;
+  youtubeUrl?: string | null;
   productCount?: number;
 }
 
 /** GET /categories/:slug/products response (list-with-pagination shape). */
 interface CategorySlugProductsResponse {
-  category: { _id: string; name: string; slug: string; imageUrl?: string; emoji?: string };
+  category: {
+    _id: string;
+    name: string;
+    slug: string;
+    imageUrl?: string;
+    emoji?: string;
+    bannerImage?: string | null;
+  };
   subcategories: BackendSubcategoryRow[];
   products: BackendProductCard[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
@@ -78,8 +89,16 @@ export interface CategoryProductsParams {
 }
 
 export interface CategoryProductsResult {
-  category: { id: string; name: string; slug: string; imageUrl: string };
-  subcategories: { id: string; name: string; slug: string; productCount: number; imageUrl: string }[];
+  category: { id: string; name: string; slug: string; imageUrl: string; bannerImage?: string };
+  subcategories: {
+    id: string;
+    name: string;
+    slug: string;
+    productCount: number;
+    imageUrl: string;
+    bannerImage?: string;
+    bannerId?: string;
+  }[];
   products: Product[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }
@@ -129,6 +148,7 @@ export const categoryService = {
         name: result.category.name,
         slug: result.category.slug,
         imageUrl: result.category.imageUrl || "",
+        bannerImage: result.category.bannerImage || undefined,
       },
       subcategories: result.subcategories.map((s) => ({
         id: s._id,
@@ -136,6 +156,8 @@ export const categoryService = {
         slug: s.slug,
         productCount: s.productCount ?? 0,
         imageUrl: s.imageUrl || s.cardImageUrl || s.thumbnailUrl || "",
+        bannerImage: s.bannerImage || undefined,
+        bannerId: s.bannerId || undefined,
       })),
       products,
       pagination: result.pagination,

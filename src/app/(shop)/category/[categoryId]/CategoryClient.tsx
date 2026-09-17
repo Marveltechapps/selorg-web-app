@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { Leaf, PackageX, SlidersHorizontal } from "lucide-react";
 import { Select } from "@/components/ui/Select";
 import { ProductGrid } from "@/components/product/ProductGrid";
@@ -10,6 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { CategoryFilters } from "@/components/category/CategoryFilters";
 import { CategoryRightRail } from "@/components/category/CategoryRightRail";
 import { Modal } from "@/components/ui/Modal";
+import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import { useAppConfig } from "@/context/AppConfigContext";
 import { useDelivery } from "@/context/DeliveryContext";
 import { filterProducts, sortProducts, PRICE_BANDS, RATING_BANDS, type ProductFilters } from "@/lib/products";
@@ -25,12 +25,21 @@ const EMPTY_FILTERS: ProductFilters = {
   minRating: null,
 };
 
+export type CategorySubBanner = {
+  name: string;
+  slug: string;
+  bannerImage?: string;
+};
+
 export function CategoryClient({
   category,
   products,
+  subcategories = [],
 }: {
   category: Category;
   products: Product[];
+  /** Master-sheet subcategory banners — used when a subcategory filter is active. */
+  subcategories?: CategorySubBanner[];
 }) {
   const [filters, setFilters] = useState<ProductFilters>(EMPTY_FILTERS);
   const [sort, setSort] = useState<SortOptionId>("popular");
@@ -84,6 +93,17 @@ export function CategoryClient({
       onOffer: products.filter((p) => p.discount > 0).length,
     };
   }, [products]);
+
+  /** Selected subcategory → its Master Sheet banner; else category photo. */
+  const bannerSrc = useMemo(() => {
+    if (filters.subcat) {
+      const match = subcategories.find(
+        (s) => s.name === filters.subcat || s.slug === filters.subcat,
+      );
+      if (match?.bannerImage?.trim()) return match.bannerImage.trim();
+    }
+    return category.photo?.trim() || "";
+  }, [filters.subcat, subcategories, category.photo]);
 
   return (
     <div className="wrap pb-14 pt-5">
@@ -153,13 +173,15 @@ export function CategoryClient({
         </div>
 
         <div className="min-w-0">
-          <div className="relative mb-[18px] flex min-h-[210px] items-stretch overflow-hidden rounded-[16px]">
-            <Image
-              src={category.photo}
-              alt={category.name}
+          <div className="relative mb-[18px] flex min-h-[210px] items-stretch overflow-hidden rounded-[16px] bg-[#eef4e6]">
+            <SafeRemoteImage
+              src={bannerSrc || undefined}
+              alt={filters.subcat ? `${filters.subcat} banner` : category.name}
               fill
               sizes="(max-width: 1024px) 100vw, 60vw"
               className="object-cover"
+              fallbackClassName="object-contain opacity-40 p-10"
+              priority
             />
             <div
               className="absolute inset-0"

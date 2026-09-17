@@ -40,14 +40,18 @@ export function isHeroSection(section: ResolvedHomeSection): boolean {
   );
 }
 
-function hasBannerImage(b: HomeBanner): boolean {
-  return typeof b.imageUrl === "string" && b.imageUrl.trim().length > 0;
+function bannerImageSrc(b: HomeBanner): string | undefined {
+  const primary = typeof b.imageUrl === "string" ? b.imageUrl.trim() : "";
+  if (primary) return primary;
+  const fallback = typeof b.bannerImageUrl === "string" ? b.bannerImageUrl.trim() : "";
+  return fallback || undefined;
 }
 
 /** CMS test uploads under `/sample banner/` 500 on CloudFront — skip so we never request them. */
 function isUsableBannerImage(b: HomeBanner): boolean {
-  if (!hasBannerImage(b)) return false;
-  const url = b.imageUrl!.toLowerCase();
+  const src = bannerImageSrc(b);
+  if (!src) return false;
+  const url = src.toLowerCase();
   return !url.includes("/sample%20banner/") && !url.includes("/sample banner/");
 }
 
@@ -151,9 +155,12 @@ export function DynamicHomeSection({ section }: { section: ResolvedHomeSection }
           "grid w-full gap-3 min-[900px]:gap-4",
           // Columns follow banner count so a lone Moringa/Honey banner is full-width,
           // not stuck in a 1/3 grid track with empty space beside it.
+          // 4 banners → 2×2 (scroll banner creatives), not a 3-column orphan.
           count === 1 && "grid-cols-1",
           count === 2 && "grid-cols-1 sm:grid-cols-2",
-          count >= 3 && "grid-cols-1 sm:grid-cols-2 min-[900px]:grid-cols-3",
+          count === 3 && "grid-cols-1 sm:grid-cols-2 min-[900px]:grid-cols-3",
+          count === 4 && "grid-cols-1 sm:grid-cols-2",
+          count >= 5 && "grid-cols-1 sm:grid-cols-2 min-[900px]:grid-cols-3",
         )}
       >
         {imageBanners.map((b, i) => (
@@ -171,7 +178,7 @@ export function DynamicHomeSection({ section }: { section: ResolvedHomeSection }
             aria-label={b.title?.trim() || "Open banner"}
           >
             <SafeRemoteImage
-              src={b.imageUrl}
+              src={bannerImageSrc(b)}
               alt={b.title?.trim() || "Banner"}
               fill
               sizes={

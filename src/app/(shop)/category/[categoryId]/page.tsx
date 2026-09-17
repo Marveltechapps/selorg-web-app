@@ -47,7 +47,18 @@ export default async function CategoryPage({
     photoId: 0,
     bg: "#eef4e6",
     subs: real.subcategories.map((s) => s.name),
-    photo: real.category.imageUrl,
+    photo: real.category.bannerImage || real.category.imageUrl || "",
   };
-  return <CategoryClient category={category} products={real.products} />;
+
+  return (
+    <CategoryClient
+      category={category}
+      products={real.products}
+      subcategories={real.subcategories.map((s) => ({
+        name: s.name,
+        slug: s.slug,
+        bannerImage: s.bannerImage || s.imageUrl || "",
+      }))}
+    />
+  );
 }

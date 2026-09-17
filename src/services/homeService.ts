@@ -30,6 +30,8 @@ export interface HomeBanner {
   kicker?: string;
   subtitle?: string;
   imageUrl?: string;
+  /** Some CMS / mastersheet rows only populate bannerImageUrl — treat as imageUrl fallback. */
+  bannerImageUrl?: string;
   videoUrl?: string;
   link?: string;
   redirectType?: string;
@@ -57,6 +59,9 @@ export interface HomePayload {
     deliveryLabel: string;
     categorySectionTitle: string;
     trendingSearches: string[];
+    /** Bumped after Master Sheet sync — useful for client cache keys. */
+    contentRevision?: number;
+    lastMastersheetSyncAt?: string | null;
   };
   sectionDefinitions: HomeSectionDefinition[];
   sections: Record<string, HomeCategory[] | HomeBanner[] | HomeLifestyleItem[] | undefined>;
@@ -94,8 +99,8 @@ export const homeService = {
 
   /**
    * GET /sections/:key/products — fetches a home carousel's products.
-   * `collections_*` keys (from sectionDefinitions) map to /collections/:slug
-   * because those are Collection documents, not HomeSection rows.
+   * Prefer HomeSection / CMS section products first (mastersheet writes these).
+   * `collections_*` keys also try `/collections/:slug` when the section endpoint 404s.
    * Returns `null` only for a genuine 404 (key is not a product section).
    * Throws on other HTTP/network failures so callers can surface an error state.
    */
@@ -107,6 +112,24 @@ export const homeService = {
     if (params.page) query.set("page", String(params.page));
     if (params.limit) query.set("limit", String(params.limit));
     const qs = query.toString();
+
+    try {
+      const result = await apiGet<{
+        title: string;
+        products: BackendProductCard[];
+        pagination: { page: number; limit: number; total: number; totalPages: number };
+      }>(`/sections/${encodeURIComponent(key)}/products${qs ? `?${qs}` : ""}`);
+      return {
+        title: result.title,
+        products: dedupeProducts((result.products ?? []).map(toProduct)),
+        pagination: result.pagination,
+      };
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 404)) {
+        console.error(`[homeService.getSectionProducts] ${key}`, err);
+        throw err;
+      }
+    }
 
     if (key.startsWith("collections_")) {
       // Strip prefix and convert underscores to hyphens to get the collection slug.
@@ -131,23 +154,6 @@ export const homeService = {
       }
     }
 
-    try {
-      const result = await apiGet<{
-        title: string;
-        products: BackendProductCard[];
-        pagination: { page: number; limit: number; total: number; totalPages: number };
-      }>(`/sections/${encodeURIComponent(key)}/products${qs ? `?${qs}` : ""}`);
-      return {
-        title: result.title,
-        products: dedupeProducts((result.products ?? []).map(toProduct)),
-        pagination: result.pagination,
-      };
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 404) {
-        return null;
-      }
-      console.error(`[homeService.getSectionProducts] ${key}`, err);
-      throw err;
-    }
+    return null;
   },
 };

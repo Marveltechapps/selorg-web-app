@@ -14,6 +14,13 @@ function bannerHref(b: HomeBanner): string {
   return "/offers";
 }
 
+function bannerImageSrc(b: HomeBanner): string | undefined {
+  const primary = typeof b.imageUrl === "string" ? b.imageUrl.trim() : "";
+  if (primary) return primary;
+  const fallback = typeof b.bannerImageUrl === "string" ? b.bannerImageUrl.trim() : "";
+  return fallback || undefined;
+}
+
 function isUsableBannerImage(url: string | undefined): boolean {
   const trimmed = typeof url === "string" ? url.trim() : "";
   if (!trimmed) return false;
@@ -28,11 +35,12 @@ export function DynamicHeroBanner({ banners }: { banners: HomeBanner[] }) {
     const seen = new Set<string>();
     const out: HomeBanner[] = [];
     for (const b of banners) {
-      if (!isUsableBannerImage(b.imageUrl)) continue;
-      const id = b._id?.trim() || b.imageUrl!.trim();
+      const src = bannerImageSrc(b);
+      if (!isUsableBannerImage(src)) continue;
+      const id = b._id?.trim() || src!;
       if (seen.has(id)) continue;
       seen.add(id);
-      out.push(b);
+      out.push({ ...b, imageUrl: src });
     }
     return out;
   }, [banners]);
@@ -59,7 +67,7 @@ export function DynamicHeroBanner({ banners }: { banners: HomeBanner[] }) {
             )}
           >
             <SafeRemoteImage
-              src={b.imageUrl}
+              src={bannerImageSrc(b)}
               alt={b.title?.trim() || "Banner"}
               fill
               sizes="(max-width: 560px) 100vw, (max-width: 1220px) 90vw, 1100px"
