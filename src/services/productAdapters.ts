@@ -110,12 +110,16 @@ function resolveSubcategoryLabel(raw: BackendProductCard): string {
   return "";
 }
 
-/** Backend never returns a boolean "in stock" flag — always a live numeric quantity. */
+/** Backend never returns a boolean "in stock" flag — always a live numeric quantity.
+ *  Only `availableStock` (real-time store stock) gates availability; the catalog-level
+ *  `stockQuantity`/`stock` fields default to 0 when stock tracking isn't configured,
+ *  which must not mark every product as out-of-stock before inventory is set up. */
 function resolveStockOk(raw: BackendProductCard): boolean {
   if (raw.isActive === false || raw.isSaleable === false) return false;
   if (raw.status === "inactive" || raw.status === "draft") return false;
-  const qty = raw.availableStock ?? raw.stockQuantity ?? raw.stock;
-  return typeof qty === "number" ? qty > 0 : true;
+  if (typeof raw.availableStock === "number") return raw.availableStock > 0;
+  // No availableStock → stock tracking not configured; treat as available.
+  return true;
 }
 
 /** `mrp` (categories/:slug/products, collections) vs `originalPrice` (products/:id, categories/:id) — normalize to one. */

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import Link from "next/link";
 import { Heart, Leaf, Trash2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
@@ -20,11 +20,11 @@ export function CartItemRow({ line }: { line: CartLine }) {
         href={`/product/${line.product.id}`}
         className="relative h-[70px] w-[70px] shrink-0 overflow-hidden rounded-[14px] bg-[#f6f6f0] xs:h-[82px] xs:w-[82px]"
       >
-        <Image src={line.product.photo} alt={displayName} fill sizes="82px" className="object-cover" />
+        <SafeRemoteImage src={line.product.photo} alt={displayName} fill sizes="82px" className="object-cover" fallbackClassName="object-contain opacity-40 p-2" />
       </Link>
       <div className="min-w-[150px] flex-1">
         <Link href={`/product/${line.product.id}`} className="text-[15px] font-extrabold leading-[1.25] text-ink">
-          {displayName}
+          {line.product.name}
         </Link>
         <div className="mt-[2px] text-[12.5px] text-muted">
           {line.variant.label} · {line.product.brand}

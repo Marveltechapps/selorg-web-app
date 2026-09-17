@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import Link from "next/link";
 import { ShoppingCart, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -56,17 +56,18 @@ export function CartDrawer() {
                   className="flex items-center gap-3 rounded-[14px] border border-line bg-white p-2.5"
                 >
                   <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[11px] bg-[#f6f6f0]">
-                    <Image
+                    <SafeRemoteImage
                       src={l.product.photo}
                       alt={productDisplayName(l.product.name)}
                       fill
                       sizes="56px"
                       className="object-cover"
+                      fallbackClassName="object-contain opacity-40 p-1.5"
                     />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="text-[13.5px] font-bold leading-tight">
-                      {productDisplayName(l.product.name)}
+                      {l.product.name}
                     </div>
                     <div className="text-[11.5px] text-muted">{l.variant.label}</div>
                     <div className="mt-0.5 text-sm font-extrabold">{formatMoney(l.lineTotal)}</div>
