@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
 import { useCategories } from "@/context/CategoriesContext";
+import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import { categoryHref } from "@/lib/categories";
 
 export function HomeSidebar() {
@@ -36,7 +36,9 @@ export function HomeSidebar() {
                 className="relative h-[30px] w-[30px] shrink-0 overflow-hidden rounded-full"
                 style={{ background: c.bg }}
               >
-                <Image src={c.photo} alt="" fill sizes="30px" className="object-cover" />
+                {c.photo ? (
+                  <SafeRemoteImage src={c.photo} alt="" fill sizes="30px" className="object-cover" fallbackClassName="object-contain opacity-40 p-1" />
+                ) : null}
               </span>
               <span className="min-w-0 flex-1 truncate">{c.name}</span>
             </Link>

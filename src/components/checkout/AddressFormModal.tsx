@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import type { AddressFormValues, AddressType } from "@/types";
 import { isValidLatitude, isValidLongitude } from "@/services/locationService";
+import { storeService } from "@/services/storeService";
 import type { LocationMapSelection } from "./LocationMapPicker";
 
 const LocationMapPicker = dynamic(
@@ -126,6 +127,14 @@ export function AddressFormModal() {
     setSaving(true);
     setFormError(null);
     try {
+      const check = await storeService.assignStore(values.latitude!, values.longitude!);
+      if (!check.serviceable) {
+        setFormError(
+          check.message ||
+            "We don't deliver to this location yet. Pick an address inside our service area.",
+        );
+        return;
+      }
       if (editingId) {
         await updateAddress(editingId, values);
       } else {

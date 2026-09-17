@@ -64,7 +64,7 @@ export function ProductCard({ product }: { product: Product }) {
         </div>
 
         <div className="line-clamp-2 h-[2.56em] text-[12.5px] font-bold leading-[1.28] text-ink sm:text-[13.5px]">
-          {displayName}
+          {product.name}
         </div>
 
         <div className="flex h-[38px] items-end justify-between gap-1.5">

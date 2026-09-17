@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
+import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import Link from "next/link";
 import { Bell, LayoutGrid, Package, Search, ShoppingCart, Tag, User, Zap } from "lucide-react";
 import { useState, useRef, useEffect, type FormEvent, type KeyboardEvent, type RefObject } from "react";
@@ -411,7 +412,7 @@ function HeaderLive() {
                   )}
                   style={{ background: c.bg }}
                 >
-                  <Image src={c.photo} alt="" fill sizes="52px" className="object-cover" />
+                  <SafeRemoteImage src={c.photo} alt="" fill sizes="52px" className="object-cover" fallbackClassName="object-contain opacity-40 p-1" />
                 </span>
                 <span
                   className={cn(
