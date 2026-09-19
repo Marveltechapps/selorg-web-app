@@ -54,11 +54,8 @@ export default async function CategoryPage({
     <CategoryClient
       category={category}
       products={real.products}
-      subcategories={real.subcategories.map((s) => ({
-        name: s.name,
-        slug: s.slug,
-        bannerImage: s.bannerImage || s.imageUrl || "",
-      }))}
+      subcategories={real.subcategories}
+      pagination={real.pagination}
     />
   );
 }

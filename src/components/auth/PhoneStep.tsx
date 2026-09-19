@@ -118,8 +118,8 @@ export function PhoneStep() {
             ref={identifierRef}
             value={auth.phone}
             onChange={(e) => setAuthPhone(e.target.value)}
-            placeholder="you@email.com"
-            className="h-full min-w-0 flex-1 border-none bg-transparent text-[15px] font-semibold outline-none min-[560px]:text-base"
+            placeholder="Enter your email"
+            className="h-full min-w-0 flex-1 border-none bg-transparent text-[15px] font-semibold outline-none placeholder:text-[13px] placeholder:font-medium min-[560px]:text-base min-[560px]:placeholder:text-[13.5px]"
           />
         </div>
       ) : (
@@ -136,8 +136,8 @@ export function PhoneStep() {
             value={auth.phone}
             onChange={(e) => setAuthPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
             inputMode="numeric"
-            placeholder="Mobile number"
-            className="h-full min-w-0 flex-1 border-none bg-transparent px-3 text-[15px] font-semibold outline-none min-[560px]:px-3.5 min-[560px]:text-base"
+            placeholder="Enter your phone number"
+            className="h-full min-w-0 flex-1 border-none bg-transparent px-2.5 text-[15px] font-semibold outline-none placeholder:text-[13px] placeholder:font-medium min-[560px]:px-3 min-[560px]:text-base min-[560px]:placeholder:text-[13.5px]"
           />
         </div>
       )}

@@ -53,11 +53,15 @@ export function ProductCard({ product }: { product: Product }) {
 
       <div className="flex flex-col gap-1.5 p-2.5 pb-3 sm:p-3 sm:pb-3.5">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold leading-none text-muted sm:text-[11.5px]">
-          <span className="inline-flex items-center gap-0.5 text-warn">
-            <Star size={11} className="fill-current" strokeWidth={0} />
-            {(product.rating ?? 0).toFixed(1)}
-          </span>
-          <span className="opacity-40">·</span>
+          {product.rating != null ? (
+            <>
+              <span className="inline-flex items-center gap-0.5 text-warn">
+                <Star size={11} className="fill-current" strokeWidth={0} />
+                {product.rating.toFixed(1)}
+              </span>
+              <span className="opacity-40">·</span>
+            </>
+          ) : null}
           <span className="min-w-0 truncate">
             {product.sub?.trim() || product.unit}
           </span>

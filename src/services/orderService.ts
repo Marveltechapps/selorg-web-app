@@ -39,6 +39,9 @@ export interface CreateOrderInput {
   customerName?: string;
   customerEmail?: string;
   customerPhone?: string;
+  /** `now` or `today:slot-1` / `tomorrow:slot-3`. */
+  deliverySlotOptionId?: string;
+  deliveryMode?: "express" | "scheduled";
 }
 
 export interface ApiOrder {

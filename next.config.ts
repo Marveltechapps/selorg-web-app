@@ -55,6 +55,12 @@ const nextConfig: NextConfig = {
         hostname: "**.cloudfront.net",
         pathname: "/**",
       },
+      // Mastersheet / CMS sample & production asset host used in Banner/Category URLs
+      {
+        protocol: "https",
+        hostname: "cdn.selorg.com",
+        pathname: "/**",
+      },
     ],
   },
 };

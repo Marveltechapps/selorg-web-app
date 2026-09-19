@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { Leaf, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { PRICE_BANDS, RATING_BANDS, type ProductFilters } from "@/lib/products";
+import type { CategorySubcategory } from "@/services/categoryService";
 import type { Category } from "@/types";
 
 const MARK_BASE =
@@ -13,8 +15,8 @@ function Mark({ checked }: { checked: boolean }) {
 }
 
 export interface CategoryFilterCounts {
+  /** Exact total products in the category (backend pagination total). */
   all: number;
-  subcat: Record<string, number>;
   price: Record<string, number>;
   rating: Record<number, number>;
   inStock: number;
@@ -26,23 +28,25 @@ export function CategoryFilters({
   filters,
   setFilters,
   counts,
+  subcategories = [],
   hasRatings = true,
-  hasSubcategories = true,
   bare = false,
+  activeSubcategoryId = null,
 }: {
   category: Category;
   filters: ProductFilters;
   setFilters: (filters: ProductFilters) => void;
   counts: CategoryFilterCounts;
+  /** Master-sheet subcategories with exact backend product counts. */
+  subcategories?: CategorySubcategory[];
   /** selorg-service has no rating field on real products — hide this block rather than show a dead-end filter. */
   hasRatings?: boolean;
-  /** Some real category responses don't link products back to a subcategory — hide the list rather than show a dead-end filter. */
-  hasSubcategories?: boolean;
   /** Drop the card chrome when the panel is already inside a surface (the mobile filter sheet). */
   bare?: boolean;
+  /** Id of the subcategory being viewed; `null` highlights "All products". */
+  activeSubcategoryId?: string | null;
 }) {
   const hasFilters =
-    !!filters.subcat ||
     filters.prices.length > 0 ||
     filters.inStockOnly ||
     filters.offerOnly ||
@@ -57,6 +61,11 @@ export function CategoryFilters({
     });
   };
 
+  const categorySegment = encodeURIComponent(category.slug || category.id);
+  const allActive = !activeSubcategoryId;
+  const navItemClass =
+    "flex items-center justify-between gap-[9px] rounded-[9px] px-[9px] py-2 text-left text-[12.5px]";
+
   return (
     <div className={cn(bare ? "" : "rounded-app border border-line bg-white p-[14px]")}>
       {bare ? null : (
@@ -67,35 +76,38 @@ export function CategoryFilters({
       )}
 
       <div className="mb-[14px] flex flex-col gap-0.5 border-b border-line pb-3">
-        <button
-          onClick={() => setFilters({ ...filters, subcat: null })}
+        <Link
+          href={`/category/${categorySegment}`}
+          prefetch={false}
           className={cn(
-            "flex items-center justify-between gap-[9px] rounded-[9px] px-[9px] py-2 text-left text-[12.5px]",
-            filters.subcat === null
+            navItemClass,
+            allActive
               ? "bg-accent-tint font-extrabold text-accent-dark"
               : "font-semibold text-ink hover:bg-black/5",
           )}
         >
           All products
           <span className="text-[11px] text-muted">{counts.all}</span>
-        </button>
-        {hasSubcategories
-          ? category.subs.map((sub) => (
-              <button
-                key={sub}
-                onClick={() => setFilters({ ...filters, subcat: filters.subcat === sub ? null : sub })}
-                className={cn(
-                  "flex items-center justify-between gap-[9px] rounded-[9px] px-[9px] py-2 text-left text-[12.5px]",
-                  filters.subcat === sub
-                    ? "bg-accent-tint font-extrabold text-accent-dark"
-                    : "font-semibold text-ink hover:bg-black/5",
-                )}
-              >
-                {sub}
-                <span className="text-[11px] text-muted">{counts.subcat[sub] ?? 0}</span>
-              </button>
-            ))
-          : null}
+        </Link>
+        {subcategories.map((sub) => {
+          const active = sub.id === activeSubcategoryId;
+          return (
+            <Link
+              key={sub.id}
+              href={`/category/${categorySegment}/sub/${encodeURIComponent(sub.slug)}`}
+              prefetch={false}
+              className={cn(
+                navItemClass,
+                active
+                  ? "bg-accent-tint font-extrabold text-accent-dark"
+                  : "font-semibold text-ink hover:bg-black/5",
+              )}
+            >
+              {sub.name}
+              <span className="text-[11px] text-muted">{sub.productCount}</span>
+            </Link>
+          );
+        })}
       </div>
 
       <div
@@ -108,7 +120,7 @@ export function CategoryFilters({
         {hasFilters ? (
           <button
             onClick={() =>
-              setFilters({ subcat: null, prices: [], inStockOnly: false, offerOnly: false, minRating: null })
+              setFilters({ prices: [], inStockOnly: false, offerOnly: false, minRating: null })
             }
             className="text-[12.5px] font-bold text-warn"
           >

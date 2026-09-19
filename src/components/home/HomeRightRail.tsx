@@ -13,7 +13,8 @@ export function HomeRightRail() {
   const { wallet } = useWallet();
   const { activeOrder: contextActiveOrder, orders } = useOrders();
 
-  const isLoggedIn = authReady && auth.loggedIn;
+  const isLoggedIn = authReady && auth.loggedIn && Boolean(profile.name.trim());
+  const firstName = profile.name.trim().split(" ")[0] || "";
 
   // Prefer API active order; fall back to first settled in-flight order from the list.
   // Never show unpaid gateway drafts or the empty "Track Your Order" shell.
@@ -37,7 +38,7 @@ export function HomeRightRail() {
           </span>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[15px] font-extrabold">
-              {isLoggedIn ? `Hi, ${profile.name.split(" ")[0]}` : "Welcome"}
+              {isLoggedIn ? `Hi, ${firstName}` : "Welcome"}
             </div>
             <div className="truncate text-xs opacity-90">
               {isLoggedIn ? "Great to see you again" : "Sign in for faster checkout"}
@@ -45,19 +46,21 @@ export function HomeRightRail() {
           </div>
         </div>
 
-        <Link
-          href="/account/wallet"
-          className="mt-3.5 flex min-w-0 items-center gap-2.5 rounded-xl bg-white/[.14] px-3.5 py-3 text-left"
-        >
-          <Wallet size={18} className="shrink-0" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13.5px] font-extrabold text-white">Selorg Wallet</span>
-            <span className="block truncate text-[11.5px] opacity-90">
-              {isLoggedIn ? `Balance ${formatMoney(wallet.balance)}` : "Sign in to see your balance"}
+        {isLoggedIn ? (
+          <Link
+            href="/account/wallet"
+            className="mt-3.5 flex min-w-0 items-center gap-2.5 rounded-xl bg-white/[.14] px-3.5 py-3 text-left"
+          >
+            <Wallet size={18} className="shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13.5px] font-extrabold text-white">Selorg Wallet</span>
+              <span className="block truncate text-[11.5px] opacity-90">
+                Balance {formatMoney(wallet.balance)}
+              </span>
             </span>
-          </span>
-          <span className="shrink-0 text-[15px] opacity-80">›</span>
-        </Link>
+            <span className="shrink-0 text-[15px] opacity-80">›</span>
+          </Link>
+        ) : null}
 
         <Link
           href={isLoggedIn ? "/account/profile" : "/auth"}

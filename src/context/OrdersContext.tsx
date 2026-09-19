@@ -183,7 +183,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const { addresses, selectedAddr } = useAddresses();
   const { profile } = useAuth();
   const { refreshWallet, clearWalletCheckoutFlag } = useWallet();
-  const { paymentMethod } = useCheckout();
+  const { paymentMethod, slot, receiver } = useCheckout();
   const { resetToken } = useAccountReset();
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -326,7 +326,11 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
               addressId: address.id,
               paymentMethodType: payType as "card" | "upi" | "cash" | "wallet" | "digital",
               couponCode: couponApplied?.code,
-              customerName: profile.name || undefined,
+              customerName: receiver.name.trim() || profile.name || undefined,
+              customerPhone: receiver.phone.trim() || undefined,
+              deliveryNotes: receiver.note.trim() || undefined,
+              deliverySlotOptionId: slot || "now",
+              deliveryMode: slot && slot !== "now" ? "scheduled" : "express",
             },
             { idempotencyKey: placeIdempotencyKeyRef.current },
           );
@@ -373,8 +377,12 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       lines,
       paymentMethod,
       profile.name,
+      receiver.name,
+      receiver.note,
+      receiver.phone,
       refreshWallet,
       selectedAddr,
+      slot,
       totals,
     ],
   );

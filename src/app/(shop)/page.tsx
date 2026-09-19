@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { homeService } from "@/services/homeService";
-import type { HomeBanner, HomeCategory, HomeLifestyleItem } from "@/services/homeService";
+import type { HomeBanner, HomeLifestyleItem } from "@/services/homeService";
 import { PromoStrip, TrustGrid } from "@/components/home/PromoStrip";
 import { CouponStrip } from "@/components/home/CouponStrip";
 import { HomeSidebar } from "@/components/home/HomeSidebar";
@@ -21,11 +21,9 @@ export const dynamic = "force-dynamic";
 /**
  * The home page is fully CMS-driven: `/customer/home` returns an ordered
  * `sectionDefinitions` list plus a `sections{}` map that only inlines
- * categories/banners/lifestyle content. Anything else (product carousels)
- * has no flat products array on that payload — each must be resolved via a
- * separate `/sections/:key/products` call. There is no "flash deals" /
- * "bestsellers" concept computed from sales data anywhere in the backend;
- * whatever sections render here are exactly what an admin configured.
+ * banners/lifestyle content. Product carousels are resolved via
+ * `/sections/:key/products`. Category browsing lives in the left sidebar /
+ * mobile nav — the home "Shop by Category" rail is intentionally omitted.
  */
 async function resolveSections(): Promise<{ sections: ResolvedHomeSection[]; loaded: boolean }> {
   const home = await homeService.getHome();
@@ -33,15 +31,49 @@ async function resolveSections(): Promise<{ sections: ResolvedHomeSection[]; loa
 
   const resolved = await Promise.all(
     home.sectionDefinitions.map(async (def): Promise<ResolvedHomeSection | null> => {
+      // Drop the CMS categories rail — sidebar / mobile strip cover browsing.
+      // Also hide the Moringa home promo banner.
+      if (
+        def.key === "categories" ||
+        /shop\s*by\s*categor/i.test(def.label || "") ||
+        /^categor/i.test(def.key) ||
+        /moringa/i.test(def.key) ||
+        /moringa/i.test(def.label || "")
+      ) {
+        return null;
+      }
+
       const inline = home.sections[def.key];
 
       if (inline && inline.length > 0) {
-        const first = inline[0] as HomeBanner | HomeCategory | HomeLifestyleItem;
+        const first = inline[0] as HomeBanner | HomeLifestyleItem | { slug?: string };
         if ("slot" in first) {
-          return { key: def.key, label: def.label, kind: "banners", items: inline as HomeBanner[] };
+          // Scroll promo row ships three creatives (Ban-047 / Ban-046 / Ban-048);
+          // keep only the two fruit banners and drop the vegetable-bag one.
+          // Local creatives replace Ban-046 / Ban-047 only — hero/honey/other CMS art untouched.
+          const fruitPromoArt: Record<string, string> = {
+            "Ban-046": "/banners/fresh-produce.png",
+            "Ban-047": "/banners/freshly-picked.png",
+          };
+          const filtered = (inline as HomeBanner[]).filter((b) => b.bannerId !== "Ban-048");
+          const items = filtered.map((b, i) => {
+            const byId = b.bannerId ? fruitPromoArt[b.bannerId] : undefined;
+            // Mid scroll row fallback when bannerId is absent from the payload.
+            const byRow =
+              !byId && def.key === "banner_scroll_mid_row" && filtered.length === 2
+                ? i === 0
+                  ? fruitPromoArt["Ban-046"]
+                  : fruitPromoArt["Ban-047"]
+                : undefined;
+            const art = byId || byRow;
+            return art ? { ...b, imageUrl: art, bannerImageUrl: art } : b;
+          });
+          if (items.length === 0) return null;
+          return { key: def.key, label: def.label, kind: "banners", items };
         }
+        // Category-shaped payloads (have slug) — never render on home.
         if ("slug" in first) {
-          return { key: def.key, label: def.label, kind: "categories", items: inline as HomeCategory[] };
+          return null;
         }
         return { key: def.key, label: def.label, kind: "lifestyle", items: inline as HomeLifestyleItem[] };
       }
@@ -76,7 +108,15 @@ async function resolveSections(): Promise<{ sections: ResolvedHomeSection[]; loa
  * as its own single-banner section (`banner_sub_moringa_banner`, `banner_sub_honey_banner`,
  * …), which would otherwise paint one lonely third-width card per row. Consecutive non-hero
  * banner sections are therefore collapsed into one section so they lay out as a single row.
+ * The Ban-046 / Ban-047 fruit pair stays isolated so its responsive 2-up grid is not mixed
+ * with honey / other single promos.
  */
+function isFruitPromoSection(section: ResolvedHomeSection): boolean {
+  if (section.kind !== "banners" || section.items.length === 0) return false;
+  if (section.key === "banner_scroll_mid_row") return true;
+  return section.items.every((b) => b.bannerId === "Ban-046" || b.bannerId === "Ban-047");
+}
+
 function mergePromoBanners(sections: ResolvedHomeSection[]): ResolvedHomeSection[] {
   const merged: ResolvedHomeSection[] = [];
 
@@ -85,8 +125,10 @@ function mergePromoBanners(sections: ResolvedHomeSection[]): ResolvedHomeSection
     const mergeable =
       section.kind === "banners" &&
       !isHeroSection(section) &&
+      !isFruitPromoSection(section) &&
       previous?.kind === "banners" &&
-      !isHeroSection(previous);
+      !isHeroSection(previous) &&
+      !isFruitPromoSection(previous);
 
     if (mergeable && previous.kind === "banners" && section.kind === "banners") {
       merged[merged.length - 1] = { ...previous, items: [...previous.items, ...section.items] };

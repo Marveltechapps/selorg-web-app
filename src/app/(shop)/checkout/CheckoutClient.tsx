@@ -58,6 +58,10 @@ export function CheckoutClient() {
       showToast("Please select a delivery address before placing your order.");
       return;
     }
+    if (!slot) {
+      showToast("Please select Instant or Schedule delivery before placing your order.");
+      return;
+    }
     // COD and zero-due carts (full wallet / full coupon) skip the gateway UI.
     // Place the order here so failures surface as toasts instead of the old
     // /checkout/payment?direct=1 path (blank page + silent redirect on error).

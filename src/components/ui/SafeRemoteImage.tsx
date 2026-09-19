@@ -9,7 +9,7 @@ const PLACEHOLDER = "/selorg-logo.png";
 /** True for Selorg S3/CloudFront URLs — optimizer proxying these can 5xx and
  *  abort the RSC Suspense stream ("server could not finish this Suspense boundary"). */
 export function isSelorgCdnUrl(src: string): boolean {
-  return /cloudfront\.net|amazonaws\.com/i.test(src);
+  return /cloudfront\.net|amazonaws\.com|cdn\.selorg\.com/i.test(src);
 }
 
 type SafeRemoteImageProps = Omit<ImageProps, "src" | "alt"> & {

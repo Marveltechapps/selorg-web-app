@@ -88,17 +88,22 @@ export interface CategoryProductsParams {
   subcategory?: string;
 }
 
+export interface CategorySubcategory {
+  id: string;
+  name: string;
+  slug: string;
+  /** Exact count computed backend-side from the full catalog (not page-limited). */
+  productCount: number;
+  imageUrl: string;
+  bannerImage?: string;
+  bannerId?: string;
+  bannerVideo?: string;
+  youtubeUrl?: string;
+}
+
 export interface CategoryProductsResult {
   category: { id: string; name: string; slug: string; imageUrl: string; bannerImage?: string };
-  subcategories: {
-    id: string;
-    name: string;
-    slug: string;
-    productCount: number;
-    imageUrl: string;
-    bannerImage?: string;
-    bannerId?: string;
-  }[];
+  subcategories: CategorySubcategory[];
   products: Product[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }
@@ -158,6 +163,8 @@ export const categoryService = {
         imageUrl: s.imageUrl || s.cardImageUrl || s.thumbnailUrl || "",
         bannerImage: s.bannerImage || undefined,
         bannerId: s.bannerId || undefined,
+        bannerVideo: s.bannerVideo || undefined,
+        youtubeUrl: s.youtubeUrl || undefined,
       })),
       products,
       pagination: result.pagination,

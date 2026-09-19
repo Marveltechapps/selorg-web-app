@@ -22,6 +22,8 @@ export interface HomeCategory {
 
 export interface HomeBanner {
   _id: string;
+  /** Master Sheet / CMS code (e.g. Ban-046). Present at runtime even when optional in older payloads. */
+  bannerId?: string;
   slot: string;
   presentationMode: "single" | "carousel";
   title?: string;

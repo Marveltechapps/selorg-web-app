@@ -43,7 +43,7 @@ export function DialCodePicker({
         onClick={() => setDialOpen(!dialOpen)}
         aria-label={`Country code ${current.d}`}
         aria-expanded={dialOpen}
-        className="flex h-full items-center gap-1.5 py-0 pl-3 pr-2.5 text-[14px] font-bold min-[560px]:gap-2 min-[560px]:pl-3.5 min-[560px]:pr-3 min-[560px]:text-[15px]"
+        className="flex h-full items-center gap-1 py-0 pl-2.5 pr-2 text-[13.5px] font-bold min-[560px]:gap-1.5 min-[560px]:pl-3 min-[560px]:pr-2.5 min-[560px]:text-[14px]"
       >
         <CountryFlag iso={current.iso} className="h-[14px] w-[20px]" />
         <span className="tabular-nums">{current.d}</span>

@@ -29,7 +29,6 @@ export function decorateProduct(
 }
 
 export interface ProductFilters {
-  subcat: string | null;
   prices: string[];
   inStockOnly: boolean;
   offerOnly: boolean;
@@ -45,14 +44,14 @@ export const PRICE_BANDS = [
 
 export const RATING_BANDS = [4, 3, 2] as const;
 
+// Subcategory filtering is intentionally NOT done here — it is server-side via
+// `GET /categories/:slug/products?subcategory=` on the subcategory page, so it
+// always covers the full catalog rather than whichever page happens to be loaded.
 export function filterProducts(
   products: Product[],
   filters: Partial<ProductFilters>,
 ): Product[] {
   let list = products;
-  if (filters.subcat) {
-    list = list.filter((p) => p.sub === filters.subcat);
-  }
   if (filters.prices && filters.prices.length > 0) {
     const bands = PRICE_BANDS.filter((b) => filters.prices!.includes(b.id));
     list = list.filter((p) => bands.some((b) => b.test(p.price)));

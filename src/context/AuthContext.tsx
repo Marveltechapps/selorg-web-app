@@ -12,6 +12,7 @@ import {
 import * as authService from "@/services/authService";
 import { getSessionUser, getToken, onAuthChange } from "@/services/session";
 import { formatAuthError } from "@/lib/apiError";
+import { ApiError } from "@/services/api";
 import { isValidEmail, isValidPhone10, last10Digits } from "@/lib/validation";
 import { DIAL_CODES } from "@/lib/constants";
 import type {
@@ -106,15 +107,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [pendingProfileSave, setPendingProfileSave] = useState<UserProfile | null>(null);
   const [phoneLocked, setPhoneLocked] = useState(false);
 
+  // True while OTP succeeded but the user still has to enter their name.
+  // Hydrate must not flip loggedIn=true here — saveSession() after verify-otp
+  // would otherwise bounce /auth off the name card.
+  const pendingNameRef = useRef(false);
+
   // Restore a persisted session on mount / when it changes in another tab.
   useEffect(() => {
     const hydrate = () => {
       const token = getToken();
       const user = getSessionUser();
       if (token) {
-        // Token alone is enough to treat the session as authenticated. Requiring
-        // a cached user blob previously left CartContext / guards idle when the
-        // user cookie was missing or unreadable despite a valid token.
         if (user) {
           const restored: UserProfile = {
             name: user.name || "",
@@ -125,8 +128,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setProfileDraft(restored);
           setPhoneLocked(Boolean(user.phoneVerified && user.phone));
         }
-        setAuth((s) => ({ ...s, loggedIn: true }));
+        const hasName = Boolean(user?.name?.trim());
+        if (pendingNameRef.current || !hasName) {
+          pendingNameRef.current = true;
+          setSignup((s) => ({
+            ...s,
+            phone: user?.phone || s.phone,
+            email: user?.email || s.email,
+          }));
+          setAuth((s) => ({ ...s, loggedIn: false, step: "details" }));
+        } else {
+          setAuth((s) => ({ ...s, loggedIn: true }));
+        }
       } else {
+        pendingNameRef.current = false;
         setPhoneLocked(false);
         setAuth((s) => ({ ...s, loggedIn: false }));
       }
@@ -191,6 +206,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAuth((s) => ({ ...s, step: "otp", sessionId, submitting: false, resendAvailableAt }));
       warnIfUndelivered(deliveryStatus, devNote);
     } catch (err) {
+      if (err instanceof ApiError && (err.appCode === "PHONE_EXISTS" || err.appCode === "EMAIL_EXISTS")) {
+        setAuth((s) => ({ ...s, mode: "login", submitting: false }));
+        setSignupError(formatAuthError(err, "An account already exists. Please log in."));
+        return;
+      }
       setSignupError(formatAuthError(err, "Could not send the code. Please try again."));
       setAuth((s) => ({ ...s, submitting: false }));
     }
@@ -246,84 +266,102 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuth((s) => ({ ...s, step: "phone", otp: "", sessionId: "" }));
   }, []);
 
-  /** Verifies the OTP against selorg-service. Signup advances to the details
-   *  step; login logs the user straight in with the profile the server returns. */
+  const finishLoggedIn = useCallback((loaded: UserProfile, greeting: string) => {
+    pendingNameRef.current = false;
+    setProfile(loaded);
+    setProfileDraft(loaded);
+    setAuth((s) => ({ ...s, loggedIn: true, submitting: false, step: "phone", otp: "" }));
+    showToast(greeting);
+  }, [showToast]);
+
+  /** Verifies the OTP. Existing users with a name log in immediately.
+   *  New users / empty-name accounts stay on the name card (login or signup). */
   const verifyOtp = useCallback(async (): Promise<boolean> => {
     if (!auth.sessionId || !auth.otp) return false;
     setAuth((s) => ({ ...s, submitting: true }));
     try {
       const result = await authService.verifyOtp(auth.sessionId, auth.otp);
-      setAuth((s) => ({ ...s, submitting: false }));
-      if (auth.mode === "signup") {
-        setSignup((s) => ({ ...s, phone: result.user.phoneNumber || auth.phone }));
-        setAuth((s) => ({ ...s, step: "details" }));
-      } else {
-        let loadedProfile: UserProfile = {
-          name: result.user.name || "",
-          email: result.user.email || "",
-          phone: result.user.phoneNumber || "",
+      let loadedProfile: UserProfile = {
+        name: result.user.name || "",
+        email: result.user.email || "",
+        phone: result.user.phoneNumber || "",
+      };
+      try {
+        const fresh = await authService.getProfile();
+        loadedProfile = {
+          name: fresh.name || loadedProfile.name,
+          email: fresh.email || loadedProfile.email,
+          phone: fresh.phoneNumber || loadedProfile.phone,
         };
-        try {
-          const fresh = await authService.getProfile();
-          loadedProfile = {
-            name: fresh.name || loadedProfile.name,
-            email: fresh.email || loadedProfile.email,
-            phone: fresh.phoneNumber || loadedProfile.phone,
-          };
-        } catch {
-          // use profile from verify-otp response
-        }
+      } catch {
+        // use profile from verify-otp response
+      }
+
+      const needsName = result.isNewUser || auth.mode === "signup" || !loadedProfile.name.trim();
+      if (needsName) {
+        pendingNameRef.current = true;
+        setSignup((s) => ({
+          ...s,
+          phone: loadedProfile.phone || auth.phone,
+          email: loadedProfile.email || s.email,
+          name: loadedProfile.name || s.name,
+        }));
         setProfile(loadedProfile);
         setProfileDraft(loadedProfile);
-        setAuth((s) => ({ ...s, loggedIn: true }));
-        showToast(
-          loadedProfile.name
-            ? `Welcome back, ${loadedProfile.name.split(" ")[0]}!`
-            : "Welcome back!",
-        );
+        setAuth((s) => ({ ...s, submitting: false, step: "details" }));
+        return true;
       }
+
+      finishLoggedIn(
+        loadedProfile,
+        loadedProfile.name
+          ? `Welcome back, ${loadedProfile.name.split(" ")[0]}!`
+          : "Welcome back!",
+      );
       return true;
     } catch (err) {
       setAuth((s) => ({ ...s, submitting: false }));
       setOtpError(formatAuthError(err, "Incorrect or expired code. Please try again."));
       return false;
     }
-  }, [auth.mode, auth.otp, auth.phone, auth.sessionId, showToast]);
+  }, [auth.mode, auth.otp, auth.phone, auth.sessionId, finishLoggedIn]);
 
   const completeSignup = useCallback(async () => {
     if (!signup.name.trim()) {
-      setSignupError("Please enter your full name");
-      return;
-    }
-    if (signup.email && !isValidEmail(signup.email)) {
-      setSignupError("Enter a valid email address");
+      setSignupError("Please enter your name");
       return;
     }
     setSignupError("");
     const firstName = signup.name.trim().split(" ")[0] ?? signup.name.trim();
+    setAuth((s) => ({ ...s, submitting: true }));
+    pendingNameRef.current = false;
     try {
       const updated = await authService.updateProfile({
         name: signup.name.trim(),
-        email: signup.email || undefined,
       });
       const newProfile: UserProfile = {
         name: updated.name,
-        email: updated.email || "",
+        email: updated.email || signup.email || "",
         phone: updated.phoneNumber || `${dialCode} ${signup.phone || auth.phone}`,
       };
-      setProfile(newProfile);
-      setProfileDraft(newProfile);
-      setAuth((s) => ({ ...s, loggedIn: true }));
-      triggerAccountReset();
-      showToast(`Welcome to Selorg, ${firstName}!`);
+      const isSignup = auth.mode === "signup";
+      if (isSignup) triggerAccountReset();
+      finishLoggedIn(
+        newProfile,
+        isSignup ? `Welcome to Selorg, ${firstName}!` : `Welcome, ${firstName}!`,
+      );
     } catch (err) {
-      setSignupError(formatAuthError(err, "Could not save your details. Please try again."));
+      pendingNameRef.current = true;
+      setAuth((s) => ({ ...s, submitting: false }));
+      setSignupError(formatAuthError(err, "Could not save your name. Please try again."));
     }
-  }, [auth.phone, dialCode, showToast, signup, triggerAccountReset]);
+  }, [auth.mode, auth.phone, dialCode, finishLoggedIn, signup, triggerAccountReset]);
 
   const logout = useCallback(() => {
+    pendingNameRef.current = false;
     authService.logout();
     setAuth(INITIAL_AUTH);
+    setSignup(INITIAL_SIGNUP);
     setProfile({ name: "", email: "", phone: "" });
     setProfileDraft({ name: "", email: "", phone: "" });
     closeModal();

@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
 import { useCouponList } from "@/hooks/useCouponList";
+import { copyText } from "@/lib/clipboard";
 import { contentService, type FaqItem } from "@/services/contentService";
 import { OffersPageSkeleton } from "@/components/ui/page-skeletons";
 import type { Coupon } from "@/types";
@@ -50,12 +51,17 @@ function useOffersFaq(): FaqItem[] {
 export function OffersClient() {
   const router = useRouter();
   const { authReady, auth } = useAuth();
-  const { couponApplied, setCoupon, applyCoupon, totals } = useCart();
+  const { couponApplied, totals } = useCart();
   const { showToast } = useUI();
   const { coupons, loading: couponsLoading } = useCouponList(totals.sub);
   const faq = useOffersFaq();
 
   const isLoggedIn = authReady && auth.loggedIn;
+
+  const handleCopy = async (code: string) => {
+    const ok = await copyText(code);
+    showToast(ok ? `${code} copied` : "Could not copy — select the code manually");
+  };
 
   if (couponsLoading) {
     return <OffersPageSkeleton />;
@@ -165,9 +171,15 @@ export function OffersClient() {
                       ) : null}
 
                       <div className="mt-4 flex items-center gap-2">
-                        <div className="min-w-0 flex-1 truncate rounded-[10px] border border-dashed border-line px-2.5 py-2.5 text-center text-[12px] font-extrabold tracking-[0.5px] text-ink">
+                        <button
+                          type="button"
+                          onClick={() => void handleCopy(c.code)}
+                          className="min-w-0 flex-1 cursor-pointer truncate rounded-[10px] border border-dashed border-line px-2.5 py-2.5 text-center text-[12px] font-extrabold tracking-[0.5px] text-ink transition hover:border-accent hover:bg-accent-tint"
+                          aria-label={`Copy code ${c.code}`}
+                          title="Copy code"
+                        >
                           {c.code}
-                        </div>
+                        </button>
                         {applied ? (
                           <span className="shrink-0 rounded-full bg-accent-tint px-3 py-2 text-[12px] font-extrabold text-accent-dark">
                             Applied
@@ -175,13 +187,8 @@ export function OffersClient() {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => {
-                              setCoupon(c.code);
-                              void navigator.clipboard?.writeText(c.code);
-                              applyCoupon(c.code);
-                              showToast(`${c.code} copied`);
-                            }}
-                            className="shrink-0 rounded-full bg-accent-tint px-3 py-2 text-[12px] font-bold text-accent-dark"
+                            onClick={() => void handleCopy(c.code)}
+                            className="relative z-10 shrink-0 cursor-pointer rounded-full bg-accent px-3.5 py-2 text-[12px] font-bold text-white shadow-sm transition hover:bg-accent-dark active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25"
                           >
                             Copy Code
                           </button>

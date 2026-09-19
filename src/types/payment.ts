@@ -1,10 +1,20 @@
 export type PaymentMethod = "upi" | "card" | "netbanking" | "cod";
-export type DeliverySlotId = "now";
+
+/** Express (`now`) or a scheduled option id like `today:slot-1` / `tomorrow:slot-3`. */
+export type DeliverySlotId = string;
+
+export type DeliveryMode = "express" | "scheduled";
 
 export interface DeliverySlotOption {
   id: DeliverySlotId;
+  mode: DeliveryMode;
+  slotId: string | null;
   title: string;
   sub: string;
+  windowStart: string | null;
+  windowEnd: string | null;
+  surgeMultiplier?: number;
+  available?: boolean;
 }
 
 export interface ReceiverInfo {

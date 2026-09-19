@@ -15,38 +15,68 @@ import { useDelivery } from "@/context/DeliveryContext";
 import { filterProducts, sortProducts, PRICE_BANDS, RATING_BANDS, type ProductFilters } from "@/lib/products";
 import { SORT_OPTIONS, type SortOptionId } from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
+import { categoryService, type CategorySubcategory } from "@/services/categoryService";
 import type { Category, Product } from "@/types";
 
 const EMPTY_FILTERS: ProductFilters = {
-  subcat: null,
   prices: [],
   inStockOnly: false,
   offerOnly: false,
   minRating: null,
 };
 
-export type CategorySubBanner = {
-  name: string;
-  slug: string;
-  bannerImage?: string;
-};
+const PAGE_LIMIT = 50;
+
+interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+function dedupeById(items: Product[]): Product[] {
+  const seen = new Set<string>();
+  const out: Product[] = [];
+  for (const p of items) {
+    if (!p.id || seen.has(p.id)) continue;
+    seen.add(p.id);
+    out.push(p);
+  }
+  return out;
+}
 
 export function CategoryClient({
   category,
-  products,
+  products: initialProducts,
   subcategories = [],
+  pagination,
+  subcategory = null,
 }: {
   category: Category;
+  /** First page of products, fetched server-side from the Master Sheet catalog. */
   products: Product[];
-  /** Master-sheet subcategory banners — used when a subcategory filter is active. */
-  subcategories?: CategorySubBanner[];
+  /** Master-sheet subcategories with exact backend-computed product counts. */
+  subcategories?: CategorySubcategory[];
+  /** Backend pagination for the current (category or subcategory) product list. */
+  pagination: Pagination;
+  /** When set, this listing is a subcategory using the same category chrome. */
+  subcategory?: CategorySubcategory | null;
 }) {
   const [filters, setFilters] = useState<ProductFilters>(EMPTY_FILTERS);
   const [sort, setSort] = useState<SortOptionId>("popular");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [extraProducts, setExtraProducts] = useState<Product[]>([]);
+  const [page, setPage] = useState(pagination.page);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
   const { pricing } = useAppConfig();
   const { promiseText } = useDelivery();
   const etaLine = promiseText ? `Delivered in ${promiseText}` : "Fast delivery";
+
+  const products = useMemo(
+    () => dedupeById([...initialProducts, ...extraProducts]),
+    [initialProducts, extraProducts],
+  );
 
   const list = useMemo(
     () => sortProducts(filterProducts(products, filters), sort),
@@ -56,24 +86,51 @@ export function CategoryClient({
   const hasRatings = useMemo(() => products.some((p) => p.rating != null), [products]);
 
   const activeFilterCount =
-    (filters.subcat ? 1 : 0) +
     filters.prices.length +
     (filters.inStockOnly ? 1 : 0) +
     (filters.offerOnly ? 1 : 0) +
     (filters.minRating ? 1 : 0);
 
-  // Some real category responses don't link products back to a subcategory
-  // (see categoryService.getBySlug) — filtering by one would then silently
-  // return zero results, so hide the whole block rather than show a dead end.
-  const hasSubcategories = useMemo(
-    () => category.subs.some((sub) => products.some((p) => p.sub === sub)),
-    [category.subs, products],
-  );
+  const hasMore = page < pagination.totalPages;
 
+  async function loadMore() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    setLoadMoreError(false);
+    try {
+      const next = await categoryService.getBySlug(category.slug || category.id, {
+        subcategory: subcategory?.slug,
+        page: page + 1,
+        limit: PAGE_LIMIT,
+        sort: "sortOrder",
+      });
+      setExtraProducts((prev) => [...prev, ...next.products]);
+      setPage(next.pagination.page);
+    } catch {
+      setLoadMoreError(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  const categorySegment = encodeURIComponent(category.slug || category.id);
+  const categoryHref = `/category/${categorySegment}`;
+  const title = category.name;
+  const bannerImage = (
+    subcategory?.bannerImage ||
+    subcategory?.imageUrl ||
+    category.photo ||
+    ""
+  ).trim();
+  const categoryProductTotal = useMemo(() => {
+    if (!subcategory) return pagination.total;
+    const fromSubs = subcategories.reduce((n, s) => n + (s.productCount || 0), 0);
+    return fromSubs > 0 ? fromSubs : pagination.total;
+  }, [subcategory, subcategories, pagination.total]);
+
+  // Price-band / availability counts reflect the loaded catalog pages; the
+  // subcategory counts come from the backend and are always exact.
   const counts = useMemo(() => {
-    const subcat: Record<string, number> = {};
-    for (const p of products) subcat[p.sub] = (subcat[p.sub] ?? 0) + 1;
-
     const price: Record<string, number> = {};
     for (const band of PRICE_BANDS) {
       price[band.id] = products.filter((p) => band.test(p.price)).length;
@@ -85,25 +142,13 @@ export function CategoryClient({
     }
 
     return {
-      all: products.length,
-      subcat,
+      all: categoryProductTotal,
       price,
       rating,
       inStock: products.filter((p) => p.stock).length,
       onOffer: products.filter((p) => p.discount > 0).length,
     };
-  }, [products]);
-
-  /** Selected subcategory → its Master Sheet banner; else category photo. */
-  const bannerSrc = useMemo(() => {
-    if (filters.subcat) {
-      const match = subcategories.find(
-        (s) => s.name === filters.subcat || s.slug === filters.subcat,
-      );
-      if (match?.bannerImage?.trim()) return match.bannerImage.trim();
-    }
-    return category.photo?.trim() || "";
-  }, [filters.subcat, subcategories, category.photo]);
+  }, [products, categoryProductTotal]);
 
   return (
     <div className="wrap pb-14 pt-5">
@@ -111,28 +156,12 @@ export function CategoryClient({
         <Link href="/" className="cursor-pointer">
           Home
         </Link>{" "}
-        <span className="opacity-50">/</span>{" "}
-        {filters.subcat ? (
-          <>
-            <button
-              onClick={() => setFilters({ ...filters, subcat: null })}
-              className="cursor-pointer text-accent-dark"
-            >
-              {category.name}
-            </button>{" "}
-            <span className="opacity-50">/</span> <b className="text-ink">{filters.subcat}</b>
-          </>
-        ) : (
-          <b className="text-ink">{category.name}</b>
-        )}
+        <span className="opacity-50">/</span> <b className="text-ink">{category.name}</b>
       </div>
 
       <div className="mb-[18px] flex flex-wrap items-center justify-between gap-2.5">
-        <div>
-          <h1 className="font-sans text-[28px] font-extrabold tracking-[-0.7px]">{category.name}</h1>
-          <div className="mt-0.5 text-[13px] text-muted">
-            {products.length} products &middot; {etaLine}
-          </div>
+        <div className="text-[13px] text-muted">
+          {pagination.total} products &middot; {etaLine}
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -167,16 +196,17 @@ export function CategoryClient({
             filters={filters}
             setFilters={setFilters}
             counts={counts}
+            subcategories={subcategories}
             hasRatings={hasRatings}
-            hasSubcategories={hasSubcategories}
+            activeSubcategoryId={subcategory?.id ?? null}
           />
         </div>
 
         <div className="min-w-0">
           <div className="relative mb-[18px] flex min-h-[210px] items-stretch overflow-hidden rounded-[16px] bg-[#eef4e6]">
             <SafeRemoteImage
-              src={bannerSrc || undefined}
-              alt={filters.subcat ? `${filters.subcat} banner` : category.name}
+              src={bannerImage || undefined}
+              alt={title}
               fill
               sizes="(max-width: 1024px) 100vw, 60vw"
               className="object-cover"
@@ -194,11 +224,8 @@ export function CategoryClient({
               <div className="flex items-center gap-[7px] text-[11.5px] font-extrabold tracking-[1.4px] opacity-90">
                 <Leaf size={13} /> 100% CERTIFIED ORGANIC
               </div>
-              {filters.subcat ? (
-                <div className="mt-2.5 text-[12.5px] font-bold opacity-80">{category.name} /</div>
-              ) : null}
               <div className="font-sans text-[clamp(28px,3.4vw,40px)] font-extrabold leading-[1.03] tracking-[-1.2px]">
-                {filters.subcat ?? category.name}
+                {title}
               </div>
               <div className="mt-2 max-w-[430px] text-sm leading-[1.5] opacity-95">
                 Handpicked, quality-checked and delivered to your door
@@ -206,7 +233,7 @@ export function CategoryClient({
               </div>
               <div className="mt-4 flex flex-wrap gap-2.5">
                 <span className="rounded-[20px] bg-white px-[15px] py-2 text-[12.5px] font-extrabold text-accent-dark">
-                  {products.length} products
+                  {pagination.total} products
                 </span>
                 <span className="rounded-[20px] border border-white/30 bg-white/[.18] px-[15px] py-2 text-[12.5px] font-bold text-white">
                   Free delivery over {formatMoney(pricing.freeDeliveryThreshold)}
@@ -221,8 +248,18 @@ export function CategoryClient({
           {list.length === 0 ? (
             <EmptyState
               icon={PackageX}
-              title="No products match your filters"
-              subtitle="Try removing a filter or two."
+              title={
+                hasActiveFilters(filters)
+                  ? "No products match your filters"
+                  : subcategory
+                    ? "No products in this subcategory yet"
+                    : "No products in this category yet"
+              }
+              subtitle={
+                hasActiveFilters(filters)
+                  ? "Try removing a filter or two."
+                  : "Please check back soon — new stock is added regularly."
+              }
               action={
                 hasActiveFilters(filters) ? (
                   <button
@@ -231,11 +268,36 @@ export function CategoryClient({
                   >
                     Clear filters
                   </button>
+                ) : subcategory ? (
+                  <Link
+                    href={categoryHref}
+                    className="rounded-xl bg-accent px-[22px] py-[11px] text-sm font-bold text-white"
+                  >
+                    Browse all {category.name}
+                  </Link>
                 ) : undefined
               }
             />
           ) : (
-            <ProductGrid products={list} variant="full" />
+            <>
+              <ProductGrid products={list} variant="full" />
+              {hasMore ? (
+                <div className="mt-6 flex flex-col items-center gap-2">
+                  <button
+                    onClick={loadMore}
+                    disabled={loadingMore}
+                    className="rounded-xl border-[1.5px] border-accent bg-white px-8 py-3 text-sm font-extrabold text-accent-dark transition-colors hover:bg-accent-tint disabled:opacity-60"
+                  >
+                    {loadingMore ? "Loading…" : `Load more (${pagination.total - products.length} remaining)`}
+                  </button>
+                  {loadMoreError ? (
+                    <p className="text-[12.5px] font-semibold text-warn">
+                      Couldn&apos;t load more products. Please try again.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
           )}
         </div>
 
@@ -255,8 +317,9 @@ export function CategoryClient({
             filters={filters}
             setFilters={setFilters}
             counts={counts}
+            subcategories={subcategories}
             hasRatings={hasRatings}
-            hasSubcategories={hasSubcategories}
+            activeSubcategoryId={subcategory?.id ?? null}
           />
           <button
             onClick={() => setFiltersOpen(false)}
@@ -272,7 +335,6 @@ export function CategoryClient({
 
 function hasActiveFilters(filters: ProductFilters) {
   return (
-    !!filters.subcat ||
     filters.prices.length > 0 ||
     filters.inStockOnly ||
     filters.offerOnly ||
