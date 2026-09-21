@@ -141,7 +141,7 @@ export function PoliciesClient({ embedded = false }: { embedded?: boolean }) {
         <aside className={cn(!embedded && "min-[900px]:sticky min-[900px]:top-4 min-[900px]:self-start")}>
           <nav
             className={cn(
-              "flex gap-2 overflow-x-auto pb-1",
+              "no-scrollbar flex gap-2 overflow-x-auto pb-1",
               !embedded &&
                 "min-[900px]:flex-col min-[900px]:overflow-visible min-[900px]:rounded-2xl min-[900px]:border min-[900px]:border-line min-[900px]:bg-white min-[900px]:p-2",
             )}

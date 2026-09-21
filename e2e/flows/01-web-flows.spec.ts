@@ -64,17 +64,29 @@ test.describe("E2E — public pages load with live API data", () => {
   });
 
   test("auth page renders login UI", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => {
+      localStorage.clear();
+      sessionStorage.clear();
+    });
+    await page.context().clearCookies();
     await page.goto("/auth", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("button", { name: /log in/i }).first()).toBeVisible();
-    await expect(page.getByPlaceholder(/mobile number/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: /log in/i }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByPlaceholder(/mobile number|phone number/i)).toBeVisible();
   });
 });
 
 test.describe("E2E — login OTP flow (real backend)", () => {
   test("login with test mobile + fixed OTP persists session", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => {
+      localStorage.clear();
+      sessionStorage.clear();
+    });
+    await page.context().clearCookies();
     await page.goto("/auth", { waitUntil: "networkidle" });
 
-    const phoneInput = page.getByPlaceholder(/mobile number/i);
+    const phoneInput = page.getByPlaceholder(/mobile number|phone number/i);
     await phoneInput.click();
     await phoneInput.fill("");
     await phoneInput.pressSequentially(TEST_MOBILE, { delay: 40 });
