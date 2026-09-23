@@ -143,6 +143,7 @@ function toLocalOrder(raw: ApiOrder, profile: { name: string }): Order {
     })),
     stepTimes: toStepTimes(raw),
     stepNotes: toStepNotes(raw),
+    deliveryOtp: raw.deliveryOtp || undefined,
   };
 }
 

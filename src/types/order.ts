@@ -46,6 +46,8 @@ export interface Order {
   stepTimes?: Record<number, string>;
   /** Optional note per progress step from API `timeline[].note`. */
   stepNotes?: Record<number, string>;
+  /** 4-digit OTP the customer must share with the rider at delivery time. */
+  deliveryOtp?: string;
 }
 
 export interface OrderTimelineStep {

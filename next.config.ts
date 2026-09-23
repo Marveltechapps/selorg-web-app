@@ -28,8 +28,25 @@ const allowedDevOrigins = Array.from(
   new Set(["127.0.0.1", "localhost", ...envOrigins]),
 );
 
+const backendBase = (() => {
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/$/, "");
+  if (configured && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured)) {
+    return configured;
+  }
+  const port = process.env.NEXT_PUBLIC_API_PORT || "3333";
+  return `http://127.0.0.1:${port}`;
+})();
+
 const nextConfig: NextConfig = {
   allowedDevOrigins,
+  async rewrites() {
+    return [
+      {
+        source: "/api/v1/customer/:path*",
+        destination: `${backendBase}/api/v1/customer/:path*`,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

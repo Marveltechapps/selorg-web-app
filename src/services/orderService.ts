@@ -77,6 +77,7 @@ export interface ApiOrder {
     etaMin?: number;
   };
   timeline?: Array<{ status: string; timestamp?: string; note?: string }>;
+  deliveryOtp?: string;
 }
 
 interface ListOrdersEnvelope {

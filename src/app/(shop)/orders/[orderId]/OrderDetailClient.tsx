@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Download, MapPin, Receipt, Star } from "lucide-react";
+import { ArrowLeft, Download, MapPin, Receipt, ShieldCheck, Star } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useOrders } from "@/context/OrdersContext";
 import { decorateOrder, formatOrderRef } from "@/lib/orders";
@@ -169,6 +169,32 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
               <OrderTimeline steps={decorated.timeline} />
             )}
           </div>
+
+          {!decorated.cancelled && !decorated.isDelivered && order.deliveryOtp ? (
+            <div className="rounded-2xl border border-accent/30 bg-accent-tint p-[18px]">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+                  <ShieldCheck size={16} strokeWidth={2.5} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-extrabold text-ink">Delivery OTP</p>
+                  <p className="mt-0.5 text-[12px] leading-relaxed text-muted">
+                    Share this code with your delivery rider when they arrive
+                  </p>
+                  <div className="mt-2.5 flex items-center gap-2">
+                    {order.deliveryOtp.split("").map((digit, i) => (
+                      <span
+                        key={i}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-xl font-extrabold tracking-tight text-accent-dark shadow-sm ring-1 ring-accent/20"
+                      >
+                        {digit}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           {trackLive ? (
             <>

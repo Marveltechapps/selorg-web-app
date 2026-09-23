@@ -49,9 +49,13 @@ export function resolveApiBaseUrl(): string {
   ) {
     return configured;
   }
-  const { hostname, protocol } = window.location;
+  const { hostname } = window.location;
   if (hostname !== "localhost" && hostname !== "127.0.0.1") {
-    return `${protocol}//${hostname}:${DEFAULT_BACKEND_PORT}`;
+    // On LAN (e.g. 192.168.x.x), route through the Next.js rewrite proxy so
+    // API calls stay on the same HTTPS origin. This avoids mixed-content
+    // errors when `next dev --experimental-https` serves the frontend over
+    // HTTPS while the backend runs plain HTTP.
+    return "";
   }
   return configured?.replace(
     /^https?:\/\/localhost(?=:\d+|$)/i,

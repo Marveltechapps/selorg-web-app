@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Check, X } from "lucide-react";
+import { Check, X, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
@@ -26,6 +26,8 @@ interface OrderResultCardProps {
   secondaryAction: { label: string; href?: string; onClick?: () => void };
   /** Extra content between summary and actions (failed-only notes, etc.). */
   footerNote?: ReactNode;
+  /** 4-digit OTP the customer must share with the delivery rider. */
+  deliveryOtp?: string;
 }
 
 function ActionButton({
@@ -69,6 +71,7 @@ export function OrderResultCard({
   primaryAction,
   secondaryAction,
   footerNote,
+  deliveryOtp,
 }: OrderResultCardProps) {
   const isSuccess = variant === "success";
   const orderId = displayOrderId || order?.orderNumber || order?.id;
@@ -196,6 +199,34 @@ export function OrderResultCard({
               <div className="mt-2 flex justify-between gap-3 text-[15px] font-extrabold sm:text-base">
                 <span>{isSuccess ? "Total paid" : "Order total"}</span>
                 <span>{formatMoney(order.total)}</span>
+              </div>
+            </div>
+          ) : null}
+
+          {isSuccess && deliveryOtp ? (
+            <div className="mt-5 rounded-2xl border border-accent/30 bg-accent-tint px-4 py-4 sm:mt-6">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+                  <ShieldCheck size={16} strokeWidth={2.5} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-extrabold text-ink sm:text-[13.5px]">
+                    Delivery OTP
+                  </p>
+                  <p className="mt-0.5 text-[12px] leading-relaxed text-muted">
+                    Share this code with your delivery rider when they arrive
+                  </p>
+                  <div className="mt-2.5 flex items-center gap-2">
+                    {deliveryOtp.split("").map((digit, i) => (
+                      <span
+                        key={i}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-xl font-extrabold tracking-tight text-accent-dark shadow-sm ring-1 ring-accent/20"
+                      >
+                        {digit}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           ) : null}

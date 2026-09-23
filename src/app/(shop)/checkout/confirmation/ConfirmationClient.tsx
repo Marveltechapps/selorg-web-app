@@ -155,6 +155,7 @@ export function ConfirmationClient() {
       etaLabel="Estimated Arrival"
       etaValue={etaDisplay}
       transactionId={resolvedTxnId}
+      deliveryOtp={order.deliveryOtp}
       primaryAction={{ label: "Track order", href: `/orders/${order.id}` }}
       secondaryAction={{ label: "Continue shopping", href: "/" }}
     />
