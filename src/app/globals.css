@@ -1,0 +1,465 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #5e8c3a;
+  --color-accent-dark: #446a20;
+  --color-accent-tint: #eef4e6;
+  --color-ink: #1b1d17;
+  --color-muted: #6f7268;
+  --color-line: #e8e9e2;
+  --color-warn: #e4572e;
+  --color-star: #f5a623;
+
+  --radius-app: 16px;
+
+  --font-sans: var(--font-plus-jakarta), system-ui, sans-serif;
+
+  --breakpoint-xs: 520px;
+  --breakpoint-sm-alt: 560px;
+  --breakpoint-pdp: 900px;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: #ffffff;
+  }
+
+  a {
+    color: var(--color-accent-dark);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--color-accent);
+  }
+
+  input,
+  button,
+  select,
+  textarea {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+
+  ::-webkit-scrollbar {
+    height: 8px;
+    width: 9px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #d8d9cf;
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer utilities {
+  /* `.wrap` from the design source: max 1680 with 34px gutters, 15px below 560. */
+  .wrap {
+    width: 100%;
+    max-width: 1680px;
+    margin-inline: auto;
+    padding-inline: 34px;
+  }
+  @media (max-width: 560px) {
+    .wrap {
+      padding-inline: 15px;
+    }
+  }
+
+  /* Home desktop: hide the layout footer (home renders its own full-width Footer).
+     Keep shop-main scrollable — locking overflow here broke home scrolling because
+     `.page-slot` / `.home-shell` never received a bounded height. Side rails stay
+     sticky via their own `position: sticky`. */
+  .shop-main:has(.home-shell) > footer,
+  .shop-main:has(.page-skeleton) > footer {
+    display: none !important;
+  }
+
+  /* Footer always document-flow at the end of main — never sticky/fixed mid-page. */
+  .shop-main > footer {
+    position: static;
+    flex-shrink: 0;
+    margin-top: auto;
+  }
+
+  /* Product grids — equal cards in a row (2 → 3 → 5 → 6).
+     No outer border/bg: leftover empty tracks stay plain page background. */
+  .pgrid,
+  .pgrid-full {
+    display: grid;
+    gap: 0;
+    align-items: stretch;
+    width: 100%;
+    background: transparent;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (min-width: 561px) {
+    .pgrid,
+    .pgrid-full {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 900px) {
+    .pgrid,
+    .pgrid-full {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1221px) {
+    .pgrid,
+    .pgrid-full {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+    height: 0;
+  }
+
+  .skel {
+    background: linear-gradient(90deg, #eeefe7 25%, #f6f6f0 50%, #eeefe7 75%);
+    background-size: 760px 100%;
+    animation: shimmer 0.5s infinite linear;
+    border-radius: 12px;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -380px 0;
+  }
+  100% {
+    background-position: 380px 0;
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes drawerIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes authCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes authStepIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes authFieldIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes floatY {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes glowPulse {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.09);
+  }
+}
+
+@keyframes otpPop {
+  0% {
+    transform: scale(0.72);
+  }
+  60% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes badgePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  65% {
+    transform: scale(1.09);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes popIn {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translate3d(0, -12px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--confetti-x, 12px), 140px, 0) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+@keyframes happyFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes ringPulse {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+.animate-happyPop {
+  animation: popIn 0.55s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-confetti {
+  animation: confettiFall 2.4s ease-in infinite;
+}
+.animate-happyFloat {
+  animation: happyFloat 3.2s ease-in-out infinite;
+}
+.animate-ringPulse {
+  animation: ringPulse 1.8s ease-out infinite;
+}
+
+/* Live delivery map pins: black store/home dots, vehicle on the route. */
+.map-pin {
+  position: absolute;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.map-pin--home {
+  z-index: 2;
+}
+.map-pin--rider {
+  z-index: 3;
+}
+.map-pin__dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  height: 34px;
+  width: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #111;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+}
+.map-pin__vehicle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -70%);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.28));
+}
+@keyframes mapPinPulse {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+@keyframes mapHomeBob {
+  0%,
+  100% {
+    transform: translate(-50%, -50%);
+  }
+  50% {
+    transform: translate(-50%, calc(-50% - 7px));
+  }
+}
+@keyframes mapRiderDrive {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) rotate(-8deg);
+  }
+  50% {
+    transform: translate(-50%, calc(-50% - 3px)) rotate(8deg);
+  }
+}
+
+.animate-authCardIn {
+  animation: authCardIn 0.5s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-authStepIn {
+  animation: authStepIn 0.34s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-authFieldIn {
+  animation: authFieldIn 0.4s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-floatY {
+  animation: floatY 6s ease-in-out infinite;
+}
+.animate-glowPulse {
+  animation: glowPulse 7s ease-in-out infinite;
+}
+.animate-otpPop {
+  animation: otpPop 0.3s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-badgePop {
+  animation: badgePop 0.42s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-popIn {
+  animation: popIn 0.3s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-toastIn {
+  animation: toastIn 0.24s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-drawerIn {
+  animation: drawerIn 0.28s cubic-bezier(0.24, 0.9, 0.32, 1) both;
+}
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease both;
+}
+.animate-spin-slow {
+  animation: spin 0.5s linear infinite;
+}
+
+/* Paynimo hosted checkout: keep the gateway modal above the shop shell
+   (header / bottom nav) and avoid overflow clipping while it's open. */
+html.paynimo-open,
+body.paynimo-open {
+  overflow: visible !important;
+}
+html.paynimo-open body > div.flex.h-dvh {
+  overflow: visible !important;
+}
+html.paynimo-open #paynimocheckout,
+html.paynimo-open #paynimoCheckout,
+html.paynimo-open .paynimo-checkout,
+html.paynimo-open [id*="paynimo"],
+html.paynimo-open [id*="Paynimo"],
+html.paynimo-open iframe[src*="paynimo"],
+html.paynimo-open .modal,
+html.paynimo-open .modal-backdrop {
+  z-index: 100000 !important;
+}
+
+/* Leaflet div icons on the order-tracking map — drop the default white box. */
+.delivery-map-pin {
+  background: transparent;
+  border: none;
+}

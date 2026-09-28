@@ -1,0 +1,161 @@
+import type {
+  AppliedCoupon,
+  CartLine,
+  CartMap,
+  CartTotals,
+  CartVariantMap,
+  Product,
+} from "@/types";
+import { DELIVERY_FEE, FREE_DELIVERY_THRESHOLD, HANDLING_FEE } from "./constants";
+import { roundInr } from "./money";
+
+export function variantOf(product: Product, variantIndex?: number) {
+  return product.variants[variantIndex ?? 0] ?? product.variants[0]!;
+}
+
+/** One cart row per product + variant. A bare product id still means the first variant. */
+export function cartLineKey(productId: string, variantId?: string): string {
+  const vid = (variantId || productId).trim() || productId;
+  return `${productId}::${vid}`;
+}
+
+export function parseCartLineKey(key: string): { productId: string; variantId: string } {
+  const split = key.indexOf("::");
+  if (split === -1) return { productId: key, variantId: key };
+  const productId = key.slice(0, split);
+  const variantId = key.slice(split + 2) || productId;
+  return { productId, variantId };
+}
+
+export function qtyForVariant(cart: CartMap, productId: string, variantId?: string): number {
+  const vid = variantId || productId;
+  return cart[cartLineKey(productId, vid)] ?? cart[cartLineKey(vid, vid)] ?? cart[productId] ?? 0;
+}
+
+export function getCartLines(
+  cart: CartMap,
+  cartVariant: CartVariantMap,
+  products: Product[],
+): CartLine[] {
+  const lines: CartLine[] = [];
+  for (const [key, qty] of Object.entries(cart)) {
+    if (qty <= 0) continue;
+    const parsed = parseCartLineKey(key);
+    const product =
+      products.find((p) => p.id === parsed.productId) ??
+      products.find((p) => p.variants.some((v) => (v.variantId || p.id) === parsed.variantId));
+    if (!product) continue;
+    const byId = product.variants.findIndex((v) => v.variantId && v.variantId === parsed.variantId);
+    const variantIndex = byId >= 0 ? byId : (cartVariant[key] ?? cartVariant[product.id] ?? 0);
+    const variant = variantOf(product, variantIndex);
+    lines.push({
+      product,
+      variant,
+      variantIndex,
+      qty,
+      lineTotal: roundInr(variant.price * qty),
+      lineMrpTotal: roundInr(variant.mrp * qty),
+    });
+  }
+  return lines;
+}
+
+/** Pricing knobs — override with live values from AppConfigContext (real
+ *  selorg-service checkout config) once it has loaded; defaults match the
+ *  backend's own hardcoded fallback so the cart page matches what order-create
+ *  will actually charge even before the config request resolves. */
+export interface PricingConfig {
+  freeDeliveryThreshold: number;
+  deliveryFee: number;
+  handlingFee: number;
+}
+
+export const DEFAULT_PRICING_CONFIG: PricingConfig = {
+  freeDeliveryThreshold: FREE_DELIVERY_THRESHOLD,
+  deliveryFee: DELIVERY_FEE,
+  handlingFee: HANDLING_FEE,
+};
+
+export function calculateTotals(
+  lines: CartLine[],
+  couponApplied: AppliedCoupon | null,
+  walletUseAtCheckout: boolean,
+  walletBalance: number,
+  pricing: PricingConfig = DEFAULT_PRICING_CONFIG,
+): CartTotals {
+  const { freeDeliveryThreshold, deliveryFee, handlingFee } = pricing;
+  const count = lines.reduce((s, l) => s + l.qty, 0);
+  const sub = roundInr(lines.reduce((s, l) => s + l.lineTotal, 0));
+  const mrpSum = roundInr(lines.reduce((s, l) => s + l.lineMrpTotal, 0));
+  const discount = roundInr(mrpSum - sub);
+
+  // Coupon reduces the selling price only, and never below zero. The MRP gap
+  // is already included in `sub`, so it is not subtracted a second time.
+  // Cashback is credited after delivery, so it does not change the amount due.
+  const couponAmt = roundInr(
+    couponApplied && !couponApplied.isCashback ? Math.min(Math.max(0, couponApplied.amount), sub) : 0,
+  );
+
+  const delivery = sub === 0 || sub >= freeDeliveryThreshold ? 0 : roundInr(deliveryFee);
+  const handling = sub > 0 ? roundInr(handlingFee) : 0;
+
+  const payable = roundInr(Math.max(0, sub - couponAmt + delivery + handling));
+  const walletUsed = roundInr(
+    walletUseAtCheckout && sub > 0 ? Math.min(Math.max(0, walletBalance), payable) : 0,
+  );
+  const grand = roundInr(Math.max(0, payable - walletUsed));
+
+  const belowFree = sub > 0 && sub < freeDeliveryThreshold;
+
+  return {
+    count,
+    sub,
+    mrpSum,
+    discount,
+    couponAmt,
+    delivery,
+    handling,
+    payable,
+    walletUsed,
+    grand,
+    savings: discount + couponAmt,
+    hasCoupon: couponAmt > 0,
+    isCashback: Boolean(couponApplied?.isCashback),
+    usesWallet: walletUsed > 0,
+    hasSavings: discount + couponAmt > 0,
+    belowFree,
+    amtToFree: roundInr(Math.max(0, freeDeliveryThreshold - sub)),
+    freeDeliveryThreshold,
+  };
+}
+
+/**
+ * Replace the delivery charge and recompute payable, wallet, and grand.
+ * Zeroing `delivery` on an already-built total (free-delivery flag) must not
+ * leave the old fee inside the amount due.
+ */
+export function reconcileDelivery(
+  totals: CartTotals,
+  delivery: number,
+  walletUseAtCheckout: boolean,
+  walletBalance: number,
+): CartTotals {
+  const nextDelivery = roundInr(Math.max(0, delivery));
+  const payable = roundInr(Math.max(0, totals.sub - totals.couponAmt + nextDelivery + totals.handling));
+  const walletUsed = roundInr(
+    walletUseAtCheckout && totals.sub > 0 ? Math.min(Math.max(0, walletBalance), payable) : 0,
+  );
+  const grand = roundInr(Math.max(0, payable - walletUsed));
+  const belowFree = totals.sub > 0 && nextDelivery > 0 && totals.sub < totals.freeDeliveryThreshold;
+
+  return {
+    ...totals,
+    delivery: nextDelivery,
+    payable,
+    walletUsed,
+    grand,
+    usesWallet: walletUsed > 0,
+    belowFree,
+    amtToFree: belowFree ? roundInr(Math.max(0, totals.freeDeliveryThreshold - totals.sub)) : 0,
+  };
+}
