@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { homeService } from "@/services/homeService";
-import type { HomeBanner, HomeLifestyleItem } from "@/services/homeService";
+import type { HomeBanner, HomeCategory, HomeLifestyleItem } from "@/services/homeService";
 import { PromoStrip, TrustGrid } from "@/components/home/PromoStrip";
 import { CouponStrip } from "@/components/home/CouponStrip";
 import { HomeSidebar } from "@/components/home/HomeSidebar";
@@ -33,17 +33,30 @@ async function resolveSections(): Promise<{ sections: ResolvedHomeSection[]; loa
     home.sectionDefinitions.map(async (def): Promise<ResolvedHomeSection | null> => {
       // Drop the CMS categories rail — sidebar / mobile strip cover browsing.
       // Also hide the Moringa home promo banner.
-      if (
-        def.key === "categories" ||
-        /shop\s*by\s*categor/i.test(def.label || "") ||
-        /^categor/i.test(def.key) ||
-        /moringa/i.test(def.key) ||
-        /moringa/i.test(def.label || "")
-      ) {
+      if (def.key === "categories" || /moringa/i.test(def.key) || /moringa/i.test(def.label || "")) {
         return null;
       }
 
+      if (def.type === "tagline") {
+        const text = (def.taglineText || "").trim();
+        if (!text) return null;
+        return { key: def.key, label: def.label, kind: "announcement", text, link: def.link || undefined };
+      }
+
+      if (def.type === "super_category") {
+        const items = ((home.sections[def.key] || []) as HomeCategory[]).filter((item) => item?.name);
+        if (items.length === 0) return null;
+        return { key: def.key, label: def.label, kind: "categories", items };
+      }
+
       const inline = home.sections[def.key];
+
+      if (
+        (def.type === "banner_main" || def.type === "banner_sub" || def.type === "banner") &&
+        (!inline || inline.length === 0)
+      ) {
+        return null;
+      }
 
       if (inline && inline.length > 0) {
         const first = inline[0] as HomeBanner | HomeLifestyleItem | { slug?: string };
@@ -69,7 +82,7 @@ async function resolveSections(): Promise<{ sections: ResolvedHomeSection[]; loa
             return art ? { ...b, imageUrl: art, bannerImageUrl: art } : b;
           });
           if (items.length === 0) return null;
-          return { key: def.key, label: def.label, kind: "banners", items };
+          return { key: def.key, label: def.label, kind: "banners", items, layout: def.layout || undefined };
         }
         // Category-shaped payloads (have slug) — never render on home.
         if ("slug" in first) {
@@ -111,6 +124,17 @@ async function resolveSections(): Promise<{ sections: ResolvedHomeSection[]; loa
  * The Ban-046 / Ban-047 fruit pair stays isolated so its responsive 2-up grid is not mixed
  * with honey / other single promos.
  */
+function isFullWidthStrip(section: ResolvedHomeSection): boolean {
+  if (section.kind !== "banners") return false;
+  if (section.layout === "strip") return true;
+  if (section.layout) return false;
+  return section.key.startsWith("strip_");
+}
+
+function keepsItsLayout(section: ResolvedHomeSection): boolean {
+  return section.kind === "banners" && (section.layout === "scroll" || section.layout === "grid" || section.key.startsWith("scroll_"));
+}
+
 function isFruitPromoSection(section: ResolvedHomeSection): boolean {
   if (section.kind !== "banners" || section.items.length === 0) return false;
   if (section.key === "banner_scroll_mid_row") return true;
@@ -126,9 +150,13 @@ function mergePromoBanners(sections: ResolvedHomeSection[]): ResolvedHomeSection
       section.kind === "banners" &&
       !isHeroSection(section) &&
       !isFruitPromoSection(section) &&
+      !isFullWidthStrip(section) &&
+      !keepsItsLayout(section) &&
       previous?.kind === "banners" &&
       !isHeroSection(previous) &&
-      !isFruitPromoSection(previous);
+      !isFruitPromoSection(previous) &&
+      !isFullWidthStrip(previous) &&
+      !keepsItsLayout(previous);
 
     if (mergeable && previous.kind === "banners" && section.kind === "banners") {
       merged[merged.length - 1] = { ...previous, items: [...previous.items, ...section.items] };

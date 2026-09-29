@@ -13,6 +13,10 @@ export function isSelorgCdnUrl(src: string): boolean {
   return /cloudfront\.net|amazonaws\.com/i.test(src);
 }
 
+function isLocalUpload(src: string): boolean {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(src);
+}
+
 type SafeRemoteImageProps = Omit<ImageProps, "src" | "alt"> & {
   src?: string | null;
   alt: string;
@@ -47,7 +51,7 @@ export function SafeRemoteImage({
       {...rest}
       src={current}
       alt={alt}
-      unoptimized={isSelorgCdnUrl(current) || current === PLACEHOLDER}
+      unoptimized={isSelorgCdnUrl(current) || isLocalUpload(current) || current === PLACEHOLDER}
       className={cn(className, failed && fallbackClassName)}
       onError={(e) => {
         if (brokenSrc !== resolved) setBrokenSrc(resolved);

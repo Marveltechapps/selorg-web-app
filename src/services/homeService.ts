@@ -53,6 +53,10 @@ export interface HomeLifestyleItem {
 export interface HomeSectionDefinition {
   key: string;
   label: string;
+  type?: string | null;
+  taglineText?: string;
+  link?: string;
+  layout?: "" | "hero" | "strip" | "scroll" | "grid";
 }
 
 export interface HomePayload {
