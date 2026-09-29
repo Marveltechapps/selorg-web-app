@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MessageCircle, Phone, User, Wallet } from "lucide-react";
+import { RiderAvatar } from "@/components/orders/RiderAvatar";
 import { useAuth } from "@/context/AuthContext";
 import { useOrders } from "@/context/OrdersContext";
 import { useWallet } from "@/context/WalletContext";
@@ -154,13 +155,23 @@ function PartnerStatus({ orderId, statusIndex }: { orderId: string; statusIndex:
 
   if (!current.partner) {
     if (statusIndex >= 3) return null;
-    return <p className="mt-3 text-[12.5px] font-extrabold text-[#1f8a45]">Assigning the delivery partner</p>;
+    return (
+      <div className="mt-3 flex items-center gap-2.5">
+        <RiderAvatar pulse size={36} />
+        <p className="text-[12.5px] font-extrabold text-[#1f8a45]">Assigning your delivery partner</p>
+      </div>
+    );
   }
 
   const href = current.partner.phone ? `tel:${current.partner.phone.replace(/[^\d+]/g, "")}` : "";
   return (
     <div className="mt-3 border-t border-line pt-3">
-      <p className="text-[12.5px] font-extrabold text-[#1a1c16]">Your delivery partner is {current.partner.name}</p>
+      <div className="flex items-center gap-2.5">
+        <RiderAvatar size={36} />
+        <p className="text-[12.5px] font-extrabold text-[#1a1c16]">
+          I&apos;m {current.partner.name}, your delivery partner
+        </p>
+      </div>
       <div className="mt-2 flex gap-2">
         {href ? (
           <a

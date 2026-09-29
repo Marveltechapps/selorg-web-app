@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { OtpInput } from "@/components/ui/OtpInput";
-import { SignupStepper } from "./SignupStepper";
 
 function useResendCountdown(resendAvailableAt?: number) {
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -36,7 +35,6 @@ export function OtpStep() {
 
   return (
     <div className="animate-authStepIn">
-      {auth.mode === "signup" ? <SignupStepper step={2} /> : null}
       <h2 className="font-sans text-[20px] font-extrabold tracking-[-0.5px] min-[480px]:text-[22px]">
         {isEmail ? "Verify your email" : "Verify your number"}
       </h2>

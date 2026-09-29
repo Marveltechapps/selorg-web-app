@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Pencil } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { getProfile } from "@/services/authService";
 import { phoneInputDigits } from "@/lib/validation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -19,6 +21,19 @@ export function ProfileClient() {
     setProfileField,
     saveProfile,
   } = useAuth();
+  const [customerId, setCustomerId] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    getProfile()
+      .then((fresh) => {
+        if (!cancelled) setCustomerId(fresh.uniqueId || "");
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (!profileEditing) {
     return (
@@ -30,6 +45,7 @@ export function ProfileClient() {
           </Button>
         </div>
         <div className="flex flex-col divide-y divide-line">
+          <Field label="Customer ID" value={customerId || "—"} />
           <Field label="Full name" value={profile.name || "—"} />
           <Field label="Email address" value={profile.email || "Not added"} />
           <Field
@@ -55,6 +71,10 @@ export function ProfileClient() {
   return (
     <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
       <h2 className="mb-4 text-lg font-extrabold">Personal information</h2>
+      <div className="mb-3.5 flex items-center justify-between border-b border-line pb-3 text-sm">
+        <span className="text-muted">Customer ID</span>
+        <span className="font-extrabold tracking-wide text-accent-dark">{customerId || "—"}</span>
+      </div>
       <div className="flex flex-col gap-3.5">
         <Input
           label="Full name"

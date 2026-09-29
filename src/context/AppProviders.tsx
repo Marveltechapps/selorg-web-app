@@ -1,6 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { syncWebPushSubscription } from "@/services/webPush";
+import { getToken, onAuthChange } from "@/services/session";
 import { AccountResetProvider } from "./AccountResetContext";
 import { AppConfigProvider } from "./AppConfigContext";
 import { CategoriesProvider } from "./CategoriesContext";
@@ -22,6 +24,19 @@ import { NotificationsInboxProvider } from "./NotificationsInboxContext";
  * totals math, OrdersContext reads cart/address/wallet/checkout to build a
  * placed order).
  */
+/** Keeps an already-allowed browser subscription on the account. Never prompts. */
+function WebPushSync() {
+  useEffect(() => {
+    const sync = () => {
+      if (!getToken()) return;
+      void syncWebPushSubscription().catch(() => undefined);
+    };
+    sync();
+    return onAuthChange(sync);
+  }, []);
+  return null;
+}
+
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <AccountResetProvider>
@@ -30,6 +45,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
           <UIProvider>
             <AuthProvider>
               <NotificationsInboxProvider>
+              <WebPushSync />
               <PreferencesProvider>
                 <RecentlyViewedProvider>
                   <AddressProvider>

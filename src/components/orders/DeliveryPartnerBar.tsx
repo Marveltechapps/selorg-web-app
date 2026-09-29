@@ -1,6 +1,7 @@
 "use client";
 
-import { MessageCircle, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
+import { RiderAvatar } from "@/components/orders/RiderAvatar";
 import type { RiderInfo } from "@/context/OrdersContext";
 
 function telHref(phone: string) {
@@ -12,8 +13,8 @@ export function isAssignedPartner(rider: RiderInfo | null | undefined): rider is
   return Boolean(rider?.assigned && rider.name?.trim());
 }
 
-const actionClass =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#b7e7c6] bg-white px-3 text-[12.5px] font-extrabold text-[#1f8a45] disabled:cursor-not-allowed disabled:border-line disabled:text-[#9a9c93]";
+const callClass =
+  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[#1f9d4a] text-[#1f9d4a]";
 
 export function DeliveryPartnerBar({
   statusIndex,
@@ -35,14 +36,15 @@ export function DeliveryPartnerBar({
 
   if (!assigned || !rider) {
     return (
-      <div className="mx-3 mb-4 flex items-center gap-3 rounded-xl bg-[#f4f8ee] px-3.5 py-3 sm:mx-4">
-        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center">
-          <span className="absolute inset-0 animate-ping rounded-full bg-[#3dbe6a]/30" />
-          <span className="relative h-2.5 w-2.5 rounded-full bg-[#1f8a45]" />
-        </span>
-        <div className="min-w-0">
-          <div className="text-[13.5px] font-extrabold text-[#1a1c16]">Assigning the delivery partner</div>
-          <div className="mt-0.5 text-[12px] text-muted">This updates as soon as a partner accepts your order.</div>
+      <div className="flex items-center gap-3 rounded-2xl border border-[#eceee8] bg-white px-3.5 py-3 shadow-[0_8px_24px_-16px_rgba(20,24,16,0.45)]">
+        <RiderAvatar pulse size={52} />
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-extrabold leading-snug text-[#1a1c16]">
+            Assigning your delivery partner
+          </div>
+          <div className="mt-0.5 text-[12.5px] leading-snug text-muted">
+            Their name shows here as soon as a partner accepts.
+          </div>
         </div>
       </div>
     );
@@ -52,35 +54,23 @@ export function DeliveryPartnerBar({
   const href = phone ? telHref(phone) : "";
 
   return (
-    <div className="mx-3 mb-4 rounded-xl border border-line px-3.5 py-3 sm:mx-4">
-      <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e8f8ee] text-sm font-extrabold text-[#1f8a45]">
-          {rider.initial || rider.name.charAt(0).toUpperCase()}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="text-[13.5px] font-extrabold leading-snug text-[#1a1c16]">
-            Your delivery partner is {rider.name}
-          </div>
-          <div className="mt-0.5 truncate text-[12px] text-muted">
-            {[rider.vehicle, rider.rating != null ? `★ ${rider.rating}` : ""].filter(Boolean).join(" · ") ||
-              "Call or chat if you need to share a landmark"}
-          </div>
+    <div className="flex items-center gap-3 rounded-2xl border border-[#eceee8] bg-white px-3.5 py-3 shadow-[0_8px_24px_-16px_rgba(20,24,16,0.45)]">
+      <RiderAvatar size={52} />
+      <button type="button" onClick={onChat} className="min-w-0 flex-1 text-left">
+        <div className="text-[15px] font-extrabold leading-snug text-[#1a1c16]">
+          I&apos;m {rider.name}, your delivery partner
         </div>
-      </div>
-      <div className="mt-3 flex gap-2">
-        {href ? (
-          <a href={href} className={actionClass}>
-            <Phone size={14} /> Call
-          </a>
-        ) : (
-          <button type="button" disabled className={actionClass} title="Phone number isn't available yet">
-            <Phone size={14} /> Call
-          </button>
-        )}
-        <button type="button" onClick={onChat} className={actionClass}>
-          <MessageCircle size={14} /> Chat
-        </button>
-      </div>
+        <div className="mt-0.5 text-[12.5px] text-muted">Tap to chat</div>
+      </button>
+      {href ? (
+        <a href={href} aria-label={`Call ${rider.name}`} className={callClass}>
+          <Phone size={18} />
+        </a>
+      ) : (
+        <span className={`${callClass} border-line text-[#c5c8be]`} title="Phone number isn't available yet">
+          <Phone size={18} />
+        </span>
+      )}
     </div>
   );
 }

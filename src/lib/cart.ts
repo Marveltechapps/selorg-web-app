@@ -27,9 +27,25 @@ export function parseCartLineKey(key: string): { productId: string; variantId: s
   return { productId, variantId };
 }
 
+/** Every cart key that stores this pack, including `styleId::skuId` and `skuId::skuId`. */
+export function cartKeysForVariant(cart: CartMap, productId: string, variantId?: string): string[] {
+  const vid = (variantId || productId).trim() || productId;
+  const keys: string[] = [];
+  for (const key of Object.keys(cart)) {
+    if ((cart[key] ?? 0) <= 0) continue;
+    const parsed = parseCartLineKey(key);
+    if (parsed.variantId === vid || (parsed.productId === vid && parsed.variantId === parsed.productId)) {
+      keys.push(key);
+    }
+  }
+  return keys;
+}
+
 export function qtyForVariant(cart: CartMap, productId: string, variantId?: string): number {
-  const vid = variantId || productId;
-  return cart[cartLineKey(productId, vid)] ?? cart[cartLineKey(vid, vid)] ?? cart[productId] ?? 0;
+  const keys = cartKeysForVariant(cart, productId, variantId);
+  if (keys.length === 0) return 0;
+  // Alias keys are the same pack written two ways, not two quantities to add.
+  return Math.max(...keys.map((key) => cart[key] ?? 0));
 }
 
 export function getCartLines(
@@ -37,7 +53,7 @@ export function getCartLines(
   cartVariant: CartVariantMap,
   products: Product[],
 ): CartLine[] {
-  const lines: CartLine[] = [];
+  const grouped = new Map<string, CartLine>();
   for (const [key, qty] of Object.entries(cart)) {
     if (qty <= 0) continue;
     const parsed = parseCartLineKey(key);
@@ -48,7 +64,11 @@ export function getCartLines(
     const byId = product.variants.findIndex((v) => v.variantId && v.variantId === parsed.variantId);
     const variantIndex = byId >= 0 ? byId : (cartVariant[key] ?? cartVariant[product.id] ?? 0);
     const variant = variantOf(product, variantIndex);
-    lines.push({
+    const groupId = `${product.id}::${variant.variantId || parsed.variantId || String(variantIndex)}`;
+    const prev = grouped.get(groupId);
+    // The same pack can be stored under the style id and the SKU id. Keep one row.
+    if (prev && prev.qty >= qty) continue;
+    grouped.set(groupId, {
       product,
       variant,
       variantIndex,
@@ -57,7 +77,7 @@ export function getCartLines(
       lineMrpTotal: roundInr(variant.mrp * qty),
     });
   }
-  return lines;
+  return [...grouped.values()];
 }
 
 /** Pricing knobs — override with live values from AppConfigContext (real

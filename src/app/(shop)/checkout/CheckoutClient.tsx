@@ -279,7 +279,7 @@ export function CheckoutClient() {
                 </div>
                 <div className="mb-3.5 flex max-h-[230px] flex-col gap-2.5 overflow-y-auto">
                   {lines.map((l) => (
-                    <div key={l.product.id} className="flex items-center gap-2.5">
+                    <div key={`${l.product.id}-${l.variant.variantId ?? l.variantIndex}`} className="flex items-center gap-2.5">
                       <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[10px] bg-[#f6f6f0]">
                         <Image
                           src={l.product.photo}
@@ -294,7 +294,7 @@ export function CheckoutClient() {
                           {productDisplayName(l.product.name)}
                         </div>
                         <div className="text-[11px] text-muted">
-                          {l.variant.label} &middot; Qty {l.qty}
+                          {l.variant.label} &times; {l.qty}
                         </div>
                       </div>
                       <span className="text-[13px] font-extrabold">{formatMoney(l.lineTotal)}</span>

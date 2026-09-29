@@ -1,12 +1,21 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, ChevronRight } from "lucide-react";
 import { usePreferences } from "@/context/PreferencesContext";
+import { useUI } from "@/context/UIContext";
 import { useNotificationsInbox } from "@/context/NotificationsInboxContext";
 import { notificationHref } from "@/lib/notificationLink";
 import { Switch } from "@/components/ui/Switch";
 import { PanelListSkeleton } from "@/components/ui/page-skeletons";
+import {
+  currentWebPushPermission,
+  disableWebPush,
+  enableWebPush,
+  isWebPushEnabled,
+  type WebPushPermission,
+} from "@/services/webPush";
 
 const PREF_ROWS: { key: "offers" | "sms" | "whatsapp"; title: string; sub: string }[] = [
   { key: "offers", title: "Offers & promotions", sub: "Deals, coupons and sale alerts" },
@@ -32,9 +41,60 @@ function formatWhen(iso: string) {
 
 export function NotificationsClient() {
   const router = useRouter();
+  const { showToast } = useUI();
   const { prefs, togglePref } = usePreferences();
   const { notifications, unreadCount, loading, error, markRead, markAllRead } =
     useNotificationsInbox();
+  const [pushPermission, setPushPermission] = useState<WebPushPermission>("default");
+  const [pushOn, setPushOn] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+
+  useEffect(() => {
+    const permission = currentWebPushPermission();
+    setPushPermission(permission);
+    if (permission !== "granted") return;
+    void isWebPushEnabled().then(setPushOn).catch(() => setPushOn(false));
+  }, []);
+
+  const toggleBrowserPush = async () => {
+    if (pushBusy) return;
+    if (pushPermission === "unsupported") {
+      showToast("This browser does not support push notifications");
+      return;
+    }
+    if (pushPermission === "insecure") {
+      showToast("Push needs HTTPS or localhost. Open the site on a secure address.");
+      return;
+    }
+    if (pushPermission === "denied") {
+      showToast("Notifications are blocked. Allow them in the browser site settings.");
+      return;
+    }
+    setPushBusy(true);
+    try {
+      if (pushOn) {
+        await disableWebPush();
+        setPushOn(false);
+        showToast("Browser alerts turned off");
+        return;
+      }
+      const next = await enableWebPush();
+      if (next === "subscribed") {
+        setPushPermission("granted");
+        setPushOn(true);
+        showToast("Browser alerts are on");
+        return;
+      }
+      setPushPermission(next);
+      if (next === "denied") showToast("Notifications are blocked. Allow them in the browser site settings.");
+      else if (next === "insecure") showToast("Push needs HTTPS or localhost. Open the site on a secure address.");
+      else if (next === "unsupported") showToast("This browser does not support push notifications");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not enable browser alerts");
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   const openNotification = (id: string, read: boolean, href: string) => {
     if (!read) void markRead(id);
@@ -102,6 +162,24 @@ export function NotificationsClient() {
       <div className="w-full min-w-0 rounded-2xl border border-line bg-white p-6">
         <h2 className="mb-4 text-lg font-extrabold">Notification preferences</h2>
         <div className="flex flex-col">
+          <div className="flex items-center justify-between border-b border-line py-3.5">
+            <div>
+              <div className="text-sm font-bold">Browser alerts</div>
+              <div className="mt-0.5 text-xs text-muted">
+                {pushPermission === "denied"
+                  ? "Blocked in this browser. Allow notifications in site settings."
+                  : pushPermission === "insecure"
+                    ? "Available on HTTPS or localhost only."
+                    : "Order updates when this tab is in the background"}
+              </div>
+            </div>
+            <Switch
+              checked={pushOn}
+              disabled={pushBusy || pushPermission === "unsupported" || pushPermission === "insecure" || pushPermission === "denied"}
+              aria-label="Browser alerts"
+              onChange={() => void toggleBrowserPush()}
+            />
+          </div>
           {PREF_ROWS.map((row) => (
             <div key={row.key} className="flex items-center justify-between border-b border-line py-3.5 last:border-b-0">
               <div>

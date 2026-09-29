@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import type { AuthMethod } from "@/types";
 import { DialCodePicker } from "./DialCodePicker";
-import { SignupStepper } from "./SignupStepper";
 
 export function PhoneStep() {
   const {
@@ -19,12 +18,10 @@ export function PhoneStep() {
     dialOpen,
     setDialOpen,
     setDialCode,
-    startSignup,
     startLogin,
   } = useAuth();
   const identifierRef = useRef<HTMLInputElement>(null);
 
-  const isSignup = auth.mode === "signup";
   const isEmail = auth.method === "email";
   const phoneDigits = auth.phone.replace(/\D/g, "").slice(0, 10);
 
@@ -33,11 +30,6 @@ export function PhoneStep() {
     { id: "whatsapp", label: "WhatsApp" },
     { id: "email", label: "Email" },
   ];
-  const signupChannels: { id: AuthMethod; label: string }[] = [
-    { id: "mobile", label: "SMS" },
-    { id: "whatsapp", label: "WhatsApp" },
-  ];
-
   /** Read the live input value so Continue works even if a synthetic fill
    *  updated the DOM ahead of React state (Playwright / autofill). */
   const readIdentifier = () => {
@@ -49,7 +41,7 @@ export function PhoneStep() {
   const handleContinue = () => {
     const identifier = readIdentifier();
     if (identifier !== auth.phone) setAuthPhone(identifier);
-    void (isSignup ? startSignup(identifier) : startLogin(identifier));
+    void startLogin(identifier);
   };
 
   return (
@@ -60,7 +52,7 @@ export function PhoneStep() {
           onClick={() => setAuthMode("login")}
           className={cn(
             "flex-1 rounded-[9px] py-2 text-[13px] font-extrabold transition-all duration-200 min-[480px]:py-2.5",
-            !isSignup
+            auth.mode === "login"
               ? "bg-white text-accent-dark shadow-[0_2px_8px_-2px_rgba(40,60,20,.22)]"
               : "bg-transparent text-muted",
           )}
@@ -72,7 +64,7 @@ export function PhoneStep() {
           onClick={() => setAuthMode("signup")}
           className={cn(
             "flex-1 rounded-[9px] py-2 text-[13px] font-extrabold transition-all duration-200 min-[480px]:py-2.5",
-            isSignup
+            auth.mode === "signup"
               ? "bg-white text-accent-dark shadow-[0_2px_8px_-2px_rgba(40,60,20,.22)]"
               : "bg-transparent text-muted",
           )}
@@ -81,19 +73,14 @@ export function PhoneStep() {
         </button>
       </div>
 
-      {isSignup ? <SignupStepper step={1} /> : null}
-
       <h2 className="font-sans text-[20px] font-extrabold tracking-tight min-[480px]:text-[22px]">
-        {isSignup ? "Create your account" : "Welcome back"}
+        Welcome back
       </h2>
       <p className="mb-3.5 mt-1 text-[13px] text-muted min-[480px]:mb-4">
-        {isSignup
-          ? "We'll verify your mobile number with a one-time code."
-          : "Log in to continue to fresh & organic."}
+        Log in to continue to fresh & organic.
       </p>
 
-      {!isSignup ? (
-        <div className="mb-4 flex gap-1 rounded-xl bg-accent-tint p-1 min-[560px]:mb-5 min-[560px]:gap-1.5 min-[560px]:p-[5px]">
+      <div className="mb-4 flex gap-1 rounded-xl bg-accent-tint p-1 min-[560px]:mb-5 min-[560px]:gap-1.5 min-[560px]:p-[5px]">
           {loginMethods.map((m) => (
             <button
               type="button"
@@ -107,8 +94,7 @@ export function PhoneStep() {
               {m.label}
             </button>
           ))}
-        </div>
-      ) : null}
+      </div>
 
       <label className="text-[12.5px] font-bold text-muted">
         {isEmail ? "Email address" : "Mobile number"} <span className="text-warn">*</span>
@@ -155,27 +141,6 @@ export function PhoneStep() {
         </div>
       )}
 
-      {isSignup ? (
-        <div className="mt-4">
-          <div className="mb-2 text-[12.5px] font-bold text-muted">Send my code via</div>
-          <div className="flex gap-1.5 rounded-xl bg-accent-tint p-[5px]">
-            {signupChannels.map((m) => (
-              <button
-                type="button"
-                key={m.id}
-                onClick={() => setAuthMethod(m.id)}
-                className={cn(
-                  "flex-1 rounded-[9px] px-1 py-[9px] text-[13px] font-bold",
-                  auth.method === m.id ? "bg-white text-accent-dark shadow-sm" : "text-muted",
-                )}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
       {signupError ? (
         <div
           role="alert"
@@ -189,28 +154,10 @@ export function PhoneStep() {
         type="button"
         onClick={handleContinue}
         disabled={auth.submitting}
-        className={cn("w-full", isSignup ? "mt-5" : "mt-[22px]")}
+        className="mt-[22px] w-full"
       >
-        {auth.submitting
-          ? "Sending code…"
-          : isSignup
-            ? "Send verification code"
-            : "Continue"}
+        {auth.submitting ? "Sending code…" : "Continue"}
       </Button>
-
-      {isSignup ? (
-        <p className="mt-4 text-center text-[11.5px] leading-relaxed text-muted">
-          By signing up you agree to Selorg&apos;s{" "}
-          <a href="/account/policies#terms" className="font-bold text-accent-dark">
-            Terms of Service
-          </a>{" "}
-          and{" "}
-          <a href="/account/policies#privacy" className="font-bold text-accent-dark">
-            Privacy Policy
-          </a>
-          .
-        </p>
-      ) : null}
     </div>
   );
 }

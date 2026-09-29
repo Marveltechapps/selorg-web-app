@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { calculateTotals, cartLineKey, getCartLines, variantOf } from "@/lib/cart";
+import { calculateTotals, cartKeysForVariant, cartLineKey, getCartLines, qtyForVariant, variantOf } from "@/lib/cart";
 import { mapApiCartToLocalState } from "@/lib/cartApiMapper";
 import { getCartMergeKey } from "@/lib/cartMerge";
 import { cartService } from "@/services/cartService";
@@ -36,8 +36,8 @@ interface CartContextValue {
   addToCart: (productId: string, variantIndex?: number, product?: Product) => void;
   increment: (productId: string, variantIndex?: number) => void;
   decrement: (productId: string, variantIndex?: number) => void;
-  removeItem: (productId: string) => void;
-  saveForLater: (productId: string) => void;
+  removeItem: (productId: string, variantIndex?: number) => void;
+  saveForLater: (productId: string, variantIndex?: number) => void;
   moveToCart: (productId: string) => void;
   setCoupon: (code: string) => void;
   applyCoupon: (codeOverride?: string) => void;
@@ -263,19 +263,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addCore = useCallback(
     (productId: string, delta: number, variantIndex?: number) => {
-      const product = cartSnapshot.current.allProducts.find((p) => p.id === productId);
-      const existingKey = Object.keys(cartSnapshot.current.cart).find(
-        (key) => key === productId || key.startsWith(`${productId}::`),
-      );
+      const product =
+        cartSnapshot.current.allProducts.find((p) => p.id === productId) ??
+        cartSnapshot.current.allProducts.find((p) =>
+          p.variants.some((v) => (v.variantId || p.id) === productId),
+        );
+      const pageProductId = product?.id ?? productId;
+      const knownKeys = cartKeysForVariant(cartSnapshot.current.cart, pageProductId, productId);
+      const existingKey = knownKeys[0];
       const index =
         variantIndex ??
         (existingKey != null ? cartSnapshot.current.cartVariant[existingKey] : undefined) ??
-        cartSnapshot.current.cartVariant[productId] ??
+        cartSnapshot.current.cartVariant[pageProductId] ??
         0;
       const variant = product ? variantOf(product, index) : undefined;
-      const variantId = variant?.variantId || productId;
-      const lineKey = cartLineKey(productId, variantId);
-      const prevQty = cartSnapshot.current.cart[lineKey] ?? cartSnapshot.current.cart[existingKey ?? ""] ?? 0;
+      const variantId = variant?.variantId || pageProductId;
+      const lineKey = cartLineKey(pageProductId, variantId);
+      // Quantity belongs to this pack only. A sibling pack (2 pcs vs 5 pcs) must not donate its count.
+      const prevQty = qtyForVariant(cartSnapshot.current.cart, pageProductId, variantId);
       const max = product?.maxOrderLimit;
 
       if (delta > 0 && max != null && max > 0 && prevQty >= max) {
@@ -290,18 +295,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
 
       const updatedCart = { ...cartSnapshot.current.cart };
-      if (nextQty <= 0) {
-        delete updatedCart[lineKey];
-        if (existingKey && existingKey !== lineKey) delete updatedCart[existingKey];
-      } else {
-        updatedCart[lineKey] = nextQty;
+      for (const key of cartKeysForVariant(updatedCart, pageProductId, variantId)) {
+        if (key !== lineKey) delete updatedCart[key];
       }
+      if (nextQty <= 0) delete updatedCart[lineKey];
+      else updatedCart[lineKey] = nextQty;
       const updatedVariant = { ...cartSnapshot.current.cartVariant, [lineKey]: index };
       cartSnapshot.current = { ...cartSnapshot.current, cart: updatedCart, cartVariant: updatedVariant };
       setCart(updatedCart);
       setCartVariant(updatedVariant);
 
-      syncQuantity(productId, Math.max(0, nextQty), prevQty, variantId);
+      syncQuantity(pageProductId, Math.max(0, nextQty), prevQty, variantId);
       if (delta > 0) showToast("Added to cart");
     },
     [showToast, syncQuantity],
@@ -323,35 +327,52 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [addCore],
   );
 
-  const removeItem = useCallback(
-    (productId: string) => {
-      const lineKey = Object.keys(cartSnapshot.current.cart).find((key) => key === productId || key.startsWith(`${productId}::`)) ?? productId;
-      const prevQty = cartSnapshot.current.cart[lineKey] ?? 0;
+  const dropVariant = useCallback(
+    (productId: string, variantIndex?: number) => {
+      const product =
+        cartSnapshot.current.allProducts.find((p) => p.id === productId) ??
+        cartSnapshot.current.allProducts.find((p) =>
+          p.variants.some((v) => (v.variantId || p.id) === productId),
+        );
+      const pageProductId = product?.id ?? productId;
+      const variantId =
+        variantIndex != null && product
+          ? variantOf(product, variantIndex).variantId || pageProductId
+          : undefined;
+      const keys =
+        variantId != null
+          ? cartKeysForVariant(cartSnapshot.current.cart, pageProductId, variantId)
+          : Object.keys(cartSnapshot.current.cart).filter(
+              (key) => key === pageProductId || key.startsWith(`${pageProductId}::`),
+            );
+      const lineKey = keys[0] ?? cartLineKey(pageProductId, variantId || pageProductId);
+      const prevQty = keys.reduce((max, key) => Math.max(max, cartSnapshot.current.cart[key] ?? 0), 0);
       const updatedCart = { ...cartSnapshot.current.cart };
-      delete updatedCart[lineKey];
+      for (const key of keys) delete updatedCart[key];
       cartSnapshot.current = { ...cartSnapshot.current, cart: updatedCart };
       setCart(updatedCart);
-      const variantId = lineKey.includes("::") ? lineKey.slice(lineKey.indexOf("::") + 2) : undefined;
-      syncQuantity(productId, 0, prevQty, variantId);
+      const resolvedVariantId = variantId ?? (lineKey.includes("::") ? lineKey.slice(lineKey.indexOf("::") + 2) : undefined);
+      syncQuantity(pageProductId, 0, prevQty, resolvedVariantId);
+      return pageProductId;
+    },
+    [syncQuantity],
+  );
+
+  const removeItem = useCallback(
+    (productId: string, variantIndex?: number) => {
+      dropVariant(productId, variantIndex);
       showToast("Removed from cart");
     },
-    [showToast, syncQuantity],
+    [dropVariant, showToast],
   );
 
   const saveForLater = useCallback(
-    (productId: string) => {
-      const lineKey = Object.keys(cartSnapshot.current.cart).find((key) => key === productId || key.startsWith(`${productId}::`)) ?? productId;
-      const prevQty = cartSnapshot.current.cart[lineKey] ?? 0;
-      const updatedCart = { ...cartSnapshot.current.cart };
-      delete updatedCart[lineKey];
-      cartSnapshot.current = { ...cartSnapshot.current, cart: updatedCart };
-      setCart(updatedCart);
-      const variantId = lineKey.includes("::") ? lineKey.slice(lineKey.indexOf("::") + 2) : undefined;
-      syncQuantity(productId, 0, prevQty, variantId);
-      setSaved((prev) => (prev.includes(productId) ? prev : [...prev, productId]));
+    (productId: string, variantIndex?: number) => {
+      const pageProductId = dropVariant(productId, variantIndex);
+      setSaved((prev) => (prev.includes(pageProductId) ? prev : [...prev, pageProductId]));
       showToast("Saved for later");
     },
-    [showToast, syncQuantity],
+    [dropVariant, showToast],
   );
 
   const moveToCart = useCallback(

@@ -38,9 +38,9 @@ function pin(color: string, glyph: string) {
   });
 }
 
-const STORE_PIN = pin("#1f8a45", "▣");
+const STORE_PIN = pin("#1f9d4a", "🛍️");
 const HOME_PIN = pin("#1a1c16", "⌂");
-const RIDER_PIN = pin("#2563eb", "🛵");
+const RIDER_PIN = pin("#f5b942", "🛵");
 
 function along(from: LatLngTuple, to: LatLngTuple, t: number): LatLngTuple {
   const p = Math.min(0.92, Math.max(0.06, t));
@@ -139,7 +139,12 @@ export function DeliveryRouteMap({
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <Frame points={framePoints} />
-      {hub && drop ? <Polyline positions={[hub, drop]} pathOptions={{ color: "#2563eb", weight: 5 }} /> : null}
+      {hub && drop ? (
+        <Polyline
+          positions={riderPoint ? [hub, riderPoint, drop] : [hub, drop]}
+          pathOptions={{ color: "#2f6bff", weight: 5, opacity: 0.95 }}
+        />
+      ) : null}
       {hub ? <Marker position={hub} icon={STORE_PIN} /> : null}
       {drop ? <Marker position={drop} icon={HOME_PIN} /> : null}
       {riderPoint ? <Marker position={riderPoint} icon={RIDER_PIN} /> : null}

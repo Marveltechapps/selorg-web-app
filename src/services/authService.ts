@@ -114,6 +114,7 @@ export function logout(): void {
 
 export interface ProfileResponse {
   _id: string;
+  uniqueId?: string;
   name: string;
   email: string | null;
   phoneNumber: string | null;

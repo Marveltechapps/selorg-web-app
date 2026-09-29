@@ -91,7 +91,9 @@ export function CartClient() {
               Your cart is empty — move a saved item back in, or keep shopping.
             </div>
           ) : (
-            lines.map((l) => <CartItemRow key={l.product.id} line={l} />)
+            lines.map((l) => (
+              <CartItemRow key={`${l.product.id}-${l.variant.variantId ?? l.variantIndex}`} line={l} />
+            ))
           )}
 
           {savedLines.length > 0 ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Leaf, RefreshCw, Zap } from "lucide-react";
 import { useCart } from "@/context/CartContext";
@@ -24,11 +24,25 @@ export function ProductClient({
   product: Product;
   related: Product[];
 }) {
-  const { cart, cartVariant, addToCart, increment, decrement } = useCart();
+  const { cart, addToCart, increment, decrement } = useCart();
   const { addresses, selectedAddr } = useAddresses();
   const { pushRecent } = useRecentlyViewed();
   const router = useRouter();
-  const [variantIndex, setVariantIndex] = useState(cartVariant[product.id] ?? 0);
+  const pickedVariant = useRef(false);
+  const [variantIndex, setVariantIndex] = useState(() => {
+    const inCart = product.variants.findIndex(
+      (v) => qtyForVariant(cart, product.id, v.variantId || product.id) > 0,
+    );
+    return inCart >= 0 ? inCart : 0;
+  });
+
+  useEffect(() => {
+    if (pickedVariant.current) return;
+    const inCart = product.variants.findIndex(
+      (v) => qtyForVariant(cart, product.id, v.variantId || product.id) > 0,
+    );
+    if (inCart >= 0) setVariantIndex(inCart);
+  }, [cart, product.id, product.variants]);
   const variant =
     product.variants[variantIndex] ??
     product.variants[0] ?? { label: product.unit, price: product.price, mrp: product.mrp, variantId: product.id };
@@ -91,7 +105,14 @@ export function ProductClient({
 
           <div>
             <h3 className="mb-2.5 text-sm font-extrabold">Select variant</h3>
-            <VariantSelector variants={product.variants} selected={variantIndex} onSelect={setVariantIndex} />
+            <VariantSelector
+              variants={product.variants}
+              selected={variantIndex}
+              onSelect={(index) => {
+                pickedVariant.current = true;
+                setVariantIndex(index);
+              }}
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 pt-1 min-[480px]:grid-cols-2 min-[480px]:pt-2">

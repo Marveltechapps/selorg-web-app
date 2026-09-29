@@ -52,8 +52,10 @@ interface AuthContextValue {
   setOtp: (otp: string) => void;
   verifyOtp: () => Promise<boolean>;
   backToPhone: () => void;
-  /** Name is valid — move first-time phone/WhatsApp users to the optional email step. */
-  continueToEmail: () => void;
+  /** Name and mobile are valid — move signup to the email step. */
+  continueToEmail: (phoneOverride?: string) => void;
+  /** Step 2: send the signup code. Pass `{ skipEmail: true }` to leave email blank. */
+  sendSignupCode: (opts?: { skipEmail?: boolean }) => Promise<void>;
   backToName: () => void;
   /** Saves the name, and the email when one was entered. Pass `{ skipEmail: true }` to leave email blank. */
   completeSignup: (opts?: { skipEmail?: boolean }) => Promise<void>;
@@ -105,6 +107,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   authRef.current = auth;
   const [profile, setProfile] = useState<UserProfile>({ name: "", email: "", phone: "" });
   const [signup, setSignup] = useState<SignupDraft>(INITIAL_SIGNUP);
+  const signupRef = useRef(signup);
+  signupRef.current = signup;
   const [signupError, setSignupError] = useState("");
   const [dialCode, setDialCode] = useState(DIAL_CODES[0]!.d);
   const [dialOpen, setDialOpen] = useState(false);
@@ -141,15 +145,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setProfileDraft(restored);
           setPhoneLocked(Boolean(user.phoneVerified && user.phone));
         }
-        const hasName = Boolean(user?.name?.trim());
-        if (pendingNameRef.current || !hasName) {
-          pendingNameRef.current = true;
+        if (pendingNameRef.current) {
           setSignup((s) => ({
             ...s,
             phone: user?.phone || s.phone,
             email: user?.email || s.email,
+            name: user?.name || s.name,
           }));
-          setAuth((s) => ({ ...s, loggedIn: false, step: "details", profileStep: "name" }));
+          setAuth((s) => ({
+            ...s,
+            loggedIn: false,
+            step: s.step === "otp" ? "otp" : "details",
+            profileStep: s.profileStep === "email" ? "email" : "name",
+          }));
         } else {
           setAuth((s) => ({ ...s, loggedIn: true }));
         }
@@ -166,13 +174,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const setAuthMode = useCallback((mode: AuthMode) => {
     setSignupError("");
+    setOtpError("");
     setAuth((s) => {
-      // Sign up only verifies a mobile number (SMS or WhatsApp). Leaving the
-      // login email method selected keeps the email box on the signup step.
-      if (mode === "signup" && s.method === "email") {
-        return { ...s, mode, step: "phone", method: "mobile", phone: "" };
+      if (mode === "signup") {
+        return {
+          ...s,
+          mode,
+          step: "details",
+          profileStep: "name",
+          method: s.method === "email" ? "mobile" : s.method,
+          phone: s.method === "email" ? "" : s.phone,
+          otp: "",
+          sessionId: "",
+        };
       }
-      return { ...s, mode, step: "phone" };
+      return { ...s, mode, step: "phone", otp: "", sessionId: "" };
     });
   }, []);
 
@@ -235,7 +251,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       warnIfUndelivered(deliveryStatus, devNote);
     } catch (err) {
       if (err instanceof ApiError && (err.appCode === "PHONE_EXISTS" || err.appCode === "EMAIL_EXISTS")) {
-        setAuth((s) => ({ ...s, mode: "login", submitting: false }));
+        setAuth((s) => ({ ...s, mode: "login", step: "phone", submitting: false }));
         setSignupError(
           err.appCode === "EMAIL_EXISTS"
             ? "This email is already registered. Please log in."
@@ -308,7 +324,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const backToPhone = useCallback(() => {
     setOtpError("");
-    setAuth((s) => ({ ...s, step: "phone", otp: "", sessionId: "" }));
+    setAuth((s) =>
+      s.mode === "signup"
+        ? { ...s, step: "details", profileStep: "name", otp: "", sessionId: "" }
+        : { ...s, step: "phone", otp: "", sessionId: "" },
+    );
   }, []);
 
   const finishLoggedIn = useCallback((loaded: UserProfile, greeting: string) => {
@@ -319,10 +339,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     showToast(greeting);
   }, [showToast]);
 
-  /** Verifies the OTP. Login only completes for an existing account.
-   *  Signup and existing users without a name stay on the name card. */
+  /** Verifies the OTP. Login finishes for an existing account.
+   *  Signup saves the name and email collected in steps 1 and 2. */
   const verifyOtp = useCallback(async (): Promise<boolean> => {
     if (!auth.sessionId || !auth.otp) return false;
+    if (auth.mode === "signup") pendingNameRef.current = true;
     setAuth((s) => ({ ...s, submitting: true }));
     try {
       const result = await authService.verifyOtp(auth.sessionId, auth.otp);
@@ -358,18 +379,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // use profile from verify-otp response
       }
 
-      const needsName = result.isNewUser || auth.mode === "signup" || !loadedProfile.name.trim();
-      if (needsName) {
-        pendingNameRef.current = true;
-        setSignup((s) => ({
-          ...s,
-          phone: loadedProfile.phone || auth.phone,
-          email: loadedProfile.email || s.email,
-          name: loadedProfile.name || s.name,
-        }));
-        setProfile(loadedProfile);
-        setProfileDraft(loadedProfile);
-        setAuth((s) => ({ ...s, submitting: false, step: "details", profileStep: "name" }));
+      if (auth.mode === "signup") {
+        const draft = signupRef.current;
+        const email = draft.email.trim();
+        try {
+          const updated = await authService.updateProfile({
+            name: draft.name.trim(),
+            ...(email && isValidEmail(email) ? { email } : {}),
+          });
+          const newProfile: UserProfile = {
+            name: updated.name || draft.name.trim(),
+            email: updated.email || email,
+            phone: updated.phoneNumber || loadedProfile.phone || auth.phone,
+          };
+          const firstName = newProfile.name.split(" ")[0] || newProfile.name;
+          triggerAccountReset();
+          finishLoggedIn(newProfile, `Welcome to Selorg, ${firstName}!`);
+        } catch (err) {
+          pendingNameRef.current = true;
+          setAuth((s) => ({ ...s, submitting: false, step: "details", profileStep: "email" }));
+          setSignupError(formatAuthError(err, "Could not save your details. Please try again."));
+        }
         return true;
       }
 
@@ -397,25 +427,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         showToast(message);
         return false;
       }
+      if (auth.mode === "signup") pendingNameRef.current = false;
       setAuth((s) => ({ ...s, submitting: false }));
       setOtpError(formatAuthError(err, "Incorrect or expired code. Please try again."));
       return false;
     }
-  }, [auth.method, auth.mode, auth.otp, auth.phone, auth.sessionId, finishLoggedIn, showToast]);
+  }, [auth.method, auth.mode, auth.otp, auth.phone, auth.sessionId, finishLoggedIn, showToast, triggerAccountReset]);
 
-  const continueToEmail = useCallback(() => {
+  const continueToEmail = useCallback((phoneOverride?: string) => {
     if (!isValidPersonName(signup.name)) {
       setSignupError("Enter your name using letters (at least 2 characters).");
       return;
     }
+    const phone = (phoneOverride ?? auth.phone).replace(/\D/g, "").slice(0, 10);
+    if (!isValidPhone10(phone)) {
+      setSignupError("Enter a valid 10-digit mobile number starting with 6, 7, 8, or 9");
+      return;
+    }
     setSignupError("");
-    setAuth((s) => ({ ...s, profileStep: "email" }));
-  }, [signup.name]);
+    setSignup((s) => ({ ...s, phone }));
+    setAuth((s) => ({ ...s, phone, profileStep: "email" }));
+  }, [auth.phone, signup.name]);
 
   const backToName = useCallback(() => {
     setSignupError("");
     setAuth((s) => ({ ...s, profileStep: "name" }));
   }, []);
+
+  const sendSignupCode = useCallback(async (opts?: { skipEmail?: boolean }) => {
+    const draft = signupRef.current;
+    if (!isValidPersonName(draft.name)) {
+      setSignupError("Enter your name using letters (at least 2 characters).");
+      setAuth((s) => ({ ...s, step: "details", profileStep: "name" }));
+      return;
+    }
+    if (!opts?.skipEmail) {
+      const email = draft.email.trim();
+      if (email && !isValidEmail(email)) {
+        setSignupError("Enter a valid email address, or skip this step.");
+        return;
+      }
+    } else {
+      signupRef.current = { ...draft, email: "" };
+      setSignup((s) => ({ ...s, email: "" }));
+    }
+    setSignupError("");
+    await startSignup();
+  }, [startSignup]);
 
   const completeSignup = useCallback(async (opts?: { skipEmail?: boolean }) => {
     if (!isValidPersonName(signup.name)) {
@@ -603,6 +661,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         backToPhone,
         continueToEmail,
         backToName,
+        sendSignupCode,
         completeSignup,
         logout,
         profileEditing,

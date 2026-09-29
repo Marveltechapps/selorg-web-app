@@ -13,7 +13,7 @@ export interface AuthState {
   mode: AuthMode;
   method: AuthMethod;
   step: AuthStep;
-  /** After OTP, first-time phone/WhatsApp users enter a name, then an optional email. */
+  /** Signup only: step 1 is name, step 2 is email. Login never uses this. */
   profileStep: "name" | "email";
   phone: string;
   otp: string;

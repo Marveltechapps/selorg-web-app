@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Download, MapPin, Receipt } from "lucide-react";
+import { ArrowLeft, Download, MapPin, Receipt, ShieldCheck, Thermometer } from "lucide-react";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useOrders } from "@/context/OrdersContext";
 import { decorateOrder, formatOrderRef } from "@/lib/orders";
@@ -16,23 +16,37 @@ import { getSocket, reconnectSocket } from "@/services/socket";
 import { useSocketLinkState } from "@/hooks/useSocketLinkState";
 import { downloadCustomerInvoicePdf } from "@/lib/invoiceHtml";
 import { Button } from "@/components/ui/Button";
-import { TrackJourney } from "@/components/orders/TrackJourney";
 import { DeliveryChatPanel } from "@/components/orders/DeliveryChatPanel";
 import { DeliveryPartnerBar, isAssignedPartner } from "@/components/orders/DeliveryPartnerBar";
 import { HappyDeliveryScreen } from "@/components/orders/HappyDeliveryScreen";
 import { OrderDetailPageSkeleton } from "@/components/ui/page-skeletons";
 import { useUI } from "@/context/UIContext";
 
-const DeliveryRouteMap = dynamic(
-  () => import("@/components/orders/DeliveryRouteMap").then((mod) => mod.DeliveryRouteMap),
+const GoogleDeliveryMap = dynamic(
+  () => import("@/components/orders/GoogleDeliveryMap").then((mod) => mod.GoogleDeliveryMap),
   { ssr: false },
 );
 
-function etaLabel(eta: string) {
+function arrivalPill(eta: string, status: string) {
   const minutes = eta.match(/(\d+)\s*min/i);
-  if (minutes) return `ETA ${minutes[1]} min`;
+  const mins = minutes ? Number(minutes[1]) : null;
+  const delayed = status === "On the way" && mins === 0;
+  if (delayed) return { text: "Slightly delayed, arriving soon", delayed: true };
+  if (mins != null) {
+    return { text: `Arriving in ${mins} ${mins === 1 ? "minute" : "minutes"}`, delayed: false };
+  }
   const cleaned = eta.replace(/^arriving in\s+/i, "").trim();
-  return cleaned ? `ETA ${cleaned}` : "ETA soon";
+  return { text: cleaned || "Arriving soon", delayed: /delay/i.test(eta) };
+}
+
+function trackHeadline(status: string, assigned: boolean) {
+  if (status === "On the way") return "Order is on the way";
+  if (status === "Rider Picked") return "Rider picked up your order";
+  if (status === "Order Confirmed" && !assigned) return "Assigning a delivery partner";
+  if (status === "Order Confirmed") return "Order confirmed";
+  if (status === "Order Placed") return "Order placed";
+  if (status === "Delivered") return "Order delivered";
+  return "Tracking your order";
 }
 
 export function OrderDetailClient({ orderId }: { orderId: string }) {
@@ -294,30 +308,30 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
               />
             </section>
           ) : (
-            <section className="overflow-hidden rounded-2xl border border-line bg-white">
-              <div className="relative z-0 h-[min(52vh,440px)] min-h-[280px] overflow-hidden bg-[#e7eef2]">
-                <div className="absolute inset-0">
-                  <DeliveryRouteMap
-                    destination={destination}
-                    store={trackingMap.store}
-                    rider={riderPoint}
-                    query={addressQuery}
-                    progress={decorated.isDelivered ? 1 : trackProgress}
-                  />
-                </div>
-                {!decorated.cancelled && !decorated.isDelivered ? (
-                  <div className="pointer-events-none absolute bottom-3 right-3 z-10 rounded-lg bg-white px-3 py-1.5 text-[13px] font-semibold text-[#1a1c16] shadow-[0_4px_14px_rgba(0,0,0,0.12)]">
-                    {etaLabel(order.eta)}
-                  </div>
-                ) : null}
+            <section className="overflow-hidden rounded-[22px] bg-white shadow-[0_10px_32px_-18px_rgba(20,24,16,0.35)]">
+              {!decorated.cancelled && !decorated.isDelivered ? (
+                <TrackHeader
+                  storeName={trackingMap.store?.name || "Selorg store"}
+                  area={order.addr.area || "Your address"}
+                  headline={trackHeadline(order.status, Boolean(partner))}
+                  pill={arrivalPill(order.eta, order.status)}
+                />
+              ) : null}
+              <div className="relative z-0 h-[min(52vh,460px)] min-h-[300px] overflow-hidden bg-[#e8eef2]">
+                <GoogleDeliveryMap
+                  destination={destination}
+                  store={trackingMap.store}
+                  rider={riderPoint}
+                  query={addressQuery}
+                  progress={decorated.isDelivered ? 1 : trackProgress}
+                />
               </div>
               {decorated.cancelled ? (
                 <div className="p-4 text-[13.5px] font-bold text-warn">
                   This order was cancelled. Any amount paid will be refunded within 3–5 business days.
                 </div>
               ) : (
-                <>
-                  <TrackJourney steps={decorated.timeline} />
+                <div className="relative z-10 -mt-4 flex flex-col gap-2.5 px-3 pb-4">
                   <DeliveryPartnerBar
                     rider={riderInfo}
                     statusIndex={order.statusIndex}
@@ -325,7 +339,19 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
                     delivered={decorated.isDelivered}
                     onChat={() => setChatOpen(true)}
                   />
-                </>
+                  {arrivalPill(order.eta, order.status).delayed ? (
+                    <div className="rounded-xl bg-[#fff1e4] px-3.5 py-3 text-[13px] font-semibold leading-snug text-[#c05621]">
+                      We&apos;re sorry, it&apos;s taking us longer than planned to deliver your order.
+                    </div>
+                  ) : null}
+                  {order.statusIndex >= 2 && !decorated.isDelivered ? (
+                    <div className="flex items-center gap-2.5 px-1 text-[13px] text-[#3a3d36]">
+                      <Thermometer size={16} className="shrink-0 text-[#e07a3d]" />
+                      <span>I sanitised my hands before picking up your order</span>
+                    </div>
+                  ) : null}
+                  {!decorated.isDelivered ? <SafetyNote /> : null}
+                </div>
               )}
             </section>
           )}
@@ -343,6 +369,45 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
           ) : null}
         </div>
       </div>
+    </div>
+  );
+}
+
+function TrackHeader({
+  storeName,
+  area,
+  headline,
+  pill,
+}: {
+  storeName: string;
+  area: string;
+  headline: string;
+  pill: { text: string; delayed: boolean };
+}) {
+  return (
+    <div className="bg-gradient-to-b from-[#1ea04c] to-[#168a3e] px-4 pb-5 pt-4 text-center text-white">
+      <div className="text-[13px] font-semibold text-white/85">{storeName}</div>
+      <div className="text-[15px] font-extrabold">{area}</div>
+      <h2 className="mt-3 font-sans text-[26px] font-extrabold leading-tight tracking-[-0.4px] sm:text-[30px]">
+        {headline}
+      </h2>
+      <div className="mx-auto mt-3 inline-flex max-w-full rounded-full bg-white/20 px-3.5 py-1.5 text-[13px] font-semibold">
+        {pill.text}
+      </div>
+    </div>
+  );
+}
+
+function SafetyNote() {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-[#cde8d4] bg-[#f3fbf5] px-3.5 py-2.5">
+      <span className="flex min-w-0 items-center gap-2 text-[13px] font-bold text-[#1f8a45]">
+        <ShieldCheck size={16} className="shrink-0" />
+        Helping delivery partners stay safe
+      </span>
+      <a href="/policies" className="shrink-0 text-[13px] font-extrabold text-[#1f8a45] underline-offset-2 hover:underline">
+        Know more
+      </a>
     </div>
   );
 }

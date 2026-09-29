@@ -27,11 +27,24 @@ type MapPin = {
   draw: () => void;
 };
 
+type DirectionsResult = {
+  routes?: Array<{
+    overview_path?: Array<{ lat: () => number; lng: () => number }>;
+  }>;
+};
+
 type GoogleMapsApi = {
   Map: new (el: HTMLElement, opts: Record<string, unknown>) => GoogleMap;
   Polyline: new (opts: Record<string, unknown>) => GooglePolyline;
   LatLng: new (lat: number, lng: number) => unknown;
   LatLngBounds: new () => { extend: (point: LatLng) => void };
+  DirectionsService: new () => {
+    route: (
+      request: { origin: LatLng; destination: LatLng; travelMode: string },
+      callback: (result: DirectionsResult | null, status: string) => void,
+    ) => void;
+  };
+  TravelMode: { DRIVING: string };
   OverlayView: new () => {
     setMap: (map: GoogleMap | null) => void;
     getPanes: () => { overlayMouseTarget: HTMLElement } | null;
@@ -90,7 +103,7 @@ function latLng(point?: MapCoord | null): LatLng | null {
 
 function embedFor(destination?: MapCoord | null, store?: MapCoord | null, rider?: MapCoord | null, query?: string) {
   const dest = coord(destination);
-  const origin = coord(rider) ?? coord(store);
+  const origin = coord(store) ?? coord(rider);
   const place = dest ?? origin;
   const search = query?.trim();
 
@@ -127,9 +140,9 @@ function embedFor(destination?: MapCoord | null, store?: MapCoord | null, rider?
  * Live Google Map for delivery tracking. Uses the Maps JavaScript API when
  * NEXT_PUBLIC_GOOGLE_MAPS_API_KEY is set, and Google's map embed otherwise.
  */
-const STORE_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 8h11v7H3z"/><path d="M14 11h3.2L20 14v1h-6"/><circle cx="7" cy="17.2" r="1.5" fill="#fff" stroke="none"/><circle cx="16.5" cy="17.2" r="1.5" fill="#fff" stroke="none"/></svg>`;
-const HOME_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M3.5 11.2 12 4.2l8.5 7V20a1 1 0 0 1-1 1h-5.2v-6.2H9.7V21H4.5a1 1 0 0 1-1-1v-8.8z"/></svg>`;
-const RIDER_ICON = `<svg viewBox="0 0 48 28" width="40" height="24" fill="none"><circle cx="12" cy="20" r="5" fill="#1d4ed8"/><circle cx="34" cy="20" r="5" fill="#1d4ed8"/><path d="M14 19h12l4-7h6" stroke="#111" stroke-width="2" stroke-linecap="round"/><path d="M18 12h8l2 7" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/><circle cx="30" cy="9" r="3" fill="#111"/></svg>`;
+const STORE_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6.5A3 3 0 0 1 12 3.5 3 3 0 0 1 15 6.5V8"/></svg>`;
+const HOME_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="#fff"><path d="M3.2 11 12 3.8 20.8 11V20a1 1 0 0 1-1 1h-5.1v-6.1H9.3V21H4.2a1 1 0 0 1-1-1V11z"/></svg>`;
+const RIDER_ICON = `<svg viewBox="0 0 72 40" width="52" height="30" fill="none"><circle cx="16" cy="28" r="7.5" fill="#1c1c1c"/><circle cx="16" cy="28" r="3" fill="#f4f4f4"/><circle cx="54" cy="28" r="7.5" fill="#1c1c1c"/><circle cx="54" cy="28" r="3" fill="#f4f4f4"/><path d="M18 27h16l6-11h12" stroke="#f0b429" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="24" y="12" width="16" height="11" rx="2" fill="#2f9e44"/><circle cx="46" cy="9" r="4.2" fill="#f6c445"/><path d="M44 13.5 40 22" stroke="#243024" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 
 function lerpPoint(a: LatLng, b: LatLng, t: number): LatLng {
   return { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t };
@@ -145,7 +158,7 @@ function pinElement(kind: "store" | "home" | "rider", glyph: string): HTMLElemen
   return root;
 }
 
-/** Street-like bend so the route reads as a drive, not a straight chord. */
+/** Street-like bend used until a real driving route arrives. */
 function routePath(from: LatLng, to: LatLng): LatLng[] {
   const bend = {
     lat: from.lat + (to.lat - from.lat) * 0.42,
@@ -153,6 +166,22 @@ function routePath(from: LatLng, to: LatLng): LatLng[] {
   };
   const bend2 = { lat: bend.lat, lng: to.lng };
   return [from, bend, bend2, to];
+}
+
+async function drivingRoute(from: LatLng, to: LatLng): Promise<LatLng[] | null> {
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      routes?: Array<{ geometry?: { coordinates?: Array<[number, number]> } }>;
+    };
+    const coords = data.routes?.[0]?.geometry?.coordinates;
+    if (!coords?.length) return null;
+    return coords.map(([lng, lat]) => ({ lat, lng }));
+  } catch {
+    return null;
+  }
 }
 
 function pointAlong(path: LatLng[], t: number): LatLng {
@@ -270,24 +299,15 @@ export function GoogleDeliveryMap({
 
         const map = new maps.Map(hostRef.current, {
           center: focus,
-          zoom: 14,
+          zoom: 15,
           disableDefaultUI: true,
           zoomControl: false,
           gestureHandling: "greedy",
           clickableIcons: false,
-          backgroundColor: "#eef1f4",
-          styles: [
-            { featureType: "poi", stylers: [{ visibility: "off" }] },
-            { featureType: "transit", stylers: [{ visibility: "off" }] },
-            { featureType: "landscape", elementType: "geometry", stylers: [{ color: "#f3f5f7" }] },
-            { featureType: "water", elementType: "geometry", stylers: [{ color: "#d5e4f2" }] },
-            { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
-            { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#e4e7ec" }] },
-            { elementType: "labels.text.fill", stylers: [{ color: "#8b919a" }] },
-          ],
+          backgroundColor: "#e8eef2",
         });
 
-        const drive = hub && drop ? routePath(hub, drop) : null;
+        const route = { path: hub && drop ? routePath(hub, drop) : null as LatLng[] | null };
 
         if (hub) {
           const storePin = makePin(maps, hub, pinElement("store", STORE_ICON));
@@ -302,7 +322,7 @@ export function GoogleDeliveryMap({
 
         const riderStart =
           courier ??
-          (drive ? pointAlong(drive, progressRef.current) : hub ?? drop);
+          (route.path ? pointAlong(route.path, progressRef.current) : hub ?? drop);
         let riderPin: MapPin | null = null;
         if (riderStart && progressRef.current < 0.98) {
           riderPin = makePin(maps, riderStart, pinElement("rider", RIDER_ICON));
@@ -311,15 +331,38 @@ export function GoogleDeliveryMap({
         }
 
         let routeLine: GooglePolyline | null = null;
-        if (drive) {
+        if (route.path) {
           routeLine = new maps.Polyline({
             map,
-            path: drive,
-            strokeColor: "#2563eb",
+            path: route.path,
+            strokeColor: "#1a73e8",
             strokeOpacity: 1,
-            strokeWeight: 5,
+            strokeWeight: 6,
+            zIndex: 1,
           });
           cleanups.push(routeLine);
+          const applyRoad = (path: LatLng[]) => {
+            if (cancelled || path.length < 2) return;
+            route.path = path;
+            routeLine?.setPath(path);
+            const bounds = new maps.LatLngBounds();
+            path.forEach((point) => bounds.extend(point));
+            map.fitBounds(bounds, 64);
+          };
+          const directions = new maps.DirectionsService();
+          directions.route(
+            { origin: hub!, destination: drop!, travelMode: maps.TravelMode.DRIVING },
+            (result, status) => {
+              const overview = result?.routes?.[0]?.overview_path;
+              if (!cancelled && status === "OK" && overview && overview.length > 1) {
+                applyRoad(overview.map((point) => ({ lat: point.lat(), lng: point.lng() })));
+                return;
+              }
+              void drivingRoute(hub!, drop!).then((path) => {
+                if (path) applyRoad(path);
+              });
+            },
+          );
         }
 
         if (points.length > 1) {
@@ -340,7 +383,7 @@ export function GoogleDeliveryMap({
             : 0;
           const creep = Math.min(0.45, elapsedMin / 8);
           const along = Math.min(0.96, Math.max(0, progressRef.current) + (live ? 0 : creep));
-          const target = live ?? (drive ? pointAlong(drive, along) : riderPos);
+          const target = live ?? (route.path ? pointAlong(route.path, along) : riderPos);
           if (riderPin && target && riderPos) {
             riderPos = lerpPoint(riderPos, target, 0.08);
             riderPin.setPosition(riderPos);

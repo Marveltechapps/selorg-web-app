@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiGetBody, apiPut } from "./api";
+import { apiDelete, apiGet, apiGetBody, apiPost, apiPut } from "./api";
 
 /** GET/PUT /customer/notifications/preferences — real per-channel + per-category prefs. */
 export interface NotificationPreferences {
@@ -80,5 +80,23 @@ export const notificationsService = {
 
   async deleteNotification(id: string): Promise<void> {
     await apiDelete(`/notifications/${id}`);
+  },
+
+  async getVapidPublicKey(): Promise<{ publicKey: string }> {
+    return apiGet<{ publicKey: string }>("/notifications/vapid-public-key", { skipAuth: true });
+  },
+
+  async registerWebPush(body: {
+    subscription: {
+      endpoint: string;
+      expirationTime: number | null;
+      keys: { p256dh: string; auth: string };
+    };
+  }): Promise<void> {
+    await apiPost("/notifications/register-web-push", body);
+  },
+
+  async removePushToken(token: string): Promise<void> {
+    await apiPost("/notifications/remove-token", { token });
   },
 };

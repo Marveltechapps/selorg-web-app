@@ -186,20 +186,11 @@ export function buildCustomerInvoiceHtml(
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>SELORG • Customer Invoice — ${escapeHtml(invoice.invoiceNumber)}</title>
   <style>
-    :root {
-      --ink: #1b1d17;
-      --muted: #5f6358;
-      --line: #d7ddd0;
-      --green: #2f5d28;
-      --green-deep: #244820;
-      --mint: #e8f1e2;
-      --paper: #ffffff;
-    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       background: #f3f4ef;
-      color: var(--ink);
+      color: #1b1d17;
       font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
       font-size: 12.5px;
       line-height: 1.35;
@@ -207,8 +198,8 @@ export function buildCustomerInvoiceHtml(
     .sheet {
       width: min(920px, 100%);
       margin: 18px auto;
-      background: var(--paper);
-      border: 1px solid var(--line);
+      background: #ffffff;
+      border: 1px solid #d7ddd0;
       padding: 22px 24px 18px;
     }
     .top {
@@ -217,7 +208,7 @@ export function buildCustomerInvoiceHtml(
       gap: 16px;
       align-items: flex-start;
       padding-bottom: 14px;
-      border-bottom: 4px solid var(--green);
+      border-bottom: 4px solid #2f5d28;
     }
     .brand {
       display: flex;
@@ -229,18 +220,18 @@ export function buildCustomerInvoiceHtml(
       height: 56px;
       border-radius: 10px;
       object-fit: cover;
-      background: var(--green);
+      background: #2f5d28;
     }
     .brand-name {
       font-size: 22px;
       font-weight: 800;
       letter-spacing: 0.4px;
-      color: var(--green-deep);
+      color: #244820;
       line-height: 1;
     }
     .brand-sub {
       margin-top: 4px;
-      color: var(--muted);
+      color: #5f6358;
       font-size: 11.5px;
     }
     .inv-meta {
@@ -251,7 +242,7 @@ export function buildCustomerInvoiceHtml(
       font-size: 20px;
       font-weight: 800;
       letter-spacing: 1.2px;
-      color: var(--green-deep);
+      color: #244820;
       margin-bottom: 8px;
     }
     .meta-row {
@@ -261,7 +252,7 @@ export function buildCustomerInvoiceHtml(
       margin: 2px 0;
     }
     .meta-row span:first-child {
-      color: var(--muted);
+      color: #5f6358;
       font-weight: 600;
     }
     .meta-row span:last-child { font-weight: 700; }
@@ -272,34 +263,34 @@ export function buildCustomerInvoiceHtml(
       margin: 14px 0 12px;
     }
     .box {
-      border: 1px solid var(--line);
+      border: 1px solid #d7ddd0;
       border-radius: 2px;
       overflow: hidden;
       min-height: 118px;
     }
     .box-h {
-      background: var(--mint);
+      background: #e8f1e2;
       padding: 7px 10px;
       font-weight: 800;
       font-size: 11.5px;
-      color: var(--green-deep);
-      border-bottom: 1px solid var(--line);
+      color: #244820;
+      border-bottom: 1px solid #d7ddd0;
     }
     .box-b { padding: 10px; }
     .box-b .name { font-weight: 800; margin-bottom: 4px; }
-    .box-b .line { color: var(--muted); margin: 1px 0; }
+    .box-b .line { color: #5f6358; margin: 1px 0; }
     table.items {
       width: 100%;
       border-collapse: collapse;
       table-layout: fixed;
     }
     table.items th, table.items td {
-      border: 1px solid var(--line);
+      border: 1px solid #d7ddd0;
       padding: 7px 6px;
       vertical-align: top;
     }
     table.items th {
-      background: var(--green);
+      background: #2f5d28;
       color: #fff;
       font-size: 11px;
       font-weight: 700;
@@ -307,7 +298,7 @@ export function buildCustomerInvoiceHtml(
     }
     table.items th.center, td.center { text-align: center; }
     table.items th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
-    td.item { font-weight: 650; }
+    td.item { font-weight: 600; color: #1b1d17; }
     .mid {
       display: grid;
       grid-template-columns: 1fr 280px;
@@ -321,11 +312,11 @@ export function buildCustomerInvoiceHtml(
       gap: 8px;
     }
     .status-cell {
-      border: 1px solid var(--line);
+      border: 1px solid #d7ddd0;
       padding: 8px 10px;
     }
     .status-cell .k {
-      color: var(--muted);
+      color: #5f6358;
       font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
@@ -333,7 +324,7 @@ export function buildCustomerInvoiceHtml(
     }
     .status-cell .v { margin-top: 3px; font-weight: 700; }
     .totals {
-      border: 1px solid var(--line);
+      border: 1px solid #d7ddd0;
       overflow: hidden;
     }
     .totals .row {
@@ -341,34 +332,34 @@ export function buildCustomerInvoiceHtml(
       justify-content: space-between;
       gap: 10px;
       padding: 6px 10px;
-      border-bottom: 1px solid var(--line);
+      border-bottom: 1px solid #d7ddd0;
     }
     .totals .row:last-child { border-bottom: 0; }
-    .totals .row span:first-child { color: var(--muted); font-weight: 600; }
+    .totals .row span:first-child { color: #5f6358; font-weight: 600; }
     .totals .row span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
     .totals .grand {
-      background: var(--mint);
+      background: #e8f1e2;
       font-size: 13.5px;
     }
-    .totals .grand span { color: var(--green-deep) !important; font-weight: 800 !important; }
+    .totals .grand span { color: #244820 !important; font-weight: 800 !important; }
     .words {
       margin-top: 12px;
-      border: 1px solid var(--line);
+      border: 1px solid #d7ddd0;
       padding: 9px 11px;
     }
-    .words strong { color: var(--muted); font-size: 11px; }
+    .words strong { color: #5f6358; font-size: 11px; }
     .notes {
       margin-top: 12px;
-      border: 1px solid var(--line);
+      border: 1px solid #d7ddd0;
       overflow: hidden;
     }
     .notes .box-h { margin: 0; }
-    .notes .box-b { color: var(--muted); font-size: 11.5px; }
+    .notes .box-b { color: #5f6358; font-size: 11.5px; }
     .footer-line {
       margin-top: 16px;
-      border-top: 1px solid var(--line);
+      border-top: 1px solid #d7ddd0;
       padding-top: 8px;
-      color: var(--muted);
+      color: #5f6358;
       font-size: 10.5px;
       text-align: center;
     }
@@ -488,6 +479,66 @@ function invoiceFileBase(invoiceNumber: string): string {
   return invoiceNumber.replace(/[^\w.-]+/g, "_") || "invoice";
 }
 
+function waitForImages(doc: Document): Promise<void> {
+  return Promise.all(
+    Array.from(doc.images).map(
+      (img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise<void>((resolve) => {
+              img.addEventListener("load", () => resolve(), { once: true });
+              img.addEventListener("error", () => resolve(), { once: true });
+            }),
+    ),
+  ).then(() => undefined);
+}
+
+/**
+ * Paint the invoice in its own document, inside the viewport.
+ * html2pdf.js 0.14 clones into an opacity:0 overlay, and html2canvas then
+ * records empty text boxes — the PDF keeps the green layout and drops the
+ * order lines, totals, and invoice number.
+ */
+async function mountPrintableInvoice(html: string): Promise<{ iframe: HTMLIFrameElement; sheet: HTMLElement }> {
+  const iframe = document.createElement("iframe");
+  iframe.title = "Invoice";
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.style.position = "fixed";
+  iframe.style.left = "0";
+  iframe.style.top = "0";
+  iframe.style.width = "960px";
+  iframe.style.height = "1400px";
+  iframe.style.border = "0";
+  iframe.style.opacity = "1";
+  iframe.style.background = "#ffffff";
+  iframe.style.pointerEvents = "none";
+  iframe.style.zIndex = "-1";
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentDocument;
+  if (!doc) {
+    iframe.remove();
+    throw new Error("Could not open invoice preview");
+  }
+  doc.open();
+  doc.write(html);
+  doc.close();
+
+  if (doc.fonts?.ready) await doc.fonts.ready;
+  await waitForImages(doc);
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+
+  const sheet = doc.querySelector(".sheet");
+  if (!(sheet instanceof HTMLElement)) {
+    iframe.remove();
+    throw new Error("Invoice layout missing");
+  }
+  iframe.style.height = `${Math.max(sheet.scrollHeight + 48, 400)}px`;
+  return { iframe, sheet };
+}
+
 /** Download the customer tax invoice as a PDF (same layout as the HTML bill). */
 export async function downloadCustomerInvoicePdf(
   invoice: OrderInvoice,
@@ -497,23 +548,19 @@ export async function downloadCustomerInvoicePdf(
     ...ctx,
     logoUrl: ctx.logoUrl || `${window.location.origin}/selorg-logo.png`,
   });
-  const parsed = new DOMParser().parseFromString(html, "text/html");
-  const styleText = (parsed.querySelector("style")?.textContent ?? "").replace(/\bbody\b/g, ".invoice-pdf-root");
-  const host = document.createElement("div");
-  host.className = "invoice-pdf-root";
-  host.setAttribute("aria-hidden", "true");
-  host.style.position = "fixed";
-  host.style.left = "-10000px";
-  host.style.top = "0";
-  host.style.width = "920px";
-  host.style.background = "#ffffff";
-  const style = document.createElement("style");
-  style.textContent = styleText;
-  host.appendChild(style);
-  host.insertAdjacentHTML("beforeend", parsed.body.innerHTML);
-  document.body.appendChild(host);
+  const { iframe, sheet } = await mountPrintableInvoice(html);
 
   try {
+    const { default: html2canvas } = await import("html2canvas");
+    const canvas = await html2canvas(sheet, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: "#ffffff",
+      logging: false,
+      windowWidth: 960,
+      scrollX: 0,
+      scrollY: 0,
+    });
     const mod = await import("html2pdf.js");
     const html2pdf = mod.default;
     await html2pdf()
@@ -521,12 +568,11 @@ export async function downloadCustomerInvoicePdf(
         margin: [8, 8, 8, 8],
         filename: `${invoiceFileBase(invoice.invoiceNumber)}.pdf`,
         image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
       })
-      .from(host)
+      .from(canvas)
       .save();
   } finally {
-    host.remove();
+    iframe.remove();
   }
 }

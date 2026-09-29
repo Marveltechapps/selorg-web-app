@@ -52,7 +52,7 @@ export function CartDrawer() {
             <div className="flex flex-col gap-2.5">
               {lines.map((l) => (
                 <div
-                  key={l.product.id}
+                  key={`${l.product.id}-${l.variant.variantId ?? l.variantIndex}`}
                   className="flex items-center gap-3 rounded-[14px] border border-line bg-white p-2.5"
                 >
                   <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[11px] bg-[#f6f6f0]">
@@ -67,21 +67,24 @@ export function CartDrawer() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="text-[13.5px] font-bold leading-tight">
-                      {l.product.name}
+                      {productDisplayName(l.product.name)}
                     </div>
-                    <div className="text-[11.5px] text-muted">{l.variant.label}</div>
+                    <div className="text-[11.5px] text-muted">
+                      {l.variant.label}
+                      {l.qty > 1 ? ` × ${l.qty}` : ""}
+                    </div>
                     <div className="mt-0.5 text-sm font-extrabold">{formatMoney(l.lineTotal)}</div>
                   </div>
                   <div className="flex h-8 items-center rounded-[9px] bg-accent font-extrabold text-white">
                     <button
-                      onClick={() => decrement(l.product.id)}
+                      onClick={() => decrement(l.product.id, l.variantIndex)}
                       className="flex h-8 w-7 items-center justify-center text-base text-white"
                     >
                       −
                     </button>
                     <span className="min-w-[18px] text-center text-[13px]">{l.qty}</span>
                     <button
-                      onClick={() => increment(l.product.id)}
+                      onClick={() => increment(l.product.id, l.variantIndex)}
                       className="flex h-8 w-7 items-center justify-center text-base text-white"
                     >
                       +

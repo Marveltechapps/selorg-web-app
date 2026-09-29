@@ -24,10 +24,11 @@ export function CartItemRow({ line }: { line: CartLine }) {
       </Link>
       <div className="min-w-[150px] flex-1">
         <Link href={`/product/${line.product.id}`} className="text-[15px] font-extrabold leading-[1.25] text-ink">
-          {line.product.name}
+          {displayName}
         </Link>
         <div className="mt-[2px] text-[12.5px] text-muted">
-          {line.variant.label} · {line.product.brand}
+          {line.variant.label}
+          {line.qty > 1 ? ` × ${line.qty}` : ""} · {line.product.brand}
         </div>
         <div className="mt-[6px] inline-flex items-center gap-[5px] text-[11.5px] font-bold text-accent-dark">
           <Leaf size={12} /> Assured Organic
@@ -45,13 +46,13 @@ export function CartItemRow({ line }: { line: CartLine }) {
         </div>
         <div className="mt-[10px] flex gap-[14px]">
           <button
-            onClick={() => saveForLater(line.product.id)}
+            onClick={() => saveForLater(line.product.id, line.variantIndex)}
             className="inline-flex items-center gap-[5px] text-[12.5px] font-bold text-accent-dark"
           >
             <Heart size={12} /> Save for later
           </button>
           <button
-            onClick={() => removeItem(line.product.id)}
+            onClick={() => removeItem(line.product.id, line.variantIndex)}
             className="inline-flex items-center gap-[5px] text-[12.5px] font-bold text-warn"
           >
             <Trash2 size={12} /> Remove

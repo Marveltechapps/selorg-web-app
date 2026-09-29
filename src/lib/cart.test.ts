@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateTotals, getCartLines, reconcileDelivery } from "./cart";
+import { calculateTotals, getCartLines, qtyForVariant, reconcileDelivery } from "./cart";
 import type { Product } from "@/types";
 
 const PRODUCTS: Product[] = [
@@ -43,6 +43,27 @@ describe("getCartLines", () => {
   it("respects the selected variant index", () => {
     const lines = getCartLines({ p1: 1 }, { p1: 1 }, PRODUCTS);
     expect(lines[0]?.lineTotal).toBe(180);
+  });
+
+  it("keeps each pack size on its own quantity", () => {
+    const packs: Product[] = [
+      {
+        ...PRODUCTS[0]!,
+        id: "style",
+        name: "Karpooravalli Banana - 2 pcs",
+        variants: [
+          { label: "2 pcs", price: 89, mrp: 99, variantId: "style" },
+          { label: "5 pcs", price: 169, mrp: 189, variantId: "sku5" },
+        ],
+      },
+    ];
+    const cart = { "style::sku5": 2, "sku5::sku5": 2 };
+    expect(qtyForVariant(cart, "style", "sku5")).toBe(2);
+    expect(qtyForVariant(cart, "style", "style")).toBe(0);
+    const lines = getCartLines(cart, {}, packs);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ qty: 2, variantIndex: 1, lineTotal: 338 });
+    expect(lines[0]?.variant.label).toBe("5 pcs");
   });
 });
 
