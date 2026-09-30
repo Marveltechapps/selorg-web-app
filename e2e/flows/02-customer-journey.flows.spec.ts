@@ -41,8 +41,9 @@ test.describe("Customer POV — Auth & session", () => {
     await page.waitForTimeout(800);
     const sends = monitor.findAll((h) => h.path.includes("/auth/send-otp"));
     // Either no API call (client validation) or API 4xx — never silent 2xx with empty phone
-    if (sends.length) {
-      expect(sends[0].status).toBeGreaterThanOrEqual(400);
+    const firstSend = sends[0];
+    if (firstSend) {
+      expect(firstSend.status).toBeGreaterThanOrEqual(400);
     }
   });
 
@@ -265,7 +266,7 @@ test.describe("Customer POV — Category / Product / Qty", () => {
     const href = await openFirstProduct(page).catch(() => null);
     test.skip(!href, "No product links");
     await page.waitForTimeout(1500);
-    const detail = monitor.find((h) => /\/products\/[^/?]+$/.test(h.path.split("?")[0]) || h.path.includes("/products/"));
+    const detail = monitor.find((h) => /\/products\/[^/?]+$/.test(h.path.split("?")[0] ?? "") || h.path.includes("/products/"));
     // Accept either products/:id or category listing already loaded
     const body = await page.locator("body").innerText();
     expect(body.length).toBeGreaterThan(40);
@@ -499,7 +500,8 @@ test.describe("Customer POV — Checkout / Payment / Order", () => {
     expect(onSuccess, `Expected confirmation UI. url=${url}`).toBeTruthy();
     if (!placedOrderId) {
       const m = url.match(/orderId=([^&]+)/);
-      if (m) placedOrderId = decodeURIComponent(m[1]);
+      const orderFromUrl = m?.[1];
+      if (orderFromUrl) placedOrderId = decodeURIComponent(orderFromUrl);
     }
     expect(placedOrderId, "Expected order id from API or URL").toBeTruthy();
   });
@@ -826,7 +828,7 @@ test.describe("Customer POV — Wallet / Profile / Settings", () => {
 
     const created = await monitor
       .waitFor(
-        (h) => h.method === "POST" && /\/support\/tickets\/?$/.test(h.path.split("?")[0]),
+        (h) => h.method === "POST" && /\/support\/tickets\/?$/.test(h.path.split("?")[0] ?? ""),
         25_000,
       )
       .catch(() => undefined);

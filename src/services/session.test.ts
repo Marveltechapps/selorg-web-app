@@ -36,7 +36,10 @@ class CookieJar {
   private cookies = new Map<string, { value: string; maxAge: number | null }>();
 
   write(serialized: string) {
-    const [pair, ...attrs] = serialized.split(";").map((part) => part.trim());
+    const parts = serialized.split(";").map((part) => part.trim());
+    const pair = parts[0];
+    if (!pair) return;
+    const attrs = parts.slice(1);
     const eq = pair.indexOf("=");
     const name = pair.slice(0, eq);
     const value = decodeURIComponent(pair.slice(eq + 1));

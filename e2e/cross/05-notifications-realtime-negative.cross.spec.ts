@@ -327,10 +327,18 @@ test("XS-NOTIF-01 status change → inbox notification row → customer API → 
     "/notifications?page=1&limit=20",
     { token: customer.token },
   );
-  const items = Array.isArray(list.json?.data)
-    ? list.json!.data!
-    : Array.isArray((list.json?.data as { notifications?: unknown[] } | undefined)?.notifications)
-      ? ((list.json!.data as { notifications: Array<Record<string, unknown>> }).notifications)
+  type NotifItem = {
+    _id?: string;
+    data?: { orderId?: string; status?: string };
+    read?: boolean;
+  };
+  const payload = list.json?.data;
+  const items: NotifItem[] = Array.isArray(payload)
+    ? (payload as NotifItem[])
+    : payload &&
+        typeof payload === "object" &&
+        Array.isArray((payload as { notifications?: unknown }).notifications)
+      ? ((payload as { notifications: NotifItem[] }).notifications)
       : [];
   const mine = items.filter((n) => String(n.data?.orderId ?? "") === orderId && String(n.data?.status ?? "") === "getting-packed");
   if (list.status !== 200) problems.push(`GET /notifications → ${list.status}`);
@@ -574,8 +582,8 @@ test("XS-NEG-01..08 auth/RBAC/IDOR/invalid-input negative battery", async () => 
         workflow: check.title,
         expected: result.expected,
         actual: result.actual,
-        apiEndpoint: check.endpoint,
-        httpMethod: check.method,
+        apiEndpoint: result.endpoint,
+        httpMethod: result.method,
         responseEvidence: { evidence: result.evidence },
         reproSteps: [check.title],
       },

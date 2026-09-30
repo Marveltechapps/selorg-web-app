@@ -206,12 +206,18 @@ function toMapPoint(
   return { latitude: point.latitude, longitude: point.longitude, name: point.name };
 }
 
+type PlaceOrderOptions = {
+  clearCartOnSuccess?: boolean;
+  /** Set when the order is for someone else. Omit to keep the account holder as the contact. */
+  receiver?: { name?: string; phone?: string };
+};
+
 interface OrdersContextValue {
   orders: Order[];
   activeOrder: Order | null;
   loading: boolean;
   orderDetailLoading: boolean;
-  placeOrder: (options?: { clearCartOnSuccess?: boolean }) => Promise<string>;
+  placeOrder: (options?: PlaceOrderOptions) => Promise<string>;
   cancelOrder: (
     orderId: string,
     reason?: string,
@@ -375,11 +381,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   }, [profile.name]);
 
   const placeOrder = useCallback(
-    async (options?: {
-      clearCartOnSuccess?: boolean;
-      /** Set when the order is for someone else. Omit to keep the account holder as the contact. */
-      receiver?: { name?: string; phone?: string };
-    }): Promise<string> => {
+    async (options?: PlaceOrderOptions): Promise<string> => {
       const clearCartOnSuccess = options?.clearCartOnSuccess ?? true;
       const giftName = options?.receiver?.name?.trim() || "";
       const giftPhone = options?.receiver?.phone?.trim() || "";

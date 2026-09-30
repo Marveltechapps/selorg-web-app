@@ -71,10 +71,10 @@ const ONES = [
 const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
 
 function twoDigits(n: number): string {
-  if (n < 20) return ONES[n];
+  if (n < 20) return ONES[n] ?? "";
   const t = Math.floor(n / 10);
   const o = n % 10;
-  return `${TENS[t]}${o ? ` ${ONES[o]}` : ""}`;
+  return `${TENS[t] ?? ""}${o ? ` ${ONES[o] ?? ""}` : ""}`;
 }
 
 /** Indian numbering: … Crore / Lakh / Thousand. */

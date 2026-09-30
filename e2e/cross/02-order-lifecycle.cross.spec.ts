@@ -519,7 +519,7 @@ test("XS-ORD-05 customer UI order details match admin UI order (browser, both ap
         const detail = await adminPage.locator("body").innerText();
         if (!/Delivered/i.test(detail)) problems.push("admin UI detail does not show Delivered status");
         // Customer UI strips pack-size from display names — match on the base product word.
-        const baseWord = snap.productName.split(/[-–—(]/)[0].trim().slice(0, 20);
+        const baseWord = (snap.productName.split(/[-–—(]/)[0] ?? "").trim().slice(0, 20);
         if (baseWord && !detail.toLowerCase().includes(baseWord.toLowerCase())) {
           problems.push(`admin UI detail missing product "${snap.productName}"`);
         }
@@ -562,7 +562,7 @@ test("XS-ORD-05 customer UI order details match admin UI order (browser, both ap
     if (/application error/i.test(body)) problems.push("customer order detail page crashed");
     if (!/Delivered/i.test(body)) problems.push("customer UI does not show Delivered status");
     // productDisplayName() strips pack size ("Papaya - 5 pcs" → "Papaya") — match base word.
-    const baseWord = snap.productName.split(/[-–—(]/)[0].trim().slice(0, 20);
+    const baseWord = (snap.productName.split(/[-–—(]/)[0] ?? "").trim().slice(0, 20);
     if (baseWord && !body.toLowerCase().includes(baseWord.toLowerCase())) {
       problems.push(`customer UI missing product "${snap.productName}" (looked for "${baseWord}")`);
     }

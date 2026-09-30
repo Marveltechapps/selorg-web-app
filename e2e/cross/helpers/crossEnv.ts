@@ -14,7 +14,8 @@ function readBackendEnv(key: string): string {
     const raw = fs.readFileSync(path.join(BACKEND_DIR, ".env"), "utf8");
     for (const line of raw.split(/\r?\n/)) {
       const m = line.match(new RegExp(`^${key}=(.*)$`));
-      if (m) return m[1].trim().replace(/^["']|["']$/g, "");
+      const value = m?.[1];
+      if (value != null) return value.trim().replace(/^["']|["']$/g, "");
     }
   } catch {
     /* fall through */

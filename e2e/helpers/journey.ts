@@ -216,7 +216,8 @@ export async function placeCodOrder(page: Page, monitor?: ApiMonitor): Promise<s
   await page.waitForTimeout(2000);
   const url = page.url();
   const m = url.match(/orderId=([^&]+)/) || url.match(/\/orders\/([^/?]+)/);
-  if (m) orderId = decodeURIComponent(m[1]);
+  const captured = m?.[1];
+  if (captured) orderId = decodeURIComponent(captured);
   return orderId;
 }
 

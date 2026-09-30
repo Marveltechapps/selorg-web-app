@@ -185,28 +185,35 @@ async function drivingRoute(from: LatLng, to: LatLng): Promise<LatLng[] | null> 
 }
 
 function pointAlong(path: LatLng[], t: number): LatLng {
+  const fallback = path[0] ?? { lat: 0, lng: 0 };
   const clamped = Math.min(1, Math.max(0, t));
   const lengths: number[] = [];
   let total = 0;
   for (let i = 1; i < path.length; i++) {
-    const seg = Math.hypot(path[i].lat - path[i - 1].lat, path[i].lng - path[i - 1].lng);
+    const curr = path[i];
+    const prev = path[i - 1];
+    if (!curr || !prev) break;
+    const seg = Math.hypot(curr.lat - prev.lat, curr.lng - prev.lng);
     lengths.push(seg);
     total += seg;
   }
-  if (total === 0) return path[0];
+  if (total === 0) return fallback;
   let remain = total * clamped;
   for (let i = 1; i < path.length; i++) {
     const seg = lengths[i - 1];
+    const prev = path[i - 1];
+    const curr = path[i];
+    if (seg == null || !prev || !curr) break;
     if (remain <= seg || i === path.length - 1) {
       const u = seg === 0 ? 0 : Math.min(1, remain / seg);
       return {
-        lat: path[i - 1].lat + (path[i].lat - path[i - 1].lat) * u,
-        lng: path[i - 1].lng + (path[i].lng - path[i - 1].lng) * u,
+        lat: prev.lat + (curr.lat - prev.lat) * u,
+        lng: prev.lng + (curr.lng - prev.lng) * u,
       };
     }
     remain -= seg;
   }
-  return path[path.length - 1];
+  return path[path.length - 1] ?? fallback;
 }
 
 function makePin(maps: GoogleMapsApi, position: LatLng, el: HTMLElement): MapPin {

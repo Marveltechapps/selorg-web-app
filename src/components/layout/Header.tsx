@@ -50,7 +50,7 @@ function HeaderLive() {
   const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState("");
   const [suggestions, setSuggestions] = useState<
-    { name: string; imageUrl?: string; price?: number }[]
+    { name: string; imageUrl?: string; thumbnailUrl?: string; price?: number }[]
   >([]);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);

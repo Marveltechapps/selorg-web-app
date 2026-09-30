@@ -27,9 +27,11 @@ function formatDay(d: Date): string {
 
 function parsePromiseRange(promiseText?: string | null): [number, number] | null {
   const m = promiseText?.match(/(\d+)\s*[-–]\s*(\d+)/);
-  if (!m) return null;
-  const lo = parseInt(m[1], 10);
-  const hi = parseInt(m[2], 10);
+  const loText = m?.[1];
+  const hiText = m?.[2];
+  if (!loText || !hiText) return null;
+  const lo = parseInt(loText, 10);
+  const hi = parseInt(hiText, 10);
   return lo > 0 && hi >= lo ? [lo, hi] : null;
 }
 
@@ -155,7 +157,7 @@ export function DeliveryEtaCard() {
           <span className="flex min-w-0 items-center gap-1">
             <MapPin size={12} className="shrink-0" />
             <span className="truncate">
-              Deliver to {address.label} · {address.city} {address.pincode}
+              Deliver to {address.type} · {address.city} {address.pincode}
             </span>
           </span>
         ) : null}

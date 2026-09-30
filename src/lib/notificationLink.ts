@@ -22,7 +22,9 @@ function dataString(data: Record<string, unknown>, keys: string[]): string {
 }
 
 /** Screen a notification should open. Every known kind maps to a page. */
-export function notificationHref(notification: Pick<InboxNotification, "category" | "data" | "title" | "body">): string {
+export function notificationHref(
+  notification: Partial<Pick<InboxNotification, "category" | "data" | "title" | "body">>,
+): string {
   const data = notification.data ?? {};
   const linked = internalPath(dataString(data, ["deepLink", "url", "href", "path", "screen"]));
   if (linked) return linked;

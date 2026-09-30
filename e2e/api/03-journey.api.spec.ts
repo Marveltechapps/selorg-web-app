@@ -44,8 +44,9 @@ test("3. Ensure address exists", async () => {
   const list = await apiCall<Array<{ _id: string }>>(ctx, "GET", "/addresses", { token });
   expect(list.status).toBe(200);
   const existing = (list.json?.data as Array<{ _id: string }> | undefined) || [];
-  if (existing.length) {
-    addressId = existing[0]._id;
+  const firstAddress = existing[0];
+  if (firstAddress) {
+    addressId = firstAddress._id;
     return;
   }
   const created = await apiCall<{ _id: string }>(ctx, "POST", "/addresses", {

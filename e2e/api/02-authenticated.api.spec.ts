@@ -63,7 +63,8 @@ test.describe("Addresses CRUD", () => {
     expect(res.json?.success).toBe(true);
     expect(Array.isArray(res.json?.data)).toBe(true);
     const list = res.json?.data as Array<{ _id: string }> | undefined;
-    if (list?.length) addressId = list[0]._id;
+    const firstAddress = list?.[0];
+    if (firstAddress) addressId = firstAddress._id;
   });
 
   test("POST /addresses create", async () => {

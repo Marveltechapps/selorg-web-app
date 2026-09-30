@@ -66,8 +66,9 @@ export function SlotPicker({
   // When schedule is open and current selection isn't a valid window, pick the first one.
   useEffect(() => {
     if (choice !== "schedule" || loading || scheduledOptions.length === 0) return;
-    if (!scheduledOptions.some((o) => o.id === selected)) {
-      onSelect(scheduledOptions[0].id);
+    const first = scheduledOptions[0];
+    if (first && !scheduledOptions.some((o) => o.id === selected)) {
+      onSelect(first.id);
     }
   }, [choice, loading, scheduledOptions, selected, onSelect]);
 
@@ -89,9 +90,10 @@ export function SlotPicker({
 
   const selectSchedule = () => {
     setChoice("schedule");
-    if (scheduledOptions.length > 0) {
+    const first = scheduledOptions[0];
+    if (first) {
       const keep = scheduledOptions.some((o) => o.id === selected);
-      onSelect(keep ? selected : scheduledOptions[0].id);
+      onSelect(keep ? selected : first.id);
     }
   };
 
