@@ -181,9 +181,16 @@ export const orderService = {
     });
   },
 
-  async cancelOrder(id: string, reason?: string): Promise<void> {
+  async cancelOrder(
+    id: string,
+    payload?: {
+      reason?: string;
+      refundMethod?: "wallet" | "bank_transfer";
+      bankAccount?: { accountHolder: string; accountNumber: string; ifsc: string; bankName: string };
+    },
+  ): Promise<void> {
     // Always send a JSON object — empty body fails Zod `cancelOrderSchema` (422).
-    await apiPost(`/orders/${id}/cancel`, reason ? { reason } : {});
+    await apiPost(`/orders/${id}/cancel`, payload ?? {});
   },
 
   async reorder(id: string): Promise<void> {

@@ -330,6 +330,22 @@
 .animate-confetti {
   animation: confettiFall 2.4s ease-in infinite;
 }
+@keyframes confettiFallScreen {
+  0% {
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--confetti-x, 16px), 100dvh, 0) rotate(280deg);
+    opacity: 0;
+  }
+}
+.animate-confetti-screen {
+  animation: confettiFallScreen 3.8s linear infinite;
+}
 .animate-happyFloat {
   animation: happyFloat 3.2s ease-in-out infinite;
 }

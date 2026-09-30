@@ -1,6 +1,7 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { HappyDeliveryHost } from "@/components/orders/HappyDeliveryHost";
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -22,6 +23,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
         <Footer className="mt-auto shrink-0" />
       </main>
       <MobileBottomNav />
+      <HappyDeliveryHost />
     </div>
   );
 }

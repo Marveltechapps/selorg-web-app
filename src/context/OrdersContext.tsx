@@ -212,11 +212,20 @@ interface OrdersContextValue {
   loading: boolean;
   orderDetailLoading: boolean;
   placeOrder: (options?: { clearCartOnSuccess?: boolean }) => Promise<string>;
-  cancelOrder: (orderId: string, reason?: string) => Promise<void>;
+  cancelOrder: (
+    orderId: string,
+    reason?: string,
+    refund?: {
+      method: "wallet" | "bank_transfer";
+      bankAccount?: { accountHolder: string; accountNumber: string; ifsc: string; bankName: string };
+    },
+  ) => Promise<void>;
   reorder: (orderId: string) => Promise<boolean>;
   rateOrder: (orderId: string, rating: number, comment?: string) => Promise<void>;
   getOrder: (orderId: string) => Order | undefined;
   fetchOrderById: (orderId: string) => Promise<Order | undefined>;
+  /** Always reloads one order from the API and updates local state. */
+  refreshOrder: (orderId: string) => Promise<Order | undefined>;
   trackProgress: number;
   etaSecs: number;
   riderInfo: RiderInfo | null;
@@ -347,6 +356,24 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     [orders, profile.name],
   );
 
+  const refreshOrder = useCallback(async (orderId: string): Promise<Order | undefined> => {
+    if (!getToken()) return undefined;
+    try {
+      const raw = await orderService.getOrderById(orderId);
+      const order = toLocalOrder(raw, { name: profile.name });
+      setOrders((prev) =>
+        prev.some((o) => o.id === order.id) ? prev.map((o) => (o.id === order.id ? order : o)) : [order, ...prev],
+      );
+      setActiveOrder((current) => {
+        if (current?.id !== order.id) return current;
+        return isLiveTrackableOrder(order) ? order : null;
+      });
+      return order;
+    } catch {
+      return undefined;
+    }
+  }, [profile.name]);
+
   const placeOrder = useCallback(
     async (options?: {
       clearCartOnSuccess?: boolean;
@@ -455,7 +482,14 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   );
 
   const cancelOrder = useCallback(
-    async (orderId: string, reason?: string) => {
+    async (
+      orderId: string,
+      reason?: string,
+      refund?: {
+        method: "wallet" | "bank_transfer";
+        bankAccount?: { accountHolder: string; accountNumber: string; ifsc: string; bankName: string };
+      },
+    ) => {
       const trimmed = reason?.trim();
       if (!trimmed) {
         showToast("Please select a reason to cancel");
@@ -473,8 +507,18 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         if (!getToken()) {
           throw new Error("Please sign in to cancel this order");
         }
-        await orderService.cancelOrder(orderId, trimmed);
-        showToast("Order cancelled");
+        await orderService.cancelOrder(orderId, {
+          reason: trimmed,
+          refundMethod: refund?.method,
+          bankAccount: refund?.bankAccount,
+        });
+        showToast(
+          refund?.method === "wallet"
+            ? "Order cancelled. The Selorg Wallet refund is waiting to be credited from the dashboard."
+            : refund?.method === "bank_transfer"
+              ? "Order cancelled. Worldline will refund the bank, UPI, or card you paid with once the dashboard sends it."
+              : "Order cancelled",
+        );
       } catch (err) {
         const message =
           err instanceof ApiError
@@ -701,6 +745,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         rateOrder,
         getOrder,
         fetchOrderById,
+        refreshOrder,
         trackProgress,
         etaSecs,
         riderInfo,

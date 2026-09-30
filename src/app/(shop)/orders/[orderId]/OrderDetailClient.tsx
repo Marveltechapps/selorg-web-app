@@ -18,7 +18,6 @@ import { downloadCustomerInvoicePdf } from "@/lib/invoiceHtml";
 import { Button } from "@/components/ui/Button";
 import { DeliveryChatPanel } from "@/components/orders/DeliveryChatPanel";
 import { DeliveryPartnerBar, isAssignedPartner } from "@/components/orders/DeliveryPartnerBar";
-import { HappyDeliveryScreen } from "@/components/orders/HappyDeliveryScreen";
 import { OrderDetailPageSkeleton } from "@/components/ui/page-skeletons";
 import { useUI } from "@/context/UIContext";
 
@@ -58,7 +57,6 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
     fetchOrderById,
     orderDetailLoading,
     reorder,
-    rateOrder,
     trackProgress,
     riderInfo,
     trackingMap,
@@ -67,9 +65,6 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
   } = useOrders();
   const order = getOrder(orderId);
   const decorated = order ? decorateOrder(order) : null;
-  const [rating, setRating] = useState(0);
-  const [ratingComment, setRatingComment] = useState("");
-  const [ratingSubmitting, setRatingSubmitting] = useState(false);
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const chatFromQuery = useRef(false);
@@ -138,23 +133,6 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
       showToast("Could not download invoice");
     } finally {
       setInvoiceLoading(false);
-    }
-  };
-
-  const submitRating = async () => {
-    if (rating < 1) {
-      showToast("Please select a rating");
-      return;
-    }
-    setRatingSubmitting(true);
-    try {
-      await rateOrder(orderId, rating, ratingComment || undefined);
-      setRating(0);
-      setRatingComment("");
-    } catch {
-      showToast("Could not submit rating");
-    } finally {
-      setRatingSubmitting(false);
     }
   };
 
@@ -356,17 +334,6 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
             </section>
           )}
 
-          {decorated.isDelivered ? (
-            <HappyDeliveryScreen
-              order={decorated}
-              rating={rating}
-              comment={ratingComment}
-              submitting={ratingSubmitting}
-              onRating={setRating}
-              onComment={setRatingComment}
-              onSubmit={() => void submitRating()}
-            />
-          ) : null}
         </div>
       </div>
     </div>
