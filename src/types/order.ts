@@ -36,6 +36,10 @@ export interface Order {
   payment: string;
   /** From API — unpaid gateway drafts must not drive home/track widgets. */
   paymentStatus?: OrderPaymentStatus;
+  /** API `paymentMethod.type` — "wallet" is also used for wallet + gateway split orders. */
+  paymentType?: string;
+  /** Amount charged through Worldline; 0 for a full Selorg Wallet order. */
+  onlineAmount?: number;
   walletUsed?: number;
   /** `name` is the recipient's name from their profile at order time — addresses
    *  themselves don't carry a per-address contact name/phone in selorg-service. */

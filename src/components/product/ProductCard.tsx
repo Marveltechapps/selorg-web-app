@@ -7,6 +7,8 @@ import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import { formatDiscountPct, formatMoney } from "@/lib/money";
 import { qtyForVariant } from "@/lib/cart";
 import { decorateProduct, productDisplayName } from "@/lib/products";
+import { CARD_CLAIMS, productCleanFoodClaims } from "@/lib/cleanFood";
+import { CleanFoodCardChips } from "@/components/brand/CleanFood";
 import type { Product } from "@/types";
 import { QuantityStepper } from "./QuantityStepper";
 
@@ -43,6 +45,7 @@ export function ProductCard({ product }: { product: Product }) {
           className="object-contain p-2.5"
           fallbackClassName="object-contain opacity-40 p-6"
         />
+        <CleanFoodCardChips claims={productCleanFoodClaims(product, CARD_CLAIMS)} />
         {decorated.oos ? (
           <div className="absolute inset-0 flex items-center justify-center bg-white/72 text-[12px] font-extrabold tracking-wide text-warn sm:text-[13px]">
             OUT OF STOCK

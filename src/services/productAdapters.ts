@@ -9,7 +9,7 @@
  * single place that reconciles those differences — see API_CONTRACT.md for the
  * full per-endpoint field audit.
  */
-import type { Product, ProductVariant } from "@/types";
+import type { CleanFoodFlags, Product, ProductVariant } from "@/types";
 
 export interface BackendVariantRow {
   id?: string;
@@ -72,6 +72,7 @@ export interface BackendProductCard {
   shelfLife?: { value?: number; type?: string };
   deliveryInfo?: string;
   countryOfOrigin?: string;
+  cleanFood?: Partial<Record<keyof CleanFoodFlags, unknown>>;
 }
 
 const BG_PALETTE = [
@@ -156,6 +157,17 @@ function toShelfLife(raw: BackendProductCard["shelfLife"]): string | undefined {
   return `${value} ${unit}`;
 }
 
+/** Strict `=== true` so a missing or malformed flag never turns into a claim. */
+function toCleanFood(raw: BackendProductCard["cleanFood"]): CleanFoodFlags | undefined {
+  if (!raw) return undefined;
+  return {
+    pesticideFree: raw.pesticideFree === true,
+    fertilizerFree: raw.fertilizerFree === true,
+    chemicalFree: raw.chemicalFree === true,
+    nonGmo: raw.nonGmo === true,
+  };
+}
+
 function toVariants(raw: BackendProductCard, unit: string, price: number, mrp: number): ProductVariant[] {
   if (Array.isArray(raw.variants) && raw.variants.length > 0) {
     return raw.variants.map((v) => ({
@@ -203,6 +215,7 @@ export function toProduct(raw: BackendProductCard): Product {
     origin: stripLabel(raw.description?.originOfPlace) || raw.countryOfOrigin || undefined,
     deliveryInfo: raw.deliveryInfo?.trim() || undefined,
     shelfLife: toShelfLife(raw.shelfLife),
+    cleanFood: toCleanFood(raw.cleanFood),
     maxOrderLimit:
       raw.maxOrderLimit != null && Number(raw.maxOrderLimit) > 0
         ? Math.floor(Number(raw.maxOrderLimit))

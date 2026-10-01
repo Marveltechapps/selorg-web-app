@@ -20,6 +20,7 @@ import { ReceiverForm } from "@/components/checkout/ReceiverForm";
 import { BillSummary } from "@/components/cart/BillSummary";
 import { CouponBox } from "@/components/cart/CouponBox";
 import { ExclusiveOffers } from "@/components/cart/ExclusiveOffers";
+import { CleanFoodPromise } from "@/components/brand/CleanFood";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { formatMoney } from "@/lib/money";
@@ -27,6 +28,9 @@ import { productDisplayName } from "@/lib/products";
 import { useUI } from "@/context/UIContext";
 import { isValidPersonName, isValidPhone10 } from "@/lib/validation";
 import { useEffect, useRef, useState } from "react";
+
+/** Matches selorg-service `WORLDLINE_MIN_AMOUNT_INR` default; the gateway rejects smaller remainders. */
+const MIN_ONLINE_PAYMENT_INR = 1;
 
 export function CheckoutClient() {
   const loggedIn = useRequireAuth();
@@ -56,9 +60,17 @@ export function CheckoutClient() {
     }
   }, [loggedIn, lines.length, placingOrder, leavingCheckout, router]);
 
+  useEffect(() => {
+    if (paymentMethod === "cod" && wallet.useAtCheckout) setWalletCheckout(false);
+  }, [paymentMethod, wallet.useAtCheckout, setWalletCheckout]);
+
   if (!loggedIn || (lines.length === 0 && !leavingCheckout && !placingOrder)) {
     return null;
   }
+
+  const walletShort = paymentMethod === "wallet" && totals.payable > 0 && wallet.balance < totals.payable;
+  const walletRemainderTooSmall =
+    paymentMethod !== "wallet" && totals.usesWallet && totals.grand > 0 && totals.grand < MIN_ONLINE_PAYMENT_INR;
 
   const startPayment = async () => {
     if (placingLock.current || placingOrder) return;
@@ -73,6 +85,12 @@ export function CheckoutClient() {
     }
     if (paymentMethod === "wallet" && totals.payable > 0 && wallet.balance < totals.payable) {
       showToast("Your wallet balance doesn't cover this order. Add money or choose another payment method.");
+      return;
+    }
+    if (walletRemainderTooSmall) {
+      showToast(
+        `The amount left after wallet (${formatMoney(totals.grand)}) is below the ${formatMoney(MIN_ONLINE_PAYMENT_INR)} online minimum. Add money to your wallet or turn off Pay with wallet.`,
+      );
       return;
     }
     const receiverName = receiver.name.trim();
@@ -147,7 +165,6 @@ export function CheckoutClient() {
     }
   };
 
-  const walletShort = paymentMethod === "wallet" && totals.payable > 0 && wallet.balance < totals.payable;
   const payLabel = placingOrder
     ? "Placing order…"
     : paymentMethod === "wallet"
@@ -159,7 +176,8 @@ export function CheckoutClient() {
   const choosePayment = (method: typeof paymentMethod) => {
     setPaymentMethod(method);
     if (method === "wallet") setWalletCheckout(true);
-    else if (paymentMethod === "wallet") setWalletCheckout(false);
+    // The backend has no wallet + cash split; a partial wallet order always needs online payment.
+    else if (paymentMethod === "wallet" || method === "cod") setWalletCheckout(false);
   };
 
   return (
@@ -252,6 +270,8 @@ export function CheckoutClient() {
             <SlotPicker selected={slot} onSelect={setSlot} />
           </section>
 
+          <CleanFoodPromise title="Choose clean. Choose SELORG." />
+
           <section className="rounded-app border border-line bg-white p-5">
             <h2 className="mb-3.5 flex items-center gap-2 text-base font-extrabold">
               <CreditCard size={18} className="text-accent-dark" /> Payment method
@@ -305,7 +325,7 @@ export function CheckoutClient() {
               </>
             }
             showWalletToggle={
-              wallet.balance > 0 && paymentMethod !== "wallet" ? (
+              wallet.balance > 0 && paymentMethod !== "wallet" && paymentMethod !== "cod" ? (
                 <div className="flex items-center justify-between gap-3 rounded-[11px] border border-[#dbe6cb] bg-accent-tint px-[13px] py-[11px]">
                   <span className="flex min-w-0 items-center gap-[9px]">
                     <Wallet size={17} className="shrink-0 text-accent-dark" />
@@ -324,7 +344,7 @@ export function CheckoutClient() {
                   type="button"
                   size="lg"
                   className="mt-4 w-full"
-                  disabled={!selectedAddr || placingOrder || walletShort}
+                  disabled={!selectedAddr || placingOrder || walletShort || walletRemainderTooSmall}
                   onClick={() => void startPayment()}
                 >
                   {payLabel}
@@ -339,6 +359,15 @@ export function CheckoutClient() {
                     <Link href="/account/wallet" className="font-extrabold text-accent-dark">
                       Add money
                     </Link>
+                  </p>
+                ) : walletRemainderTooSmall ? (
+                  <p className="mt-2 text-center text-[12.5px] font-semibold text-warn">
+                    {formatMoney(totals.grand)} left after wallet is below the {formatMoney(MIN_ONLINE_PAYMENT_INR)} online
+                    minimum.{" "}
+                    <Link href="/account/wallet" className="font-extrabold text-accent-dark">
+                      Add money
+                    </Link>{" "}
+                    or turn off Pay with wallet.
                   </p>
                 ) : null}
                 <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11.5px] text-muted">

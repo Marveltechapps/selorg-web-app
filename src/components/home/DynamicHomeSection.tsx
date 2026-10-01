@@ -3,6 +3,8 @@ import { Zap } from "lucide-react";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import { isUnresolvableImageUrl } from "@/lib/imageUrl";
+import { bannerHref } from "@/lib/bannerLinks";
+import { AutoScrollRow } from "./AutoScrollRow";
 import { DynamicHeroBanner } from "./DynamicHeroBanner";
 import type { Product } from "@/types";
 import type { HomeBanner, HomeCategory, HomeLifestyleItem } from "@/services/homeService";
@@ -15,13 +17,6 @@ export type ResolvedHomeSection =
   | { key: string; label: string; kind: "products"; items: Product[]; error?: boolean }
   | { key: string; label: string; kind: "categories"; items: HomeCategory[] }
   | { key: string; label: string; kind: "announcement"; text: string; link?: string };
-
-function bannerHref(b: HomeBanner): string {
-  if (b.link) return b.link;
-  if (b.redirectType === "category" && b.redirectValue) return `/category/${b.redirectValue}`;
-  if (b.redirectType === "product" && b.redirectValue) return `/product/${b.redirectValue}`;
-  return "/offers";
-}
 
 function lifestyleHref(item: HomeLifestyleItem): string {
   if (item.link) return item.link;
@@ -158,16 +153,13 @@ export function DynamicHomeSection({ section }: { section: ResolvedHomeSection }
 
     if (scrollRow) {
       return (
-        <section
-          aria-label={section.label}
-          className="no-scrollbar flex w-full snap-x snap-proximity gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-1 min-[900px]:gap-4"
-        >
+        <AutoScrollRow label={section.label}>
           {imageBanners.map((b, i) => (
             <Link
               key={`${b._id}-${i}`}
               href={bannerHref(b)}
               prefetch={false}
-              className="relative block aspect-[4/3] w-[min(78vw,320px)] shrink-0 overflow-hidden rounded-[14px] bg-[#f3f4ef] [scroll-snap-align:none_start] sm:rounded-[18px]"
+              className="relative block aspect-[4/3] w-[min(78vw,320px)] shrink-0 overflow-hidden rounded-[14px] bg-[#f3f4ef] sm:rounded-[18px]"
               aria-label={b.title?.trim() || "Open banner"}
             >
               <SafeRemoteImage
@@ -180,7 +172,7 @@ export function DynamicHomeSection({ section }: { section: ResolvedHomeSection }
               />
             </Link>
           ))}
-        </section>
+        </AutoScrollRow>
       );
     }
 
@@ -251,16 +243,13 @@ export function DynamicHomeSection({ section }: { section: ResolvedHomeSection }
     // scrollable wider cards so the landscape creatives read clearly.
     if (count > 1) {
       return (
-        <section
-          aria-label={section.label}
-          className="no-scrollbar flex w-full snap-x snap-proximity gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-1 min-[900px]:gap-4"
-        >
+        <AutoScrollRow label={section.label}>
           {imageBanners.map((b, i) => (
             <Link
               key={`${b._id}-${i}`}
               href={bannerHref(b)}
               prefetch={false}
-              className="relative block aspect-[4/3] w-[min(85vw,380px)] shrink-0 overflow-hidden rounded-[14px] bg-[#f3f4ef] [scroll-snap-align:none_start] sm:rounded-[18px]"
+              className="relative block aspect-[4/3] w-[min(85vw,380px)] shrink-0 overflow-hidden rounded-[14px] bg-[#f3f4ef] sm:rounded-[18px]"
               aria-label={b.title?.trim() || "Open banner"}
             >
               <SafeRemoteImage
@@ -273,7 +262,7 @@ export function DynamicHomeSection({ section }: { section: ResolvedHomeSection }
               />
             </Link>
           ))}
-        </section>
+        </AutoScrollRow>
       );
     }
 

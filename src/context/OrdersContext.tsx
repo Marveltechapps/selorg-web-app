@@ -137,6 +137,8 @@ function toLocalOrder(raw: ApiOrder, profile: { name: string }): Order {
       raw.paymentMethodType ??
       "UPI",
     paymentStatus,
+    paymentType: raw.paymentMethod?.type ?? raw.paymentMethodType,
+    onlineAmount: typeof raw.onlineAmountDue === "number" ? raw.onlineAmountDue : undefined,
     addr: {
       type: (["Home", "Work", "Other"].includes(addr?.label ?? "")
         ? addr!.label

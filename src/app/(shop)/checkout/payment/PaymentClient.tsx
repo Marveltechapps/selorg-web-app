@@ -309,7 +309,14 @@ export function PaymentClient() {
           }
           const charge = roundInr(rawAmount);
           setChargeAmount(charge);
-          if (!inrEquals(charge, totalsRef.current.grand)) {
+          // Placing a wallet order clears the wallet toggle and refetches the balance, so
+          // `grand` no longer reflects the split. Compare against the pre-wallet bill instead.
+          const walletDeduction = roundInr(Number(order.walletDeduction) || 0);
+          const expected =
+            walletDeduction > 0
+              ? roundInr(Math.max(0, totalsRef.current.payable - walletDeduction))
+              : totalsRef.current.grand;
+          if (!inrEquals(charge, expected)) {
             actions.showToast("The amount changed. Review your cart before paying.");
             actions.router.replace("/checkout");
             return;

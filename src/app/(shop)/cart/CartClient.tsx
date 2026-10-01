@@ -19,6 +19,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { ProductGrid } from "@/components/product/ProductGrid";
+import { CleanFoodPromise } from "@/components/brand/CleanFood";
 import { categoryService } from "@/services/categoryService";
 import type { Product } from "@/types";
 
@@ -117,6 +118,7 @@ export function CartClient() {
 
         {lines.length > 0 ? (
           <div className="flex flex-col gap-3.5 min-[1041px]:sticky min-[1041px]:top-4 min-[1041px]:self-start">
+            <CleanFoodPromise title="Choose clean. Choose SELORG." />
             <div className="max-[860px]:sticky max-[860px]:bottom-[calc(72px+env(safe-area-inset-bottom))] max-[860px]:z-30">
               <BillSummary
                 totals={totals}

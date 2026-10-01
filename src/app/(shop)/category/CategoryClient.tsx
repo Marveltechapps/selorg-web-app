@@ -8,14 +8,25 @@ import { ProductGrid } from "@/components/product/ProductGrid";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CategoryFilters } from "@/components/category/CategoryFilters";
 import { CategoryRightRail } from "@/components/category/CategoryRightRail";
+import { BannerVideoButton } from "@/components/category/BannerVideoButton";
 import { Modal } from "@/components/ui/Modal";
 import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
+import { CleanFoodBadges } from "@/components/brand/CleanFood";
 import { useAppConfig } from "@/context/AppConfigContext";
 import { useDelivery } from "@/context/DeliveryContext";
-import { filterProducts, sortProducts, PRICE_BANDS, RATING_BANDS, type ProductFilters } from "@/lib/products";
+import {
+  filterProducts,
+  sortProducts,
+  PRICE_BANDS,
+  RATING_BANDS,
+  type ProductFilters,
+} from "@/lib/products";
 import { SORT_OPTIONS, type SortOptionId } from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
-import { categoryService, type CategorySubcategory } from "@/services/categoryService";
+import {
+  categoryService,
+  type CategorySubcategory,
+} from "@/services/categoryService";
 import type { Category, Product } from "@/types";
 
 const EMPTY_FILTERS: ProductFilters = {
@@ -83,7 +94,10 @@ export function CategoryClient({
     [filters, products, sort],
   );
 
-  const hasRatings = useMemo(() => products.some((p) => p.rating != null), [products]);
+  const hasRatings = useMemo(
+    () => products.some((p) => p.rating != null),
+    [products],
+  );
 
   const activeFilterCount =
     filters.prices.length +
@@ -98,12 +112,15 @@ export function CategoryClient({
     setLoadingMore(true);
     setLoadMoreError(false);
     try {
-      const next = await categoryService.getBySlug(category.slug || category.id, {
-        subcategory: subcategory?.slug,
-        page: page + 1,
-        limit: PAGE_LIMIT,
-        sort: "sortOrder",
-      });
+      const next = await categoryService.getBySlug(
+        category.slug || category.id,
+        {
+          subcategory: subcategory?.slug,
+          page: page + 1,
+          limit: PAGE_LIMIT,
+          sort: "sortOrder",
+        },
+      );
       setExtraProducts((prev) => [...prev, ...next.products]);
       setPage(next.pagination.page);
     } catch {
@@ -124,7 +141,10 @@ export function CategoryClient({
   ).trim();
   const categoryProductTotal = useMemo(() => {
     if (!subcategory) return pagination.total;
-    const fromSubs = subcategories.reduce((n, s) => n + (s.productCount || 0), 0);
+    const fromSubs = subcategories.reduce(
+      (n, s) => n + (s.productCount || 0),
+      0,
+    );
     return fromSubs > 0 ? fromSubs : pagination.total;
   }, [subcategory, subcategories, pagination.total]);
 
@@ -156,7 +176,8 @@ export function CategoryClient({
         <Link href="/" className="cursor-pointer">
           Home
         </Link>{" "}
-        <span className="opacity-50">/</span> <b className="text-ink">{category.name}</b>
+        <span className="opacity-50">/</span>{" "}
+        <b className="text-ink">{category.name}</b>
       </div>
 
       <div className="mb-[18px] flex flex-wrap items-center justify-between gap-2.5">
@@ -176,13 +197,20 @@ export function CategoryClient({
               </span>
             ) : null}
           </button>
-          <span className="hidden text-[13px] font-semibold text-muted xs:inline">Sort by</span>
-          <Select value={sort} onChange={(e) => setSort(e.target.value as SortOptionId)}>
-            {SORT_OPTIONS.filter((s) => hasRatings || s.id !== "rating").map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
+          <span className="hidden text-[13px] font-semibold text-muted xs:inline">
+            Sort by
+          </span>
+          <Select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortOptionId)}
+          >
+            {SORT_OPTIONS.filter((s) => hasRatings || s.id !== "rating").map(
+              (s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ),
+            )}
           </Select>
         </div>
       </div>
@@ -220,29 +248,56 @@ export function CategoryClient({
                   "linear-gradient(95deg,rgba(24,38,12,.93) 0%,rgba(24,38,12,.78) 42%,rgba(24,38,12,.18) 72%,rgba(24,38,12,.05) 100%)",
               }}
             />
-            <div className="relative flex max-w-[620px] flex-col justify-center gap-0.5 px-[30px] py-7 text-white">
-              <div className="flex items-center gap-[7px] text-[11.5px] font-extrabold tracking-[1.4px] opacity-90">
-                <Leaf size={13} /> 100% CERTIFIED ORGANIC
+            {subcategory ? (
+              <div className="relative flex max-w-[620px] flex-col justify-center gap-4 px-[30px] py-7 text-white">
+                <div className="font-sans text-[clamp(28px,3.4vw,40px)] font-extrabold leading-[1.03] tracking-[-1.2px]">
+                  {subcategory.name}
+                </div>
+                <div className="flex">
+                  <BannerVideoButton
+                    youtubeUrl={subcategory.youtubeUrl}
+                    videoUrl={subcategory.bannerVideo}
+                    title={subcategory.name}
+                  />
+                </div>
               </div>
-              <div className="font-sans text-[clamp(28px,3.4vw,40px)] font-extrabold leading-[1.03] tracking-[-1.2px]">
-                {title}
+            ) : (
+              <div className="relative flex max-w-[620px] flex-col justify-center gap-0.5 px-[30px] py-7 text-white">
+                <div className="flex items-center gap-[7px] text-[11.5px] font-extrabold tracking-[1.4px] opacity-90">
+                  <Leaf size={13} /> 100% CERTIFIED ORGANIC
+                </div>
+                <div className="font-sans text-[clamp(28px,3.4vw,40px)] font-extrabold leading-[1.03] tracking-[-1.2px]">
+                  {title}
+                </div>
+                <div className="mt-2 max-w-[430px] text-sm leading-[1.5] opacity-95">
+                  Handpicked, quality-checked and delivered to your door
+                  {promiseText ? ` in ${promiseText}` : " fast"}.
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-[11.5px] font-extrabold tracking-[.6px] opacity-90">
+                    CLEAN FOOD:
+                  </span>
+                  <CleanFoodBadges
+                    tone="onImage"
+                    size="sm"
+                    className="gap-1.5"
+                  />
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2.5">
+                  <span className="rounded-[20px] bg-white px-[15px] py-2 text-[12.5px] font-extrabold text-accent-dark">
+                    {pagination.total} products
+                  </span>
+                  <span className="rounded-[20px] border border-white/30 bg-white/[.18] px-[15px] py-2 text-[12.5px] font-bold text-white">
+                    {pricingPending
+                      ? "Free delivery"
+                      : `Free delivery over ${formatMoney(pricing.freeDeliveryThreshold)}`}
+                  </span>
+                  <span className="rounded-[20px] border border-white/30 bg-white/[.18] px-[15px] py-2 text-[12.5px] font-bold text-white">
+                    Farm fresh daily
+                  </span>
+                </div>
               </div>
-              <div className="mt-2 max-w-[430px] text-sm leading-[1.5] opacity-95">
-                Handpicked, quality-checked and delivered to your door
-                {promiseText ? ` in ${promiseText}` : " fast"}.
-              </div>
-              <div className="mt-4 flex flex-wrap gap-2.5">
-                <span className="rounded-[20px] bg-white px-[15px] py-2 text-[12.5px] font-extrabold text-accent-dark">
-                  {pagination.total} products
-                </span>
-                <span className="rounded-[20px] border border-white/30 bg-white/[.18] px-[15px] py-2 text-[12.5px] font-bold text-white">
-                  {pricingPending ? "Free delivery" : `Free delivery over ${formatMoney(pricing.freeDeliveryThreshold)}`}
-                </span>
-                <span className="rounded-[20px] border border-white/30 bg-white/[.18] px-[15px] py-2 text-[12.5px] font-bold text-white">
-                  Farm fresh daily
-                </span>
-              </div>
-            </div>
+            )}
           </div>
 
           {list.length === 0 ? (
@@ -288,7 +343,9 @@ export function CategoryClient({
                     disabled={loadingMore}
                     className="rounded-xl border-[1.5px] border-accent bg-white px-8 py-3 text-sm font-extrabold text-accent-dark transition-colors hover:bg-accent-tint disabled:opacity-60"
                   >
-                    {loadingMore ? "Loading…" : `Load more (${pagination.total - products.length} remaining)`}
+                    {loadingMore
+                      ? "Loading…"
+                      : `Load more (${pagination.total - products.length} remaining)`}
                   </button>
                   {loadMoreError ? (
                     <p className="text-[12.5px] font-semibold text-warn">

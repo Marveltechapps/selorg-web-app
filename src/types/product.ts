@@ -6,6 +6,13 @@ export interface ProductVariant {
   variantId?: string;
 }
 
+export interface CleanFoodFlags {
+  pesticideFree: boolean;
+  fertilizerFree: boolean;
+  chemicalFree: boolean;
+  nonGmo: boolean;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -25,6 +32,8 @@ export interface Product {
   only: number;
   /** Optional organic flag when the catalog provides one. */
   organic?: boolean;
+  /** Master-sheet clean-food claims; only `true` flags may render a badge. */
+  cleanFood?: CleanFoodFlags;
   discount: number;
   photo: string;
   /** Gallery images for PDP (primary first). Falls back to `[photo]` when API sends one. */

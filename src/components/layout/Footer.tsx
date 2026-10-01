@@ -5,6 +5,16 @@ import Link from "next/link";
 import { useCategories } from "@/context/CategoriesContext";
 import { categoryHref } from "@/lib/categories";
 import { cn } from "@/lib/cn";
+import { CleanFoodBadges } from "@/components/brand/CleanFood";
+
+function CleanFoodTrustStrip({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", className)}>
+      <span className="text-[12.5px] font-extrabold text-white">SELORG Clean Food Promise</span>
+      <CleanFoodBadges tone="dark" size="sm" className="gap-1.5" />
+    </div>
+  );
+}
 
 // "About Us"/"Careers" used to point at `/pages/*`, which is neither a route in
 // this app nor a published slug on `GET /pages/:slug`. Only real destinations here.
@@ -79,6 +89,7 @@ export function Footer({ className }: { className?: string } = {}) {
             Farm-fresh organic groceries, delivered fast.
           </p>
         </div>
+        <CleanFoodTrustStrip />
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-[12.5px]">
           {[...COMPANY_LINKS, { label: "Offers", href: "/offers" }].map((l) => (
             <Link key={l.label} href={l.href} prefetch={false} className="hover:text-white">
@@ -140,6 +151,10 @@ export function Footer({ className }: { className?: string } = {}) {
           </p>
           <StoreBadges />
         </div>
+      </div>
+
+      <div className="mx-auto hidden w-full max-w-[1680px] border-t border-[#333a2c] px-4 py-4 sm:px-8 min-[861px]:block">
+        <CleanFoodTrustStrip />
       </div>
 
       <div className="mx-auto hidden w-full max-w-[1680px] flex-wrap items-center justify-between gap-2 border-t border-[#333a2c] px-4 py-[18px] text-xs text-[#8a8f81] sm:px-8 min-[861px]:flex">

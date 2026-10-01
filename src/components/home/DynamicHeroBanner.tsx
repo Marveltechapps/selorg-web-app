@@ -6,14 +6,8 @@ import { useBannerRotation } from "@/hooks/useBannerRotation";
 import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import { isUnresolvableImageUrl } from "@/lib/imageUrl";
 import { cn } from "@/lib/cn";
+import { bannerHref } from "@/lib/bannerLinks";
 import type { HomeBanner } from "@/services/homeService";
-
-function bannerHref(b: HomeBanner): string {
-  if (b.link) return b.link;
-  if (b.redirectType === "category" && b.redirectValue) return `/category/${b.redirectValue}`;
-  if (b.redirectType === "product" && b.redirectValue) return `/product/${b.redirectValue}`;
-  return "/offers";
-}
 
 function bannerImageSrc(b: HomeBanner): string | undefined {
   const primary = typeof b.imageUrl === "string" ? b.imageUrl.trim() : "";

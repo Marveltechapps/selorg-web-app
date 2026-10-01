@@ -22,11 +22,12 @@ function contentSecurityPolicy(): string {
     "object-src 'none'",
     "frame-ancestors 'self'",
     "script-src 'self' 'unsafe-inline' https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://maps.googleapis.com https://maps.gstatic.com",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://cdn.selorg.com https://d28izrv1rzt34w.cloudfront.net https://images.pexels.com https://selorg-product-images.s3.ap-south-1.amazonaws.com https://maps.gstatic.com https://maps.googleapis.com https://*.google.com https://*.googleapis.com https://*.gstatic.com https://*.ggpht.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
-    "font-src 'self' data:",
+    "style-src 'self' 'unsafe-inline' https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://fonts.googleapis.com",
+    "img-src 'self' data: blob: https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://cdn.selorg.com https://d28izrv1rzt34w.cloudfront.net https://images.pexels.com https://selorg-product-images.s3.ap-south-1.amazonaws.com https://maps.gstatic.com https://maps.googleapis.com https://*.google.com https://*.googleapis.com https://*.gstatic.com https://*.ggpht.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
+    "font-src 'self' data: https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://fonts.gstatic.com",
     `connect-src 'self' ${apiOrigin} ${apiWs} https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://maps.googleapis.com https://maps.gstatic.com`,
-    "frame-src 'self' https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://www.google.com https://maps.google.com",
+    "frame-src 'self' https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://www.google.com https://maps.google.com https://www.youtube-nocookie.com https://www.youtube.com",
+    "media-src 'self' blob: https://cdn.selorg.com https://d28izrv1rzt34w.cloudfront.net https://selorg-product-images.s3.ap-south-1.amazonaws.com",
     "worker-src 'self' blob:",
   ].join("; ");
 }
@@ -60,6 +61,8 @@ const allowedDevOrigins = Array.from(
 );
 
 const nextConfig: NextConfig = {
+  // Produces .next/standalone (minimal server.js + traced deps) for the Docker runner stage.
+  output: "standalone",
   allowedDevOrigins,
   images: {
     remotePatterns: [

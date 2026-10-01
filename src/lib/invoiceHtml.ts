@@ -530,8 +530,9 @@ async function mountPrintableInvoice(html: string): Promise<{ iframe: HTMLIFrame
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
   });
 
-  const sheet = doc.querySelector(".sheet");
-  if (!(sheet instanceof HTMLElement)) {
+  // Nodes created in the iframe use its realm's HTMLElement, so a parent-window instanceof is always false.
+  const sheet = doc.querySelector<HTMLElement>(".sheet");
+  if (!sheet) {
     iframe.remove();
     throw new Error("Invoice layout missing");
   }

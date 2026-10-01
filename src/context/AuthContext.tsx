@@ -337,6 +337,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfileDraft(loaded);
     setAuth((s) => ({ ...s, loggedIn: true, submitting: false, step: "phone", profileStep: "name", otp: "" }));
     showToast(greeting);
+    if (typeof window !== "undefined" && window.location.pathname.startsWith("/auth") && getToken()) {
+      window.location.replace("/");
+    }
   }, [showToast]);
 
   /** Verifies the OTP. Login finishes for an existing account.

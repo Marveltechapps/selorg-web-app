@@ -6,6 +6,8 @@ import { useAppConfig } from "@/context/AppConfigContext";
 import { useAuth } from "@/context/AuthContext";
 import { useDeliveryEtaLabel } from "@/context/DeliveryContext";
 import { formatMoney } from "@/lib/money";
+import { BRAND_HEADER, BRAND_ONE_LINER, CLEAN_FOOD_SHORT } from "@/lib/cleanFood";
+import { CleanFoodBadges } from "@/components/brand/CleanFood";
 
 interface Perk {
   Icon: LucideIcon;
@@ -83,13 +85,10 @@ export function AuthMobileBrand() {
         />
         <div className="min-w-0">
           <div className="font-sans text-[15px] font-extrabold leading-tight tracking-tight">
-            {isSignup ? "Join Selorg today." : "Good food, free ride home."}
+            {BRAND_ONE_LINER}
           </div>
-          <p className="mt-0.5 truncate text-[11.5px] leading-snug opacity-90">
-            {isSignup
-              ? "Create your account in under a minute."
-              : "Fresh organic groceries · free delivery"}
-          </p>
+          <p className="mt-0.5 text-[11.5px] font-semibold leading-snug opacity-95">{BRAND_HEADER}</p>
+          <p className="mt-0.5 text-[10.5px] leading-snug opacity-85">{CLEAN_FOOD_SHORT}</p>
         </div>
       </div>
     </div>
@@ -133,13 +132,16 @@ export function AuthBrandPanel() {
 
       <div className="relative my-4 min-w-0 [@media(max-height:640px)]:my-2">
         <div className="font-sans text-[22px] font-extrabold leading-[1.1] tracking-[-0.6px] min-[900px]:text-[26px] min-[900px]:leading-[1.08] [@media(max-height:640px)]:text-[20px]">
-          {isSignup ? "Join Selorg today." : "Good food, free ride home."}
+          {BRAND_ONE_LINER}
         </div>
-        <p className="mb-3.5 mt-2 max-w-[240px] text-[13px] leading-[1.5] opacity-90 min-[900px]:mb-4 min-[900px]:text-[13.5px] [@media(max-height:640px)]:mb-2.5 [@media(max-height:640px)]:mt-1.5 [@media(max-height:640px)]:line-clamp-2">
-          {isSignup
-            ? "Create your account in under a minute and get 10% off your first order."
-            : "Fresh, organic groceries delivered to your door in minutes — with zero delivery fees."}
+        <p className="mt-2 max-w-[260px] text-[13px] font-semibold leading-[1.5] opacity-95 min-[900px]:text-[13.5px] [@media(max-height:640px)]:mt-1.5">
+          {BRAND_HEADER}
         </p>
+        <CleanFoodBadges
+          tone="onImage"
+          size="sm"
+          className="mb-3.5 mt-3 gap-1.5 min-[900px]:mb-4 [@media(max-height:640px)]:mb-2.5 [@media(max-height:640px)]:mt-2"
+        />
         <div className="flex flex-col gap-2.5 [@media(max-height:640px)]:gap-2">
           {perks.map(({ Icon, title, sub }) => (
             <div key={title} className="animate-authFieldIn flex items-center gap-2.5">

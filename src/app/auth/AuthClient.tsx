@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { AuthBrandPanel, AuthMobileBrand } from "@/components/auth/AuthBrandPanel";
 import { PhoneStep } from "@/components/auth/PhoneStep";
@@ -10,16 +9,13 @@ import { SignupDetailsStep } from "@/components/auth/SignupDetailsStep";
 
 export function AuthClient() {
   const { auth } = useAuth();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
     if (!auth.loggedIn) return;
-    const redirect = searchParams.get("redirect") || searchParams.get("returnTo");
-    const dest =
-      redirect && redirect.startsWith("/") && !redirect.startsWith("//") ? redirect : "/";
-    if (window.location.pathname === dest) return;
-    window.location.replace(dest);
-  }, [auth.loggedIn, searchParams]);
+    if (window.location.pathname === "/") return;
+    // Hard navigation: a client router.replace was leaving this screen in place.
+    window.location.replace("/");
+  }, [auth.loggedIn]);
 
   return (
     <div

@@ -15,6 +15,8 @@ import { QuantityStepper } from "@/components/product/QuantityStepper";
 import { VariantSelector } from "@/components/product/VariantSelector";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductGrid } from "@/components/product/ProductGrid";
+import { CleanFoodBadges } from "@/components/brand/CleanFood";
+import { productCleanFoodClaims } from "@/lib/cleanFood";
 import type { Product } from "@/types";
 
 export function ProductClient({
@@ -55,6 +57,7 @@ export function ProductClient({
   // string is the fallback before a location is set.
   const eta = useDeliveryEtaLabel();
   const deliveryLine = eta ? `${eta} delivery` : product.deliveryInfo ?? "Fast delivery";
+  const cleanClaims = productCleanFoodClaims(product);
 
   useEffect(() => {
     pushRecent(product.id);
@@ -177,6 +180,13 @@ export function ProductClient({
               </div>
             </div>
           </div>
+
+          {cleanClaims.length > 0 ? (
+            <div className="rounded-xl border border-line bg-white p-3.5">
+              <div className="mb-2 text-[13px] font-extrabold text-ink">Why SELORG? Clean Food Promise</div>
+              <CleanFoodBadges claims={cleanClaims} size="sm" />
+            </div>
+          ) : null}
 
           {/* Every value below comes from `GET /products/:id`; anything the
               catalog hasn't filled in is omitted rather than substituted with

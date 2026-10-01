@@ -52,16 +52,16 @@ export function HomeRightRail() {
         {isLoggedIn ? (
           <Link
             href="/account/wallet"
-            className="mt-3.5 flex min-w-0 items-center gap-2.5 rounded-xl bg-white/[.14] px-3.5 py-3 text-left"
+            className="mt-3.5 flex min-w-0 items-center gap-2.5 rounded-xl bg-white/[.14] px-3.5 py-3 text-left text-white"
           >
-            <Wallet size={18} className="shrink-0" />
+            <Wallet size={18} className="shrink-0 text-white" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13.5px] font-extrabold text-white">Selorg Wallet</span>
-              <span className="block truncate text-[11.5px] opacity-90">
+              <span className="block truncate text-[11.5px] text-white">
                 Balance {formatMoney(wallet.balance)}
               </span>
             </span>
-            <span className="shrink-0 text-[15px] opacity-80">›</span>
+            <span className="shrink-0 text-[15px] text-white">›</span>
           </Link>
         ) : null}
 
