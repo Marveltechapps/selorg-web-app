@@ -15,7 +15,7 @@ export function VariantSelector({
     <div className="flex flex-wrap gap-2.5">
       {variants.map((v, i) => (
         <button
-          key={v.label}
+          key={v.variantId || `${v.label}-${i}`}
           onClick={() => onSelect(i)}
           className={cn(
             "min-w-[120px] rounded-xl border-[1.5px] px-4 py-[11px] text-left text-[13.5px] font-bold transition-colors",

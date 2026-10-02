@@ -1,6 +1,6 @@
 import { apiGet } from "./api";
 import type { Product } from "@/types";
-import { toProduct, toVariantRow, type BackendProductCard, type BackendVariantRow } from "./productAdapters";
+import { dedupeVariants, toProduct, toVariantRow, type BackendProductCard, type BackendVariantRow } from "./productAdapters";
 
 /**
  * selorg-service has NO general product-listing endpoint — browsing only
@@ -63,7 +63,7 @@ export const productService = {
       if (!isRealProduct(result?.product)) return undefined;
       const product = toProduct(result!.product!);
       if (result!.variants && result!.variants.length > 0) {
-        product.variants = result!.variants.map((v) => toVariantRow(v, product.unit));
+        product.variants = dedupeVariants(result!.variants.map((v) => toVariantRow(v, product.unit)));
       }
       return product;
     } catch {
@@ -77,7 +77,7 @@ export const productService = {
       if (!isRealProduct(result?.product)) return { product: undefined, related: [] };
       const product = toProduct(result!.product!);
       if (result!.variants && result!.variants.length > 0) {
-        product.variants = result!.variants.map((v) => toVariantRow(v, product.unit));
+        product.variants = dedupeVariants(result!.variants.map((v) => toVariantRow(v, product.unit)));
       }
       return {
         product,

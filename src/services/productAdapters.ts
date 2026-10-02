@@ -168,14 +168,43 @@ function toCleanFood(raw: BackendProductCard["cleanFood"]): CleanFoodFlags | und
   };
 }
 
+/** "100 g", "100G", "100 gms" → "100g" so pack sizes spelled differently compare equal. */
+function variantSizeKey(label: string): string {
+  return label
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replace(/(\d)(grams?|gms?|gm)$/, "$1g")
+    .replace(/(\d)kgs?$/, "$1kg")
+    .replace(/(\d)(litres?|liters?|ltrs?|lt)$/, "$1l")
+    .replace(/(\d)mls?$/, "$1ml")
+    .replace(/(\d)(pieces?|pcs?)$/, "$1pc");
+}
+
+/**
+ * Hierarchy-sibling resolution can return the parent Style SKU alongside its
+ * size SKUs (or the same size twice), so the selector would show e.g. 100g
+ * twice. Keep the first row per pack size.
+ */
+export function dedupeVariants(variants: ProductVariant[]): ProductVariant[] {
+  const seen = new Set<string>();
+  return variants.filter((v) => {
+    const key = variantSizeKey(v.label) || v.variantId || "";
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function toVariants(raw: BackendProductCard, unit: string, price: number, mrp: number): ProductVariant[] {
   if (Array.isArray(raw.variants) && raw.variants.length > 0) {
-    return raw.variants.map((v) => ({
-      label: v.size || v.name || unit,
-      price: Number(v.price ?? price),
-      mrp: resolveMrp(v, Number(v.price ?? price)),
-      variantId: v.id || v.productId,
-    }));
+    return dedupeVariants(
+      raw.variants.map((v) => ({
+        label: v.size || v.name || unit,
+        price: Number(v.price ?? price),
+        mrp: resolveMrp(v, Number(v.price ?? price)),
+        variantId: v.id || v.productId,
+      })),
+    );
   }
   return [{ label: unit, price, mrp, variantId: String(raw.id ?? raw._id ?? "") }];
 }
