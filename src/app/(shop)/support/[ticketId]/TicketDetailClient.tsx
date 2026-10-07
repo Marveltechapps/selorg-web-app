@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { supportService, type SupportMessage } from "@/services/supportService";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useUI } from "@/context/UIContext";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 export function TicketDetailClient() {
+  const loggedIn = useRequireAuth();
   const params = useParams();
   const ticketId = String(params.ticketId ?? "");
   const { showToast } = useUI();
@@ -17,6 +19,8 @@ export function TicketDetailClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reply, setReply] = useState("");
+  const [canReopen, setCanReopen] = useState(false);
+  const [reopening, setReopening] = useState(false);
   const [sending, setSending] = useState(false);
   const sendingLock = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -29,8 +33,12 @@ export function TicketDetailClient() {
     }
     setLoading(true);
     try {
-      const list = await supportService.getMessages(ticketId);
+      const [list, tickets] = await Promise.all([
+        supportService.getMessages(ticketId),
+        supportService.listTickets().catch(() => []),
+      ]);
       setMessages(list);
+      setCanReopen(Boolean(tickets.find((ticket) => ticket.id === ticketId)?.canReopen));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load this conversation");
@@ -40,11 +48,12 @@ export function TicketDetailClient() {
   }, [ticketId]);
 
   useEffect(() => {
+    if (!loggedIn) return;
     const timer = window.setTimeout(() => {
       void load();
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [load]);
+  }, [load, loggedIn]);
 
   useEffect(() => {
     const el = listRef.current;
@@ -75,6 +84,8 @@ export function TicketDetailClient() {
       setSending(false);
     }
   };
+
+  if (!loggedIn) return null;
 
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 py-8 sm:px-8">
@@ -131,9 +142,34 @@ export function TicketDetailClient() {
               rows={3}
               className="mb-3 w-full rounded-xl border border-line px-3 py-2.5 text-sm outline-none focus:border-accent"
             />
-            <Button size="sm" disabled={sending || !reply.trim()} onClick={() => void send()}>
-              {sending ? "Sending…" : "Send reply"}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={sending || !reply.trim()} onClick={() => void send()}>
+                {sending ? "Sending…" : "Send reply"}
+              </Button>
+              {canReopen ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={reopening}
+                  onClick={() => {
+                    setReopening(true);
+                    void supportService
+                      .reopenTicket(ticketId)
+                      .then(() => {
+                        showToast("Conversation reopened");
+                        setCanReopen(false);
+                        return load();
+                      })
+                      .catch((err) => {
+                        showToast(err instanceof Error ? err.message : "Could not reopen this chat");
+                      })
+                      .finally(() => setReopening(false));
+                  }}
+                >
+                  {reopening ? "Reopening…" : "Reopen"}
+                </Button>
+              ) : null}
+            </div>
           </div>
         </div>
       )}

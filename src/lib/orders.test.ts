@@ -41,14 +41,14 @@ describe("isLiveTrackableOrder", () => {
 });
 
 describe("decorateOrder", () => {
-  it("allows cancellation for Placed/Confirmed/Packed (statusIndex 0-2)", () => {
-    for (const statusIndex of [0, 1, 2]) {
+  it("allows cancellation only before the rider picks up (statusIndex 0-1)", () => {
+    for (const statusIndex of [0, 1]) {
       expect(decorateOrder(makeOrder({ statusIndex })).canCancel).toBe(true);
     }
   });
 
-  it("disallows cancellation once out for delivery or delivered", () => {
-    for (const statusIndex of [3, 4]) {
+  it("disallows cancellation once the rider has picked up, or later", () => {
+    for (const statusIndex of [2, 3, 4]) {
       expect(decorateOrder(makeOrder({ statusIndex })).canCancel).toBe(false);
     }
   });

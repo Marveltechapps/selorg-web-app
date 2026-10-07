@@ -38,6 +38,10 @@ export interface AppConfig {
   paymentMethods: AppPaymentMethodConfig[];
   featureFlags?: Record<string, boolean | number>;
   search?: { placeholder?: string; popularSearches?: string[] };
+  appVersion?: {
+    playStoreUrl?: string;
+    appStoreUrl?: string;
+  };
   support?: {
     contactPhone?: string;
     contactEmail?: string;

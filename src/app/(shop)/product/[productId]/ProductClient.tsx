@@ -15,6 +15,7 @@ import { QuantityStepper } from "@/components/product/QuantityStepper";
 import { VariantSelector } from "@/components/product/VariantSelector";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductGrid } from "@/components/product/ProductGrid";
+import { ProductReviews } from "@/components/product/ProductReviews";
 import { CleanFoodBadges } from "@/components/brand/CleanFood";
 import { productCleanFoodClaims } from "@/lib/cleanFood";
 import type { Product } from "@/types";
@@ -223,8 +224,7 @@ export function ProductClient({
         </div>
       </div>
 
-      {/* No ratings/reviews section: selorg-service has no review system, so
-          there is nothing to render that wouldn't be invented. */}
+      <ProductReviews productId={product.id} />
       {related.length > 0 ? (
         <section className="mt-8 min-w-0 sm:mt-[30px]">
           <h2 className="mb-3 font-sans text-[20px] font-extrabold tracking-[-0.6px] sm:mb-4 sm:text-[22px]">

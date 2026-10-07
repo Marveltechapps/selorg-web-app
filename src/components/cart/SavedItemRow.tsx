@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import { useCart } from "@/context/CartContext";
 import { formatMoney } from "@/lib/money";
 import { productDisplayName } from "@/lib/products";
@@ -13,7 +13,14 @@ export function SavedItemRow({ line }: { line: CartLine }) {
   return (
     <div className="flex items-center gap-3.5 rounded-[14px] border border-line bg-white px-4 py-3">
       <div className="relative h-[56px] w-[56px] shrink-0 overflow-hidden rounded-[11px] bg-[#f6f6f0]">
-        <Image src={line.product.photo} alt={displayName} fill sizes="56px" className="object-cover" />
+        <SafeRemoteImage
+          src={line.product.photo}
+          alt={displayName}
+          fill
+          sizes="56px"
+          className="object-cover"
+          fallbackClassName="object-contain opacity-40 p-2"
+        />
       </div>
       <div className="flex flex-1 flex-col gap-0.5">
         <span className="text-sm font-bold">{displayName}</span>

@@ -111,6 +111,7 @@ export default async function CategoryPage({
       products={data.products}
       subcategories={data.subcategories}
       pagination={data.pagination}
+      filterCounts={data.filterCounts}
       subcategory={subcategory}
     />
   );

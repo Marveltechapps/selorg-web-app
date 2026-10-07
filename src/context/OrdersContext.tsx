@@ -174,6 +174,9 @@ function toLocalOrder(raw: ApiOrder, profile: { name: string }): Order {
     })),
     stepTimes: toStepTimes(raw),
     stepNotes: toStepNotes(raw),
+    ratingScore: typeof raw.ratingScore === "number" ? raw.ratingScore : undefined,
+    ratingComment: raw.ratingComment || undefined,
+    refundStatus: raw.refundStatus || undefined,
   };
 }
 

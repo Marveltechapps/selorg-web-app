@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import { usePathname, useRouter } from "next/navigation";
 import { Home, LayoutGrid, Package, ShoppingCart, User, X } from "lucide-react";
 import { useCart } from "@/context/CartContext";
@@ -141,7 +141,14 @@ export function MobileBottomNav() {
                         className="relative h-14 w-14 overflow-hidden rounded-2xl border border-line"
                         style={{ background: c.bg }}
                       >
-                        <Image src={c.photo} alt="" fill sizes="56px" className="object-cover" />
+                        <SafeRemoteImage
+                          src={c.photo}
+                          alt=""
+                          fill
+                          sizes="56px"
+                          className="object-cover"
+                          fallbackClassName="object-contain opacity-40 p-1"
+                        />
                       </span>
                       <span className="line-clamp-2 text-[12px] font-bold leading-tight text-ink">
                         {c.name}

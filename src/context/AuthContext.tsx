@@ -13,6 +13,7 @@ import * as authService from "@/services/authService";
 import { getSessionUser, getToken, onAuthChange } from "@/services/session";
 import { formatAuthError } from "@/lib/apiError";
 import { ApiError } from "@/services/api";
+import { safeRedirectPath } from "@/lib/safeRedirect";
 import { isValidEmail, isValidEmailOrEmpty, isValidPersonName, isValidPhone10, last10Digits } from "@/lib/validation";
 import { DIAL_CODES } from "@/lib/constants";
 import type {
@@ -338,7 +339,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuth((s) => ({ ...s, loggedIn: true, submitting: false, step: "phone", profileStep: "name", otp: "" }));
     showToast(greeting);
     if (typeof window !== "undefined" && window.location.pathname.startsWith("/auth") && getToken()) {
-      window.location.replace("/");
+      const next = safeRedirectPath(new URLSearchParams(window.location.search).get("redirect"));
+      window.location.replace(next);
     }
   }, [showToast]);
 

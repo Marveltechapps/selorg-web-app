@@ -1,7 +1,6 @@
 /**
- * Customer-facing policy bodies for sections not yet served by `/legal/*`.
- * Terms & Privacy are loaded from the API; these cover the rest of Selorg’s
- * quick-commerce policies (refund, delivery, wallet, etc.).
+ * Fallback policy bodies. The policies page prefers GET /legal/policies
+ * (published legal docs and CMS pages, then these defaults from the API).
  */
 
 export type PolicySectionId =
@@ -14,7 +13,8 @@ export type PolicySectionId =
   | "wallet"
   | "quality"
   | "account"
-  | "grievance";
+  | "grievance"
+  | "license";
 
 export interface PolicySectionMeta {
   id: PolicySectionId;
@@ -38,7 +38,7 @@ export const POLICY_SECTIONS: PolicySectionMeta[] = [
 ];
 
 export const STATIC_POLICY_CONTENT: Record<
-  Exclude<PolicySectionId, "terms" | "privacy">,
+  Exclude<PolicySectionId, "terms" | "privacy" | "license">,
   { title: string; updated: string; body: string }
 > = {
   refund: {

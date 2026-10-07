@@ -25,6 +25,7 @@ import { SORT_OPTIONS, type SortOptionId } from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
 import {
   categoryService,
+  type CategoryFilterCounts,
   type CategorySubcategory,
 } from "@/services/categoryService";
 import type { Category, Product } from "@/types";
@@ -61,6 +62,7 @@ export function CategoryClient({
   products: initialProducts,
   subcategories = [],
   pagination,
+  filterCounts,
   subcategory = null,
 }: {
   category: Category;
@@ -70,6 +72,8 @@ export function CategoryClient({
   subcategories?: CategorySubcategory[];
   /** Backend pagination for the current (category or subcategory) product list. */
   pagination: Pagination;
+  /** Full-catalog price / stock / offer counts. Absent on older payloads. */
+  filterCounts?: CategoryFilterCounts;
   /** When set, this listing is a subcategory using the same category chrome. */
   subcategory?: CategorySubcategory | null;
 }) {
@@ -94,10 +98,11 @@ export function CategoryClient({
     [filters, products, sort],
   );
 
-  const hasRatings = useMemo(
-    () => products.some((p) => p.rating != null),
-    [products],
-  );
+  const hasRatings = useMemo(() => {
+    const facet = filterCounts?.rating;
+    if (facet && Object.values(facet).some((n) => n > 0)) return true;
+    return products.some((p) => p.rating != null);
+  }, [filterCounts, products]);
 
   const activeFilterCount =
     filters.prices.length +
@@ -148,27 +153,26 @@ export function CategoryClient({
     return fromSubs > 0 ? fromSubs : pagination.total;
   }, [subcategory, subcategories, pagination.total]);
 
-  // Price-band / availability counts reflect the loaded catalog pages; the
-  // subcategory counts come from the backend and are always exact.
   const counts = useMemo(() => {
     const price: Record<string, number> = {};
     for (const band of PRICE_BANDS) {
-      price[band.id] = products.filter((p) => band.test(p.price)).length;
+      price[band.id] = filterCounts?.price[band.id] ?? products.filter((p) => band.test(p.price)).length;
     }
 
     const rating: Record<number, number> = {};
     for (const r of RATING_BANDS) {
-      rating[r] = products.filter((p) => (p.rating ?? 0) >= r).length;
+      const fromApi = filterCounts?.rating?.[String(r)];
+      rating[r] = fromApi ?? products.filter((p) => (p.rating ?? 0) >= r).length;
     }
 
     return {
       all: categoryProductTotal,
       price,
       rating,
-      inStock: products.filter((p) => p.stock).length,
-      onOffer: products.filter((p) => p.discount > 0).length,
+      inStock: filterCounts?.inStock ?? products.filter((p) => p.stock).length,
+      onOffer: filterCounts?.onOffer ?? products.filter((p) => p.discount > 0).length,
     };
-  }, [products, categoryProductTotal]);
+  }, [products, categoryProductTotal, filterCounts]);
 
   return (
     <div className="wrap pb-14 pt-5">

@@ -1,4 +1,4 @@
-import { apiGet } from "./api";
+import { apiGet, apiPost } from "./api";
 import type { Product } from "@/types";
 import { dedupeVariants, toProduct, toVariantRow, type BackendProductCard, type BackendVariantRow } from "./productAdapters";
 
@@ -86,6 +86,18 @@ export const productService = {
     } catch {
       return { product: undefined, related: [] };
     }
+  },
+
+  async getReviews(id: string): Promise<{
+    rating: number | null;
+    ratingCount: number;
+    reviews: Array<{ id: string; authorName: string; rating: number; comment: string; createdAt?: string }>;
+  }> {
+    return apiGet(`/products/${id}/reviews`);
+  },
+
+  async createReview(id: string, input: { rating: number; comment?: string }) {
+    return apiPost(`/products/${id}/reviews`, input);
   },
 };
 

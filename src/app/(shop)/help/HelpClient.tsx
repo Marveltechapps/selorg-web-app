@@ -39,6 +39,7 @@ export function HelpClient({ embedded = false }: { embedded?: boolean }) {
   const policiesPath = embedded ? "/account/policies" : "/policies";
 
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [activeTicketId, setActiveTicketId] = useState<string | null>(null);
   const [ticketsLoading, setTicketsLoading] = useState(false);
   const [faqPreview, setFaqPreview] = useState<FaqItem[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -51,11 +52,17 @@ export function HelpClient({ embedded = false }: { embedded?: boolean }) {
   const loadTickets = useCallback(async () => {
     if (!getToken()) {
       setTickets([]);
+      setActiveTicketId(null);
       return;
     }
     setTicketsLoading(true);
     try {
-      setTickets(await supportService.listTickets());
+      const [list, active] = await Promise.all([
+        supportService.listTickets(),
+        supportService.getActiveTicket().catch(() => null),
+      ]);
+      setTickets(list);
+      setActiveTicketId(active?.id || null);
     } catch {
       /* keep empty — guest or offline */
     } finally {
@@ -326,6 +333,16 @@ export function HelpClient({ embedded = false }: { embedded?: boolean }) {
           <p className="mt-0.5 text-[12.5px] text-muted">Open a chat to continue on its own screen</p>
         </div>
 
+        {activeTicketId ? (
+          <Link
+            href={`/support/${activeTicketId}`}
+            className="mb-3 flex items-center justify-between rounded-2xl border border-accent bg-accent-tint px-4 py-3 text-sm font-extrabold text-accent-dark"
+          >
+            Continue your open chat
+            <ChevronRight size={16} />
+          </Link>
+        ) : null}
+
         {!mounted || ticketsLoading ? (
           <PanelListSkeleton rows={3} />
         ) : !getToken() ? (
@@ -360,8 +377,31 @@ export function HelpClient({ embedded = false }: { embedded?: boolean }) {
                       #{t.ticketNumber} · {t.category}
                     </div>
                   </div>
-                  <span className="shrink-0 rounded-full bg-accent-tint px-2.5 py-1 text-[11px] font-bold capitalize text-accent-dark">
-                    {t.status}
+                  <span className="flex shrink-0 flex-col items-end gap-2">
+                    <span className="rounded-full bg-accent-tint px-2.5 py-1 text-[11px] font-bold capitalize text-accent-dark">
+                      {t.status}
+                    </span>
+                    {t.canReopen ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          void supportService
+                            .reopenTicket(t.id)
+                            .then(() => {
+                              showToast("Conversation reopened");
+                              return loadTickets();
+                            })
+                            .catch((err) => {
+                              showToast(err instanceof Error ? err.message : "Could not reopen this chat");
+                            });
+                        }}
+                        className="text-[11px] font-extrabold text-accent-dark"
+                      >
+                        Reopen
+                      </button>
+                    ) : null}
                   </span>
                 </div>
               </Link>

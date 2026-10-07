@@ -22,7 +22,9 @@ export function decorateOrder(order: Order): DecoratedOrder {
   const isDelivered = order.status === "Delivered";
   const statusColor = cancelled ? "#e4572e" : isDelivered ? "#5E8C3A" : "#c98a3a";
   const badgeBg = cancelled ? "#fff2ef" : isDelivered ? "#eef4e6" : "#fbf1e0";
-  const canCancel = order.statusIndex >= 0 && order.statusIndex < 3 && !cancelled;
+  // Backend blocks cancel once the rider has picked up (`pickedUpAt` / on-the-way).
+  // Customer steps: 0 Placed, 1 Confirmed, 2 Rider Picked, 3 On the way, 4 Delivered.
+  const canCancel = order.statusIndex >= 0 && order.statusIndex < 2 && !cancelled;
 
   const timeline: OrderTimelineStep[] = ORDER_STATUS_STEPS.map((label, i) => ({
     label,

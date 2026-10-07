@@ -57,6 +57,8 @@ export function OffersClient() {
   const faq = useOffersFaq();
 
   const isLoggedIn = authReady && auth.loggedIn;
+  const couponCodeCount = coupons.length;
+  const availableOfferCount = coupons.filter((c) => c.eligible !== false).length;
 
   const handleCopy = async (code: string) => {
     const ok = await copyText(code);
@@ -92,7 +94,7 @@ export function OffersClient() {
               <span>Available offers</span>
             </div>
             <div className="mt-1 text-[20px] font-extrabold text-ink min-[560px]:text-[22px]">
-              {coupons.length}
+              {availableOfferCount}
             </div>
           </div>
           <div className="rounded-2xl border border-line bg-white px-3 py-3 min-[560px]:px-4">
@@ -101,7 +103,7 @@ export function OffersClient() {
               <span>Coupon codes</span>
             </div>
             <div className="mt-1 text-[20px] font-extrabold text-ink min-[560px]:text-[22px]">
-              {coupons.length}
+              {couponCodeCount}
             </div>
           </div>
         </div>
@@ -112,7 +114,7 @@ export function OffersClient() {
           <div className="rounded-2xl border border-line bg-white p-2">
             <div className="flex w-full items-center justify-between rounded-xl bg-accent-tint px-3.5 py-3 text-left text-[13.5px] font-bold text-accent-dark">
               <span>Coupon codes</span>
-              <span className="tabular-nums">{coupons.length}</span>
+              <span className="tabular-nums">{couponCodeCount}</span>
             </div>
           </div>
 

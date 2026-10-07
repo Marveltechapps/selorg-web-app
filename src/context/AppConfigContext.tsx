@@ -20,9 +20,13 @@ interface AppConfigContextValue {
   /** Admin-authored search box copy (`appConfig.search` / `homeConfig`). */
   searchPlaceholder: string;
   support: SupportContactConfig;
+  playStoreUrl: string;
+  appStoreUrl: string;
 }
 
 const DEFAULT_SEARCH_PLACEHOLDER = "Search for products…";
+export const DEFAULT_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.selorg.com";
+export const DEFAULT_APP_STORE_URL = "https://apps.apple.com/in/search?term=Selorg";
 
 const DEFAULT_VALUE: AppConfigContextValue = {
   loaded: false,
@@ -33,6 +37,8 @@ const DEFAULT_VALUE: AppConfigContextValue = {
   paymentMethods: [],
   searchPlaceholder: DEFAULT_SEARCH_PLACEHOLDER,
   support: DEFAULT_SUPPORT_CONTACT,
+  playStoreUrl: DEFAULT_PLAY_STORE_URL,
+  appStoreUrl: DEFAULT_APP_STORE_URL,
 };
 
 function resolveSupport(raw: AppConfig["support"] | undefined): SupportContactConfig {
@@ -91,6 +97,8 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
           bootstrap?.homeConfig?.searchPlaceholder ||
           DEFAULT_SEARCH_PLACEHOLDER,
         support: resolveSupport(config.support),
+        playStoreUrl: config.appVersion?.playStoreUrl?.trim() || DEFAULT_PLAY_STORE_URL,
+        appStoreUrl: config.appVersion?.appStoreUrl?.trim() || DEFAULT_APP_STORE_URL,
       });
     })();
     return () => {

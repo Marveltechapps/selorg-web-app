@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useAppConfig } from "@/context/AppConfigContext";
 import { useCategories } from "@/context/CategoriesContext";
 import { categoryHref } from "@/lib/categories";
 import { cn } from "@/lib/cn";
@@ -24,10 +25,8 @@ const COMPANY_LINKS = [
   { label: "FAQ", href: "/faq" },
 ];
 
-const APP_STORE_URL = "https://apps.apple.com/app/selorg";
-const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.selorg.com";
-
 function StoreBadges({ className }: { className?: string }) {
+  const { playStoreUrl, appStoreUrl } = useAppConfig();
   const badgeClass =
     "relative block h-[40px] w-[135px] shrink-0 overflow-hidden rounded-[5px] leading-none transition-opacity hover:opacity-90";
   const imageClass = "object-fill";
@@ -35,7 +34,7 @@ function StoreBadges({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-wrap items-center gap-2.5", className)}>
       <a
-        href={APP_STORE_URL}
+        href={appStoreUrl}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Download on the App Store"
@@ -51,7 +50,7 @@ function StoreBadges({ className }: { className?: string }) {
         />
       </a>
       <a
-        href={PLAY_STORE_URL}
+        href={playStoreUrl}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Get it on Google Play"

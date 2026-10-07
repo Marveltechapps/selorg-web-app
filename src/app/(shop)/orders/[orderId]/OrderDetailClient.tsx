@@ -17,6 +17,7 @@ import { useSocketLinkState } from "@/hooks/useSocketLinkState";
 import { downloadCustomerInvoicePdf } from "@/lib/invoiceHtml";
 import { Button } from "@/components/ui/Button";
 import { DeliveryChatPanel } from "@/components/orders/DeliveryChatPanel";
+import { OrderAfterDelivery } from "@/components/orders/OrderAfterDelivery";
 import { DeliveryPartnerBar, isAssignedPartner } from "@/components/orders/DeliveryPartnerBar";
 import { OrderDetailPageSkeleton } from "@/components/ui/page-skeletons";
 import { useUI } from "@/context/UIContext";
@@ -62,6 +63,7 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
     trackingMap,
     startTracking,
     resetTracking,
+    rateOrder,
   } = useOrders();
   const order = getOrder(orderId);
   const decorated = order ? decorateOrder(order) : null;
@@ -242,6 +244,14 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
               <span>{formatMoney(order.total)}</span>
             </div>
           </section>
+
+          {decorated.isDelivered ? (
+            <OrderAfterDelivery
+              order={order}
+              onRate={(rating, comment) => rateOrder(order.id, rating, comment)}
+              onChanged={() => void fetchOrderById(order.id)}
+            />
+          ) : null}
 
           <div className="flex flex-wrap gap-3">
             <Button

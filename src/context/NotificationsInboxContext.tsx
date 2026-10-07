@@ -24,6 +24,8 @@ interface NotificationsInboxContextValue {
   refresh: () => Promise<void>;
   markRead: (id: string) => Promise<void>;
   markAllRead: () => Promise<void>;
+  markUnread: (id: string) => Promise<void>;
+  deleteNotification: (id: string) => Promise<void>;
 }
 
 const NotificationsInboxContext = createContext<NotificationsInboxContextValue | null>(null);
@@ -153,9 +155,36 @@ export function NotificationsInboxProvider({ children }: { children: ReactNode }
     setUnreadCount(0);
   }, []);
 
+  const markUnread = useCallback(async (id: string) => {
+    await notificationsService.markUnread(id);
+    setNotifications((prev) => {
+      const target = prev.find((n) => n.id === id);
+      if (!target?.read) return prev;
+      return prev.map((n) => (n.id === id ? { ...n, read: false } : n));
+    });
+    setUnreadCount((c) => c + 1);
+  }, []);
+
+  const deleteNotification = useCallback(async (id: string) => {
+    const current = notifications.find((n) => n.id === id);
+    await notificationsService.deleteNotification(id);
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    if (current && !current.read) setUnreadCount((c) => Math.max(0, c - 1));
+  }, [notifications]);
+
   return (
     <NotificationsInboxContext.Provider
-      value={{ notifications, unreadCount, loading, error, refresh, markRead, markAllRead }}
+      value={{
+        notifications,
+        unreadCount,
+        loading,
+        error,
+        refresh,
+        markRead,
+        markAllRead,
+        markUnread,
+        deleteNotification,
+      }}
     >
       {children}
     </NotificationsInboxContext.Provider>

@@ -29,14 +29,10 @@ export interface RefundDetails extends RefundSummary {
 
 export const refundService = {
   async list(page = 1, pageSize = 20): Promise<{ refunds: RefundSummary[]; pagination?: unknown }> {
-    try {
-      const result = await apiGet<{ refunds: RefundSummary[]; pagination?: unknown }>(
-        `/refunds?page=${page}&pageSize=${pageSize}`,
-      );
-      return result ?? { refunds: [], pagination: { page, pageSize, total: 0, totalPages: 0 } };
-    } catch {
-      return { refunds: [], pagination: { page, pageSize, total: 0, totalPages: 0 } };
-    }
+    const result = await apiGet<{ refunds: RefundSummary[]; pagination?: unknown }>(
+      `/refunds?page=${page}&pageSize=${pageSize}`,
+    );
+    return result ?? { refunds: [], pagination: { page, pageSize, total: 0, totalPages: 0 } };
   },
 
   async getById(id: string): Promise<RefundSummary> {

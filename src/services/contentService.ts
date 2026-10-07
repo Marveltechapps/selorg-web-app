@@ -42,7 +42,12 @@ export interface CollectionPage {
 
 export const contentService = {
   async getLegalConfig() {
-    return apiGet<{ loginLegal: Record<string, string> }>("/legal/config", { skipAuth: true });
+    return apiGet<{
+      preamble?: string;
+      connector?: string;
+      terms?: { label?: string; type?: string; url?: string | null };
+      privacy?: { label?: string; type?: string; url?: string | null };
+    }>("/legal/config", { skipAuth: true });
   },
 
   async getTerms(version?: string) {
@@ -53,6 +58,19 @@ export const contentService = {
   async getPrivacy(version?: string) {
     const q = version ? `?version=${encodeURIComponent(version)}` : "";
     return apiGet<LegalDocument>(`/legal/privacy${q}`, { skipAuth: true });
+  },
+
+  async getPolicies() {
+    return apiGet<{
+      sections: Array<{
+        id: string;
+        title: string;
+        updated?: string;
+        content: string;
+        version?: string;
+        source?: string;
+      }>;
+    }>("/legal/policies", { skipAuth: true });
   },
 
   async getLicense(version?: string) {

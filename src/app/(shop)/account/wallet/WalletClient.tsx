@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Wallet as WalletIcon } from "lucide-react";
+import { Switch } from "@/components/ui/Switch";
 import { useAppConfig } from "@/context/AppConfigContext";
 import { useWallet } from "@/context/WalletContext";
 import { cn } from "@/lib/cn";
@@ -18,6 +19,8 @@ export function WalletClient() {
     setWalletTopup,
     startTopup,
     handleTopupReturn,
+    toggleWalletCheckout,
+    toggleAutoTopup,
   } = useWallet();
   // Top-up amounts are admin-configured (`/bootstrap` → `appConfig.wallet.topUpAmounts`).
   const { walletPresets } = useAppConfig();
@@ -101,7 +104,6 @@ export function WalletClient() {
         </div>
       </div>
 
-      {/* Wallet checkout / auto top-up toggles hidden for now
       <div className="flex flex-col rounded-app border border-line bg-white px-5">
         <div className="flex items-center justify-between gap-3.5 border-b border-line py-[15px]">
           <div>
@@ -118,7 +120,6 @@ export function WalletClient() {
           <Switch checked={wallet.autoTopup} onChange={toggleAutoTopup} />
         </div>
       </div>
-      */}
 
       <div className="rounded-app border border-line bg-white p-5">
         <h3 className="mb-3 text-[15px] font-extrabold">Transaction history</h3>

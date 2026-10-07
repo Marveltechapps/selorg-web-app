@@ -54,6 +54,9 @@ export interface Order {
   stepTimes?: Record<number, string>;
   /** Optional note per progress step from API `timeline[].note`. */
   stepNotes?: Record<number, string>;
+  ratingScore?: number;
+  ratingComment?: string;
+  refundStatus?: string;
 }
 
 export interface OrderTimelineStep {

@@ -75,6 +75,38 @@ function saveGuestAddresses(addresses: Address[]) {
   }
 }
 
+/** Copy guest addresses onto the account, skipping ones the account already has. */
+async function migrateGuestAddresses(): Promise<Address[]> {
+  const guests = loadGuestAddresses();
+  const list = await addressService.listAddresses();
+  if (guests.length === 0) return list;
+
+  const merged = [...list];
+  for (const guest of guests) {
+    if (merged.some((existing) => addressesLookSame(existing, guest))) continue;
+    try {
+      const created = await addressService.createAddress({
+        type: guest.type,
+        line1: guest.line1,
+        line2: guest.line2,
+        landmark: guest.landmark,
+        city: guest.city,
+        state: guest.state,
+        pincode: guest.pincode,
+        latitude: guest.latitude,
+        longitude: guest.longitude,
+      });
+      merged.push(created);
+    } catch {
+      /* keep this guest row in storage if the API rejects it */
+    }
+  }
+
+  const remaining = guests.filter((guest) => !merged.some((existing) => addressesLookSame(existing, guest)));
+  saveGuestAddresses(remaining);
+  return merged;
+}
+
 export function AddressProvider({ children }: { children: ReactNode }) {
   const { showToast, openModal } = useUI();
   const { resetToken } = useAccountReset();
@@ -105,7 +137,7 @@ export function AddressProvider({ children }: { children: ReactNode }) {
       if (getToken()) {
         setLoading(true);
         try {
-          const list = await addressService.listAddresses();
+          const list = await migrateGuestAddresses();
           if (cancelled) return;
           setAddresses(list);
           selectDefault(list);

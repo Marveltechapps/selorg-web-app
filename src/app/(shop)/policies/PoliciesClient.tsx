@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, FileText, Headphones } from "lucide-react";
 import { contentService } from "@/services/contentService";
+import { getToken } from "@/services/session";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
 import {
@@ -15,17 +16,16 @@ import {
 function sectionFromHash(): PolicySectionId {
   if (typeof window === "undefined") return "terms";
   const raw = window.location.hash.replace(/^#/, "");
-  if (POLICY_SECTIONS.some((s) => s.id === raw)) return raw as PolicySectionId;
+  if (POLICY_SECTIONS.some((s) => s.id === raw) || raw === "license") return raw as PolicySectionId;
   return "terms";
 }
 
 export function PoliciesClient({ embedded = false }: { embedded?: boolean }) {
   const [active, setActive] = useState<PolicySectionId>("terms");
   const helpPath = embedded ? "/account/help" : "/help";
-  const [apiBody, setApiBody] = useState<Record<"terms" | "privacy", { title: string; content: string; error?: string }>>({
-    terms: { title: "Terms of Service", content: "" },
-    privacy: { title: "Privacy Policy", content: "" },
-  });
+  const [apiBody, setApiBody] = useState<
+    Record<string, { title: string; content: string; updated?: string; version?: string; error?: string }>
+  >({});
   const [loadingApi, setLoadingApi] = useState(true);
 
   useEffect(() => {
@@ -39,29 +39,62 @@ export function PoliciesClient({ embedded = false }: { embedded?: boolean }) {
     let cancelled = false;
     void (async () => {
       setLoadingApi(true);
-      const [terms, privacy] = await Promise.allSettled([
+      const [bundle, terms, privacy] = await Promise.allSettled([
+        contentService.getPolicies(),
         contentService.getTerms(),
         contentService.getPrivacy(),
       ]);
       if (cancelled) return;
-      setApiBody({
-        terms:
-          terms.status === "fulfilled"
-            ? { title: terms.value.title || "Terms of Service", content: terms.value.content || "" }
+      const next: Record<string, { title: string; content: string; updated?: string; version?: string; error?: string }> = {};
+      if (bundle.status === "fulfilled") {
+        for (const section of bundle.value.sections ?? []) {
+          next[section.id] = {
+            title: section.title,
+            content: section.content || "",
+            updated: section.updated,
+            version: section.version,
+          };
+        }
+      }
+      next.terms =
+        terms.status === "fulfilled"
+          ? {
+              title: terms.value.title || next.terms?.title || "Terms of Service",
+              content: terms.value.content || "",
+              updated: "Loaded from Selorg’s published legal documents",
+              version: terms.value.version,
+            }
+          : next.terms?.content
+            ? next.terms
             : {
                 title: "Terms of Service",
                 content: "",
                 error: "Terms could not be loaded right now. Please try again later.",
-              },
-        privacy:
-          privacy.status === "fulfilled"
-            ? { title: privacy.value.title || "Privacy Policy", content: privacy.value.content || "" }
+              };
+      next.privacy =
+        privacy.status === "fulfilled"
+          ? {
+              title: privacy.value.title || next.privacy?.title || "Privacy Policy",
+              content: privacy.value.content || "",
+              updated: "Loaded from Selorg’s published legal documents",
+              version: privacy.value.version,
+            }
+          : next.privacy?.content
+            ? next.privacy
             : {
                 title: "Privacy Policy",
                 content: "",
                 error: "Privacy Policy could not be loaded right now. Please try again later.",
-              },
-      });
+              };
+      setApiBody(next);
+      if (getToken() && (next.terms.version || next.privacy.version)) {
+        void contentService
+          .acceptLegal({
+            termsVersion: next.terms.version,
+            privacyVersion: next.privacy.version,
+          })
+          .catch(() => undefined);
+      }
       setLoadingApi(false);
     })();
     return () => {
@@ -76,20 +109,37 @@ export function PoliciesClient({ embedded = false }: { embedded?: boolean }) {
     }
   };
 
-  const meta = useMemo(() => POLICY_SECTIONS.find((s) => s.id === active)!, [active]);
+  const sections = useMemo(() => {
+    const list = [...POLICY_SECTIONS];
+    if (apiBody.license?.content) {
+      list.push({ id: "license", label: apiBody.license.title || "License", short: "Software license" });
+    }
+    return list;
+  }, [apiBody.license]);
+
+  const meta = useMemo(() => sections.find((s) => s.id === active) ?? sections[0], [active, sections]);
 
   const rendered = useMemo(() => {
-    if (meta.fromApi === "terms" || meta.fromApi === "privacy") {
-      const doc = apiBody[meta.fromApi];
+    const doc = apiBody[active];
+    if (doc && (doc.content || doc.error)) {
       return {
         title: doc.title,
-        subtitle: "Loaded from Selorg’s published legal documents",
+        subtitle: doc.updated || "Loaded from Selorg",
         body: doc.content,
         error: doc.error,
+        loading: loadingApi && !doc.content,
+      };
+    }
+    if (active === "terms" || active === "privacy" || active === "license") {
+      return {
+        title: meta?.label || "Policy",
+        subtitle: "Loaded from Selorg",
+        body: "",
+        error: loadingApi ? undefined : "This document could not be loaded right now.",
         loading: loadingApi,
       };
     }
-    const staticDoc = STATIC_POLICY_CONTENT[active as Exclude<PolicySectionId, "terms" | "privacy">];
+    const staticDoc = STATIC_POLICY_CONTENT[active as Exclude<PolicySectionId, "terms" | "privacy" | "license">];
     return {
       title: staticDoc.title,
       subtitle: staticDoc.updated,
@@ -146,7 +196,7 @@ export function PoliciesClient({ embedded = false }: { embedded?: boolean }) {
                 "min-[900px]:flex-col min-[900px]:overflow-visible min-[900px]:rounded-2xl min-[900px]:border min-[900px]:border-line min-[900px]:bg-white min-[900px]:p-2",
             )}
           >
-            {POLICY_SECTIONS.map((s) => (
+            {sections.map((s) => (
               <button
                 key={s.id}
                 type="button"

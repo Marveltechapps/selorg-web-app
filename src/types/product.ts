@@ -84,6 +84,8 @@ export interface Coupon {
   max?: number;
   flat?: number;
   min: number;
+  /** False when the cart (or account) does not qualify yet. Omitted means eligible. */
+  eligible?: boolean;
 }
 
 export interface Banner {

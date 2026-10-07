@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CreditCard, Lock, MapPin, Plus, User, Wallet, Zap } from "lucide-react";
@@ -13,6 +12,7 @@ import { useCheckout } from "@/context/CheckoutContext";
 import { useOrders } from "@/context/OrdersContext";
 import { getToken } from "@/services/session";
 import { AddressCard } from "@/components/checkout/AddressCard";
+import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import { DeliveryEtaCard } from "@/components/checkout/DeliveryEtaCard";
 import { SlotPicker } from "@/components/checkout/SlotPicker";
 import { PaymentMethodPicker } from "@/components/checkout/PaymentMethodPicker";
@@ -301,12 +301,13 @@ export function CheckoutClient() {
                   {lines.map((l) => (
                     <div key={`${l.product.id}-${l.variant.variantId ?? l.variantIndex}`} className="flex items-center gap-2.5">
                       <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-[10px] bg-[#f6f6f0]">
-                        <Image
+                        <SafeRemoteImage
                           src={l.product.photo}
                           alt={productDisplayName(l.product.name)}
                           fill
                           sizes="44px"
                           className="object-cover"
+                          fallbackClassName="object-contain opacity-40 p-1"
                         />
                       </div>
                       <div className="min-w-0 flex-1">

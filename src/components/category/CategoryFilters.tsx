@@ -45,7 +45,7 @@ export function CategoryFilters({
   counts: CategoryFilterCounts;
   /** Master-sheet subcategories with exact backend product counts. */
   subcategories?: CategorySubcategory[];
-  /** selorg-service has no rating field on real products — hide this block rather than show a dead-end filter. */
+  /** Hidden until at least one product in this category has a customer rating. */
   hasRatings?: boolean;
   /** Drop the card chrome when the panel is already inside a surface (the mobile filter sheet). */
   bare?: boolean;

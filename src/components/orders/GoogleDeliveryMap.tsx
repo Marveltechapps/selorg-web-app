@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { DeliveryRouteMap } from "@/components/orders/DeliveryRouteMap";
 
 export interface MapCoord {
   latitude: number;
@@ -90,50 +91,9 @@ function loadGoogleMaps(key: string): Promise<void> {
   return mapsLoader;
 }
 
-function coord(point?: MapCoord | null): string | null {
-  if (!point) return null;
-  if (!Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) return null;
-  return `${point.latitude.toFixed(5)},${point.longitude.toFixed(5)}`;
-}
-
 function latLng(point?: MapCoord | null): LatLng | null {
   if (!point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) return null;
   return { lat: point.latitude, lng: point.longitude };
-}
-
-function embedFor(destination?: MapCoord | null, store?: MapCoord | null, rider?: MapCoord | null, query?: string) {
-  const dest = coord(destination);
-  const origin = coord(store) ?? coord(rider);
-  const place = dest ?? origin;
-  const search = query?.trim();
-
-  if (origin && dest && origin !== dest) {
-    return {
-      embedSrc: `https://maps.google.com/maps?saddr=${origin}&daddr=${dest}&output=embed`,
-      openHref: `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=driving`,
-      caption: rider ? "Rider route on Google Maps" : "Store to your address on Google Maps",
-    };
-  }
-  if (place) {
-    return {
-      embedSrc: `https://maps.google.com/maps?q=${place}&z=16&output=embed`,
-      openHref: `https://www.google.com/maps/search/?api=1&query=${place}`,
-      caption: "Delivery location on Google Maps",
-    };
-  }
-  if (search) {
-    const q = encodeURIComponent(search);
-    return {
-      embedSrc: `https://maps.google.com/maps?q=${q}&z=15&output=embed`,
-      openHref: `https://www.google.com/maps/search/?api=1&query=${q}`,
-      caption: "Delivery location on Google Maps",
-    };
-  }
-  return {
-    embedSrc: "https://maps.google.com/maps?q=Bengaluru&z=12&output=embed",
-    openHref: "https://www.google.com/maps/search/?api=1&query=Bengaluru",
-    caption: "Google Maps",
-  };
 }
 
 /**
@@ -266,10 +226,6 @@ export function GoogleDeliveryMap({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [interactive, setInteractive] = useState(Boolean(MAPS_KEY));
-  const links = useMemo(
-    () => embedFor(destination, store, rider, query),
-    [destination, query, rider, store],
-  );
 
   const destLat = destination?.latitude;
   const destLng = destination?.longitude;
@@ -415,13 +371,12 @@ export function GoogleDeliveryMap({
       {interactive ? (
         <div ref={hostRef} className="h-full w-full" />
       ) : (
-        <iframe
-          title="Google Maps delivery tracking"
-          src={links.embedSrc}
-          className="h-full w-full border-0"
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          allowFullScreen
+        <DeliveryRouteMap
+          destination={destination}
+          store={store}
+          rider={rider}
+          query={query}
+          progress={progress}
         />
       )}
     </div>

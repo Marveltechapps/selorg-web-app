@@ -20,7 +20,14 @@ function toDisplayCoupon(c: CouponListItem): Coupon {
       : c.discountValue != null
         ? { flat: c.discountValue }
         : {};
-  return { code: c.code, desc, cond, min: c.minOrderValue ?? 0, ...shape };
+  return {
+    code: c.code,
+    desc,
+    cond,
+    min: c.minOrderValue ?? 0,
+    eligible: c.eligible !== false,
+    ...shape,
+  };
 }
 
 /**

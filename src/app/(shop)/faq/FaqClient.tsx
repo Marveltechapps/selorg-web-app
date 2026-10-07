@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { contentService, type FaqItem } from "@/services/contentService";
+import { getToken } from "@/services/session";
+import { useUI } from "@/context/UIContext";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 export function FaqClient() {
@@ -9,6 +11,22 @@ export function FaqClient() {
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [votes, setVotes] = useState<Record<string, "up" | "down">>({});
+  const { showToast } = useUI();
+
+  const vote = async (id: string, helpful: boolean) => {
+    if (!getToken()) {
+      showToast("Sign in to rate this answer");
+      return;
+    }
+    if (votes[id]) return;
+    try {
+      await contentService.submitFaqFeedback(id, helpful);
+      setVotes((prev) => ({ ...prev, [id]: helpful ? "up" : "down" }));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not save feedback");
+    }
+  };
 
   useEffect(() => {
     void (async () => {
@@ -69,6 +87,25 @@ export function FaqClient() {
             <details key={item.id} className="rounded-2xl border border-line bg-white p-4">
               <summary className="cursor-pointer text-sm font-extrabold">{item.question}</summary>
               <p className="mt-3 text-[13px] leading-relaxed text-muted">{item.answer}</p>
+              <div className="mt-3 flex items-center gap-2 text-xs font-bold">
+                <span className="text-muted">Was this helpful?</span>
+                <button
+                  type="button"
+                  disabled={Boolean(votes[item.id])}
+                  onClick={() => void vote(item.id, true)}
+                  className={votes[item.id] === "up" ? "text-accent-dark" : "text-ink"}
+                >
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(votes[item.id])}
+                  onClick={() => void vote(item.id, false)}
+                  className={votes[item.id] === "down" ? "text-warn" : "text-ink"}
+                >
+                  No
+                </button>
+              </div>
             </details>
           ))}
         </div>

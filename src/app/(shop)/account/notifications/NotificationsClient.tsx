@@ -43,7 +43,7 @@ export function NotificationsClient() {
   const router = useRouter();
   const { showToast } = useUI();
   const { prefs, togglePref } = usePreferences();
-  const { notifications, unreadCount, loading, error, markRead, markAllRead } =
+  const { notifications, unreadCount, loading, error, markRead, markAllRead, markUnread, deleteNotification } =
     useNotificationsInbox();
   const [pushPermission, setPushPermission] = useState<WebPushPermission>("default");
   const [pushOn, setPushOn] = useState(false);
@@ -134,11 +134,15 @@ export function NotificationsClient() {
         ) : (
           <div className="flex flex-col divide-y divide-line">
             {notifications.map((n) => (
-              <button
+              <div
                 key={n.id}
-                type="button"
+                role="link"
+                tabIndex={0}
                 onClick={() => openNotification(n.id, n.read, notificationHref(n))}
-                className={`flex items-start gap-3 py-3.5 text-left first:pt-0 last:pb-0 ${
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") openNotification(n.id, n.read, notificationHref(n));
+                }}
+                className={`flex cursor-pointer items-start gap-3 py-3.5 text-left first:pt-0 last:pb-0 ${
                   !n.read ? "opacity-100" : "opacity-70"
                 }`}
               >
@@ -151,9 +155,33 @@ export function NotificationsClient() {
                     <span className="shrink-0 text-[11px] text-muted">{formatWhen(n.createdAt)}</span>
                   </span>
                   <p className="text-[13px] leading-relaxed text-muted">{n.body}</p>
+                  <span className="mt-2 flex gap-3 text-[11px] font-bold">
+                    {n.read ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void markUnread(n.id);
+                        }}
+                        className="text-accent-dark"
+                      >
+                        Mark unread
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void deleteNotification(n.id);
+                      }}
+                      className="text-warn"
+                    >
+                      Delete
+                    </button>
+                  </span>
                 </span>
                 <ChevronRight size={16} className="mt-1 shrink-0 text-muted" />
-              </button>
+              </div>
             ))}
           </div>
         )}

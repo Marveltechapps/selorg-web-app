@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Bell, LayoutGrid, Search, ShoppingCart, Tag, User } from "lucide-react";
+import { LayoutGrid, Search, ShoppingCart, Tag, User } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -61,13 +61,6 @@ export function HeaderStaticChrome({
           >
             <Tag size={18} />
             Offers
-          </Link>
-          <Link
-            href="/account/notifications"
-            className="relative flex shrink-0 flex-col items-center gap-0.5 px-1.5 text-[11px] font-semibold text-ink"
-          >
-            <Bell size={18} />
-            Alerts
           </Link>
           <Link href="/account/profile" className="flex shrink-0 items-center gap-2 px-1">
             <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-accent-tint text-sm font-extrabold text-accent-dark">

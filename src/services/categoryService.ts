@@ -44,6 +44,11 @@ interface CategorySlugProductsResponse {
   subcategories: BackendSubcategoryRow[];
   products: BackendProductCard[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
+  filterCounts?: {
+    price: Record<string, number>;
+    inStock: number;
+    onOffer: number;
+  };
 }
 
 /** GET /categories/:id response (richer detail shape, different field names — see audit). */
@@ -101,11 +106,19 @@ export interface CategorySubcategory {
   youtubeUrl?: string;
 }
 
+export interface CategoryFilterCounts {
+  price: Record<string, number>;
+  inStock: number;
+  onOffer: number;
+  rating?: Record<string, number>;
+}
+
 export interface CategoryProductsResult {
   category: { id: string; name: string; slug: string; imageUrl: string; bannerImage?: string };
   subcategories: CategorySubcategory[];
   products: Product[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
+  filterCounts?: CategoryFilterCounts;
 }
 
 export const categoryService = {
@@ -168,6 +181,7 @@ export const categoryService = {
       })),
       products,
       pagination: result.pagination,
+      filterCounts: result.filterCounts,
     };
   },
 

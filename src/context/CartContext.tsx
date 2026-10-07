@@ -18,6 +18,20 @@ import { couponService, couponErrorMessage } from "@/services/couponService";
 import { ApiError } from "@/services/api";
 import { getToken, onAuthChange } from "@/services/session";
 import type { AppliedCoupon, CartLine, CartMap, CartTotals, CartVariantMap, Product } from "@/types";
+
+const SAVED_STORAGE_KEY = "selorg_saved_for_later";
+
+function readSavedProducts(): Product[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(SAVED_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Product[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((p) => p && typeof p.id === "string" && p.id.length > 0);
+  } catch {
+    return [];
+  }
+}
 import { useAuth } from "./AuthContext";
 import { useUI } from "./UIContext";
 import { useWallet } from "./WalletContext";
@@ -80,6 +94,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartMap>({});
   const [cartVariant, setCartVariant] = useState<CartVariantMap>({});
   const [saved, setSaved] = useState<string[]>([]);
+  const [savedReady, setSavedReady] = useState(false);
   const [coupon, setCoupon] = useState("");
   const [couponApplied, setCouponApplied] = useState<AppliedCoupon | null>(null);
   const [cartLoading, setCartLoading] = useState(false);
@@ -100,6 +115,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     cartSnapshot.current = { cart, cartVariant, allProducts };
   }, [cart, cartVariant, allProducts]);
+
+  // Saved-for-later used to live only in React state and vanished on reload.
+  useEffect(() => {
+    const products = readSavedProducts();
+    if (products.length > 0) {
+      setSaved(products.map((p) => p.id));
+      setProductCache((prev) => {
+        const next = { ...prev };
+        for (const product of products) {
+          if (!next[product.id]) next[product.id] = product;
+        }
+        return next;
+      });
+    }
+    setSavedReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!savedReady || typeof window === "undefined") return;
+    const byId = new Map(cartSnapshot.current.allProducts.map((p) => [p.id, p]));
+    const products = saved.map((id) => byId.get(id)).filter((p): p is Product => Boolean(p));
+    try {
+      localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(products));
+    } catch {
+      /* ignore quota errors */
+    }
+  }, [saved, savedReady, allProducts]);
 
   // Stable: read catalog from snapshot so productCache growth (add-to-cart) does
   // not recreate this callback and re-trigger the login hydrate/merge effect.

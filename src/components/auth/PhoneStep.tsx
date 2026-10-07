@@ -1,13 +1,44 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { contentService } from "@/services/contentService";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import type { AuthMethod } from "@/types";
 import { DialCodePicker } from "./DialCodePicker";
 
 export function PhoneStep() {
+  const [legal, setLegal] = useState<{
+    preamble: string;
+    connector: string;
+    termsLabel: string;
+    termsHref: string;
+    privacyLabel: string;
+    privacyHref: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void contentService.getLegalConfig().then((config) => {
+      if (cancelled || !config) return;
+      const terms = config.terms;
+      const privacy = config.privacy;
+      setLegal({
+        preamble: config.preamble || "By continuing, you agree to our ",
+        connector: config.connector || " and ",
+        termsLabel: terms?.label || "Terms of Service",
+        termsHref: terms?.type === "url" && terms.url ? terms.url : "/legal/terms",
+        privacyLabel: privacy?.label || "Privacy Policy",
+        privacyHref: privacy?.type === "url" && privacy.url ? privacy.url : "/legal/privacy",
+      });
+    }).catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const {
     auth,
     setAuthMode,
@@ -158,6 +189,18 @@ export function PhoneStep() {
       >
         {auth.submitting ? "Sending code…" : "Continue"}
       </Button>
+      {legal ? (
+        <p className="mt-4 text-center text-[12px] leading-relaxed text-muted">
+          {legal.preamble}
+          <Link href={legal.termsHref} className="font-bold text-accent-dark">
+            {legal.termsLabel}
+          </Link>
+          {legal.connector}
+          <Link href={legal.privacyHref} className="font-bold text-accent-dark">
+            {legal.privacyLabel}
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

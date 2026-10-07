@@ -302,18 +302,20 @@ function HeaderLive() {
             <Tag size={18} />
             Offers
           </Link>
-          <Link
-            href="/account/notifications"
-            className="relative flex shrink-0 flex-col items-center gap-0.5 px-1.5 text-[11px] font-semibold text-ink"
-          >
-            <Bell size={18} />
-            Alerts
-            {showAuthed && unreadCount > 0 ? (
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-warn px-1 text-[10px] font-extrabold text-white">
-                {unreadCount > 9 ? "9+" : unreadCount}
-              </span>
-            ) : null}
-          </Link>
+          {showAuthed ? (
+            <Link
+              href="/account/notifications"
+              className="relative flex shrink-0 flex-col items-center gap-0.5 px-1.5 text-[11px] font-semibold text-ink"
+            >
+              <Bell size={18} />
+              Alerts
+              {unreadCount > 0 ? (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-warn px-1 text-[10px] font-extrabold text-white">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
           <Link href="/account/profile" className="flex shrink-0 items-center gap-2 px-1">
             <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-accent-tint text-sm font-extrabold text-accent-dark">
               {showAuthed ? initials || "U" : <User size={16} />}

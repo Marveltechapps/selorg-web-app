@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { safeRedirectPath } from "@/lib/safeRedirect";
 import { AuthBrandPanel, AuthMobileBrand } from "@/components/auth/AuthBrandPanel";
 import { PhoneStep } from "@/components/auth/PhoneStep";
 import { OtpStep } from "@/components/auth/OtpStep";
@@ -12,9 +13,10 @@ export function AuthClient() {
 
   useEffect(() => {
     if (!auth.loggedIn) return;
-    if (window.location.pathname === "/") return;
+    if (!window.location.pathname.startsWith("/auth")) return;
     // Hard navigation: a client router.replace was leaving this screen in place.
-    window.location.replace("/");
+    const next = safeRedirectPath(new URLSearchParams(window.location.search).get("redirect"));
+    window.location.replace(next);
   }, [auth.loggedIn]);
 
   return (
