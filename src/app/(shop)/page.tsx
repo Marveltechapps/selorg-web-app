@@ -61,26 +61,9 @@ async function resolveSections(): Promise<{ sections: ResolvedHomeSection[]; loa
       if (inline && inline.length > 0) {
         const first = inline[0] as HomeBanner | HomeLifestyleItem | { slug?: string };
         if ("slot" in first) {
-          // Scroll promo row ships three creatives (Ban-047 / Ban-046 / Ban-048);
-          // keep only the two fruit banners and drop the vegetable-bag one.
-          // Local creatives replace Ban-046 / Ban-047 only — hero/honey/other CMS art untouched.
-          const fruitPromoArt: Record<string, string> = {
-            "Ban-046": "/banners/fresh-produce.png",
-            "Ban-047": "/banners/freshly-picked.png",
-          };
-          const filtered = (inline as HomeBanner[]).filter((b) => b.bannerId !== "Ban-048");
-          const items = filtered.map((b, i) => {
-            const byId = b.bannerId ? fruitPromoArt[b.bannerId] : undefined;
-            // Mid scroll row fallback when bannerId is absent from the payload.
-            const byRow =
-              !byId && def.key === "banner_scroll_mid_row" && filtered.length === 2
-                ? i === 0
-                  ? fruitPromoArt["Ban-046"]
-                  : fruitPromoArt["Ban-047"]
-                : undefined;
-            const art = byId || byRow;
-            return art ? { ...b, imageUrl: art, bannerImageUrl: art } : b;
-          });
+          // Drop the vegetable-bag creative; the remaining pair keeps the CMS image
+          // so a media-library replace shows up here.
+          const items = (inline as HomeBanner[]).filter((b) => b.bannerId !== "Ban-048");
           if (items.length === 0) return null;
           return { key: def.key, label: def.label, kind: "banners", items, layout: def.layout || undefined };
         }

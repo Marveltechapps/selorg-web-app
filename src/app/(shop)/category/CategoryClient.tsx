@@ -245,25 +245,22 @@ export function CategoryClient({
               fallbackClassName="object-contain opacity-40 p-10"
               priority
             />
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(95deg,rgba(24,38,12,.93) 0%,rgba(24,38,12,.78) 42%,rgba(24,38,12,.18) 72%,rgba(24,38,12,.05) 100%)",
-              }}
-            />
+            {subcategory ? null : (
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(95deg,rgba(24,38,12,.93) 0%,rgba(24,38,12,.78) 42%,rgba(24,38,12,.18) 72%,rgba(24,38,12,.05) 100%)",
+                }}
+              />
+            )}
             {subcategory ? (
-              <div className="relative flex max-w-[620px] flex-col justify-center gap-4 px-[30px] py-7 text-white">
-                <div className="font-sans text-[clamp(28px,3.4vw,40px)] font-extrabold leading-[1.03] tracking-[-1.2px]">
-                  {subcategory.name}
-                </div>
-                <div className="flex">
-                  <BannerVideoButton
-                    youtubeUrl={subcategory.youtubeUrl}
-                    videoUrl={subcategory.bannerVideo}
-                    title={subcategory.name}
-                  />
-                </div>
+              <div className="absolute bottom-4 left-4 z-[1]">
+                <BannerVideoButton
+                  youtubeUrl={subcategory.youtubeUrl}
+                  videoUrl={subcategory.bannerVideo}
+                  title={subcategory.name}
+                />
               </div>
             ) : (
               <div className="relative flex max-w-[620px] flex-col justify-center gap-0.5 px-[30px] py-7 text-white">

@@ -10,6 +10,7 @@ import { useCartTotals } from "@/hooks/useCartTotals";
 import { useWallet } from "@/context/WalletContext";
 import { useCheckout } from "@/context/CheckoutContext";
 import { useOrders } from "@/context/OrdersContext";
+import { useDelivery } from "@/context/DeliveryContext";
 import { getToken } from "@/services/session";
 import { AddressCard } from "@/components/checkout/AddressCard";
 import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
@@ -49,6 +50,7 @@ export function CheckoutClient() {
   const { slot, setSlot, paymentMethod, setPaymentMethod, receiver, setReceiverField, resetPayStep } =
     useCheckout();
   const { placeOrder } = useOrders();
+  const { serviceable, error: deliveryError, loading: deliveryLoading } = useDelivery();
 
   // Empty cart normally means "go back to cart" — but COD/wallet placeOrder
   // used to clear the cart *before* navigation. Without this lock, the effect
@@ -77,6 +79,10 @@ export function CheckoutClient() {
     resetPayStep();
     if (!selectedAddr) {
       showToast("Please select a delivery address before placing your order.");
+      return;
+    }
+    if (!serviceable) {
+      showToast(deliveryError || "This address is outside every dark store's 5 km area.");
       return;
     }
     if (!slot) {
@@ -345,7 +351,7 @@ export function CheckoutClient() {
                   type="button"
                   size="lg"
                   className="mt-4 w-full"
-                  disabled={!selectedAddr || placingOrder || walletShort || walletRemainderTooSmall}
+                  disabled={!selectedAddr || placingOrder || walletShort || walletRemainderTooSmall || deliveryLoading || !serviceable}
                   onClick={() => void startPayment()}
                 >
                   {payLabel}
@@ -353,6 +359,10 @@ export function CheckoutClient() {
                 {!selectedAddr ? (
                   <p className="mt-2 text-center text-[12.5px] font-semibold text-warn">
                     Select a delivery address to continue
+                  </p>
+                ) : !serviceable ? (
+                  <p className="mt-2 text-center text-[12.5px] font-semibold text-warn">
+                    {deliveryError || "This address is outside every dark store's 5 km area."}
                   </p>
                 ) : walletShort ? (
                   <p className="mt-2 text-center text-[12.5px] font-semibold text-warn">
