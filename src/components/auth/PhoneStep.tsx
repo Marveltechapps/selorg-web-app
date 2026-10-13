@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import type { AuthMethod } from "@/types";
 import { DialCodePicker } from "./DialCodePicker";
+import { brand } from "@/brands";
 
 export function PhoneStep() {
   const [legal, setLegal] = useState<{
@@ -108,7 +109,7 @@ export function PhoneStep() {
         Welcome back
       </h2>
       <p className="mb-3.5 mt-1 text-[13px] text-muted min-[480px]:mb-4">
-        Log in to continue to fresh & organic.
+        {brand.copy.loginSubtitle}
       </p>
 
       <div className="mb-4 flex gap-1 rounded-xl bg-accent-tint p-1 min-[560px]:mb-5 min-[560px]:gap-1.5 min-[560px]:p-[5px]">

@@ -128,7 +128,7 @@ export function OffersClient() {
               </p>
               <Link
                 href="/auth"
-                className="flex h-11 items-center justify-center rounded-xl bg-accent text-[13px] font-extrabold text-white"
+                className="flex h-11 items-center justify-center rounded-xl bg-accent text-[13px] font-extrabold text-on-accent"
               >
                 Login / Sign up
               </Link>
@@ -190,7 +190,7 @@ export function OffersClient() {
                           <button
                             type="button"
                             onClick={() => void handleCopy(c.code)}
-                            className="relative z-10 shrink-0 cursor-pointer rounded-full bg-accent px-3.5 py-2 text-[12px] font-bold text-white shadow-sm transition hover:bg-accent-dark active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25"
+                            className="relative z-10 shrink-0 cursor-pointer rounded-full bg-accent px-3.5 py-2 text-[12px] font-bold text-on-accent shadow-sm transition hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25"
                           >
                             Copy Code
                           </button>

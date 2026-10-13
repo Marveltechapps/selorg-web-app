@@ -19,7 +19,7 @@ const ALL_CLAIMS = CLEAN_FOOD_CLAIMS.map((c) => c.key);
 type BadgeTone = "light" | "dark" | "onImage";
 
 const TONE_CLASS: Record<BadgeTone, string> = {
-  light: "border-[#dbe6cb] bg-accent-tint text-accent-dark",
+  light: "border-accent-line bg-accent-tint text-accent-dark",
   dark: "border-[#3c4433] bg-[#2a3024] text-[#d7dccb]",
   onImage: "border-white/30 bg-white/[.18] text-white",
 };
@@ -90,7 +90,7 @@ export function CleanFoodPromise({
   className?: string;
 }) {
   return (
-    <div className={cn("rounded-app border border-[#dbe6cb] bg-white px-4 py-3.5", className)}>
+    <div className={cn("rounded-app border border-accent-line bg-white px-4 py-3.5", className)}>
       <div className="mb-2.5 flex items-center gap-2 text-[13.5px] font-extrabold text-ink">
         <ShieldCheck size={17} className="shrink-0 text-accent-dark" aria-hidden />
         {title}

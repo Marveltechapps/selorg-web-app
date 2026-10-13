@@ -14,6 +14,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
+      "@brand/active": path.resolve(import.meta.dirname, `./src/brands/${process.env.BRAND || "selorg"}/index.ts`),
     },
   },
 });

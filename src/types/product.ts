@@ -74,6 +74,8 @@ export interface PromoTile {
 export interface TrustBadge {
   title: string;
   sub: string;
+  /** Shown only for brands with `copy.cleanFoodPromise`. */
+  cleanFoodClaim?: boolean;
 }
 
 export interface Coupon {

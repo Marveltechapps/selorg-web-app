@@ -8,6 +8,7 @@ import {
   DEFAULT_SUPPORT_CONTACT,
   type SupportContactConfig,
 } from "@/lib/supportContact";
+import { brand } from "@/brands";
 
 interface AppConfigContextValue {
   loaded: boolean;
@@ -25,8 +26,8 @@ interface AppConfigContextValue {
 }
 
 const DEFAULT_SEARCH_PLACEHOLDER = "Search for products…";
-export const DEFAULT_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.selorg.com";
-export const DEFAULT_APP_STORE_URL = "https://apps.apple.com/in/search?term=Selorg";
+export const DEFAULT_PLAY_STORE_URL = brand.playStoreUrl;
+export const DEFAULT_APP_STORE_URL = brand.appStoreUrl;
 
 const DEFAULT_VALUE: AppConfigContextValue = {
   loaded: false,

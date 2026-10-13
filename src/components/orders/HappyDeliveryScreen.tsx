@@ -9,13 +9,13 @@ import { formatOrderRef } from "@/lib/orders";
 import type { DecoratedOrder } from "@/types";
 
 const CONFETTI = [
-  { x: "-36px", color: "#5E8C3A", delay: "0s", left: "8%", size: 10 },
+  { x: "-36px", color: "var(--color-accent)", delay: "0s", left: "8%", size: 10 },
   { x: "18px", color: "#c98a3a", delay: "0.35s", left: "18%", size: 8 },
   { x: "-12px", color: "#7aa84a", delay: "0.7s", left: "28%", size: 12 },
   { x: "28px", color: "#e7b15a", delay: "0.15s", left: "40%", size: 9 },
-  { x: "-22px", color: "#446a20", delay: "1.1s", left: "52%", size: 11 },
+  { x: "-22px", color: "var(--color-accent-dark)", delay: "1.1s", left: "52%", size: 11 },
   { x: "14px", color: "#d4784a", delay: "0.5s", left: "63%", size: 8 },
-  { x: "-30px", color: "#5E8C3A", delay: "0.9s", left: "74%", size: 10 },
+  { x: "-30px", color: "var(--color-accent)", delay: "0.9s", left: "74%", size: 10 },
   { x: "20px", color: "#c98a3a", delay: "0.25s", left: "86%", size: 12 },
   { x: "-8px", color: "#7aa84a", delay: "1.4s", left: "94%", size: 8 },
 ];
@@ -98,7 +98,7 @@ export function HappyDeliveryScreen({
           <div className="relative mx-auto mb-6 h-[168px] w-[168px]">
             <span className="animate-ringPulse absolute inset-0 rounded-full bg-accent/30" />
             <span className="animate-ringPulse absolute inset-3 rounded-full bg-accent/20 [animation-delay:0.4s]" />
-            <div className="animate-happyPop absolute inset-6 flex items-center justify-center rounded-full bg-white shadow-[0_16px_40px_rgba(68,106,32,0.18)]">
+            <div className="animate-happyPop absolute inset-6 flex items-center justify-center rounded-full bg-white shadow-[0_16px_40px_rgb(var(--brand-shadow-rgb)/0.18)]">
               <HappyScene />
             </div>
           </div>
@@ -164,12 +164,12 @@ export function HappyDeliveryScreen({
 function HappyScene() {
   return (
     <svg viewBox="0 0 88 88" className="animate-happyFloat h-[72px] w-[72px]" aria-hidden>
-      <circle cx="44" cy="44" r="40" fill="#eef4e6" />
+      <circle cx="44" cy="44" r="40" style={{ fill: "var(--color-accent-tint)" }} />
       <path d="M18 58c8 10 44 10 52 0" fill="none" stroke="#c5d7ae" strokeWidth="3" strokeLinecap="round" />
-      <rect x="28" y="34" width="32" height="26" rx="6" fill="#5E8C3A" />
-      <path d="M28 40h32" stroke="#446a20" strokeWidth="2" />
-      <path d="M36 34c0-6 4-10 8-10s8 4 8 10" fill="none" stroke="#446a20" strokeWidth="3" strokeLinecap="round" />
-      <path d="M38 48l4 4 8-9" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="28" y="34" width="32" height="26" rx="6" style={{ fill: "var(--color-accent)" }} />
+      <path d="M28 40h32" style={{ stroke: "var(--color-accent-hover)" }} strokeWidth="2" />
+      <path d="M36 34c0-6 4-10 8-10s8 4 8 10" fill="none" style={{ stroke: "var(--color-accent-hover)" }} strokeWidth="3" strokeLinecap="round" />
+      <path d="M38 48l4 4 8-9" fill="none" style={{ stroke: "var(--color-on-accent)" }} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="22" cy="28" r="4" fill="#c98a3a" />
       <circle cx="66" cy="26" r="3.2" fill="#7aa84a" />
     </svg>

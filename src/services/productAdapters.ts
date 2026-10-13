@@ -10,6 +10,7 @@
  * full per-endpoint field audit.
  */
 import type { CleanFoodFlags, Product, ProductVariant } from "@/types";
+import { brand } from "@/brands";
 
 export interface BackendVariantRow {
   id?: string;
@@ -115,7 +116,7 @@ function resolveMrp(raw: { mrp?: number; originalPrice?: number }, price: number
 }
 
 function resolvePhoto(raw: { imageUrl?: string; thumbnailUrl?: string; cardImageUrl?: string; images?: string[] }): string {
-  return resolvePhotos(raw)[0] || "/selorg-logo.png";
+  return resolvePhotos(raw)[0] || brand.logo;
 }
 
 /** Deduped gallery list — primary `imageUrl` first, then card/thumb/extra images. */
@@ -134,7 +135,7 @@ function resolvePhotos(raw: {
   if (Array.isArray(raw.images)) raw.images.forEach(push);
   push(raw.cardImageUrl);
   push(raw.thumbnailUrl);
-  return urls.length ? urls : ["/selorg-logo.png"];
+  return urls.length ? urls : [brand.logo];
 }
 
 /**

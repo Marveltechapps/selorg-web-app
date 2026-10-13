@@ -21,6 +21,7 @@ import { OrderAfterDelivery } from "@/components/orders/OrderAfterDelivery";
 import { DeliveryPartnerBar, isAssignedPartner } from "@/components/orders/DeliveryPartnerBar";
 import { OrderDetailPageSkeleton } from "@/components/ui/page-skeletons";
 import { useUI } from "@/context/UIContext";
+import { brand } from "@/brands";
 
 const GoogleDeliveryMap = dynamic(
   () => import("@/components/orders/GoogleDeliveryMap").then((mod) => mod.GoogleDeliveryMap),
@@ -299,7 +300,7 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
             <section className="overflow-hidden rounded-[22px] bg-white shadow-[0_10px_32px_-18px_rgba(20,24,16,0.35)]">
               {!decorated.cancelled && !decorated.isDelivered ? (
                 <TrackHeader
-                  storeName={trackingMap.store?.name || "Selorg store"}
+                  storeName={trackingMap.store?.name || `${brand.name} store`}
                   area={order.addr.area || "Your address"}
                   headline={trackHeadline(order.status, Boolean(partner))}
                   pill={arrivalPill(order.eta, order.status)}

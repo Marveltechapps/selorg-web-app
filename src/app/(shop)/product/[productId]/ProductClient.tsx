@@ -18,6 +18,7 @@ import { ProductGrid } from "@/components/product/ProductGrid";
 import { ProductReviews } from "@/components/product/ProductReviews";
 import { CleanFoodBadges } from "@/components/brand/CleanFood";
 import { productCleanFoodClaims } from "@/lib/cleanFood";
+import { brand } from "@/brands";
 import type { Product } from "@/types";
 
 export function ProductClient({
@@ -88,9 +89,11 @@ export function ProductClient({
               {product.sub?.trim() ? (
                 <span className="text-[12.5px] font-bold text-muted">{product.sub}</span>
               ) : null}
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-accent-dark">
-                <Leaf size={16} /> Certified Organic
-              </span>
+              {brand.copy.cleanFoodPromise ? (
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-accent-dark">
+                  <Leaf size={16} /> Certified Organic
+                </span>
+              ) : null}
             </div>
           </div>
 
@@ -184,7 +187,7 @@ export function ProductClient({
 
           {cleanClaims.length > 0 ? (
             <div className="rounded-xl border border-line bg-white p-3.5">
-              <div className="mb-2 text-[13px] font-extrabold text-ink">Why SELORG? Clean Food Promise</div>
+              <div className="mb-2 text-[13px] font-extrabold text-ink">{`Why ${brand.wordmark}? Clean Food Promise`}</div>
               <CleanFoodBadges claims={cleanClaims} size="sm" />
             </div>
           ) : null}

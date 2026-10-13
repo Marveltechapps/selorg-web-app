@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/money";
 import type { WalletTopupResultState } from "@/types";
+import { brand } from "@/brands";
 
 interface WalletTopupResultProps {
   result: WalletTopupResultState;
@@ -85,7 +86,7 @@ export function WalletTopupResult({ result, onDismiss, onRetry, embedded = false
           <p className="text-[13px] leading-relaxed text-muted">
             {isCancelled
               ? "You closed the payment screen before completing the top-up. Your wallet balance is unchanged."
-              : "If money was deducted by your bank, it will be refunded automatically. Wallet balance is only updated after Selorg confirms the credit."}
+              : `If money was deducted by your bank, it will be refunded automatically. Wallet balance is only updated after ${brand.name} confirms the credit.`}
           </p>
         ) : null}
 

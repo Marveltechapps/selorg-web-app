@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { PanelListSkeleton } from "@/components/ui/page-skeletons";
 import { cn } from "@/lib/cn";
+import { brand } from "@/brands";
 import {
   formatDisplayPhone,
   mailtoHref,
@@ -143,11 +144,11 @@ export function HelpClient({ embedded = false }: { embedded?: boolean }) {
           className="pointer-events-none absolute inset-0 opacity-90"
           style={{
             background:
-              "radial-gradient(ellipse 80% 70% at 100% 0%, rgba(94,140,58,0.45), transparent 55%), radial-gradient(ellipse 60% 50% at 0% 100%, rgba(68,106,32,0.35), transparent 50%)",
+              "radial-gradient(ellipse 80% 70% at 100% 0%, rgb(var(--brand-scrim-1) / 0.45), transparent 55%), radial-gradient(ellipse 60% 50% at 0% 100%, rgb(var(--brand-scrim-2) / 0.35), transparent 50%)",
           }}
         />
         <div className="relative max-w-[520px]">
-          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-accent">Selorg</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-accent">{brand.name}</p>
           <h1
             className={cn(
               "mt-2 font-extrabold leading-tight tracking-tight",
@@ -159,19 +160,26 @@ export function HelpClient({ embedded = false }: { embedded?: boolean }) {
           <p className="mt-2.5 text-[14px] leading-relaxed text-white/75 sm:text-[15px]">
             Call us, start a chat, or email — we&apos;re here for orders, payments, delivery, and wallet help.
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-white/65">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock3 size={14} className="text-accent" />
-              {support.workingHours}
-            </span>
-            <span className="hidden h-1 w-1 rounded-full bg-white/35 sm:inline-block" />
-            <span>{support.responseTime}</span>
-          </div>
+          {support.workingHours || support.responseTime ? (
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-white/65">
+              {support.workingHours ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock3 size={14} className="text-accent" />
+                  {support.workingHours}
+                </span>
+              ) : null}
+              {support.workingHours && support.responseTime ? (
+                <span className="hidden h-1 w-1 rounded-full bg-white/35 sm:inline-block" />
+              ) : null}
+              {support.responseTime ? <span>{support.responseTime}</span> : null}
+            </div>
+          ) : null}
         </div>
       </section>
 
       {/* Contact channels */}
       <section className="mt-5 grid gap-3 sm:grid-cols-3">
+        {support.phone ? (
         <a
           href={telHref(support.phone)}
           className="group flex flex-col rounded-2xl border border-line bg-white p-5 transition-colors hover:border-accent"
@@ -180,11 +188,12 @@ export function HelpClient({ embedded = false }: { embedded?: boolean }) {
             <Phone size={20} />
           </span>
           <h2 className="mt-3.5 text-[15px] font-extrabold">Call</h2>
-          <p className="mt-1 text-[12.5px] leading-snug text-muted">Speak with Selorg support</p>
+          <p className="mt-1 text-[12.5px] leading-snug text-muted">{`Speak with ${brand.name} support`}</p>
           <span className="mt-3 text-sm font-extrabold text-accent-dark">
             {formatDisplayPhone(support.phone)}
           </span>
         </a>
+        ) : null}
 
         <button
           type="button"
@@ -201,6 +210,7 @@ export function HelpClient({ embedded = false }: { embedded?: boolean }) {
           <span className="mt-3 text-sm font-extrabold text-accent-dark">Start a conversation</span>
         </button>
 
+        {support.email ? (
         <a
           href={mailtoHref(support.email)}
           className="group flex flex-col rounded-2xl border border-line bg-white p-5 transition-colors hover:border-accent"
@@ -212,9 +222,11 @@ export function HelpClient({ embedded = false }: { embedded?: boolean }) {
           <p className="mt-1 text-[12.5px] leading-snug text-muted">Send details &amp; attachments via mail</p>
           <span className="mt-3 break-all text-sm font-extrabold text-accent-dark">{support.email}</span>
         </a>
+        ) : null}
       </section>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-line bg-accent-tint/40 px-4 py-3.5">
+        {support.whatsapp ? (
         <p className="text-[13px] text-muted">
           Prefer WhatsApp? Message us on{" "}
           <a
@@ -226,6 +238,7 @@ export function HelpClient({ embedded = false }: { embedded?: boolean }) {
             {formatDisplayPhone(support.whatsapp)}
           </a>
         </p>
+        ) : null}
         <Link href={policiesPath} className="text-[13px] font-bold text-accent-dark">
           View all policies →
         </Link>

@@ -7,6 +7,7 @@ import { formatDiscountPct } from "@/lib/money";
 import { productDisplayName } from "@/lib/products";
 import { cn } from "@/lib/cn";
 import type { Product } from "@/types";
+import { brand } from "@/brands";
 
 /**
  * PDP gallery matching the customer-app pattern:
@@ -24,7 +25,7 @@ export function ProductGallery({
       ? product.photos
       : product.photo
         ? [product.photo]
-        : ["/selorg-logo.png"];
+        : [brand.logo];
   const thumbs = gallery.slice(0, 5);
   const [active, setActive] = useState(0);
   const safeIndex = Math.min(active, thumbs.length - 1);

@@ -23,7 +23,7 @@ export function AuthClient() {
     <div
       className="flex min-h-dvh items-center justify-center overflow-y-auto p-2.5 min-[480px]:p-3.5 min-[720px]:p-4"
       style={{
-        background: "radial-gradient(900px 480px at 18% -10%, #eef4e6, #ffffff)",
+        background: "radial-gradient(900px 480px at 18% -10%, var(--color-accent-tint), #ffffff)",
       }}
     >
       {/* Single-column below 720px. Split brand/form from 720px. Height follows

@@ -1,39 +1,13 @@
 import type { NextConfig } from "next";
 import { assertProductionApiBase } from "./src/lib/apiBase";
+import { brandEnvProblems, resolveBrandKey } from "./src/brands/select";
+import { contentSecurityPolicy, imageRemotePatterns } from "./src/brands/securityHeaders";
 
 assertProductionApiBase(process.env.NEXT_PUBLIC_API_BASE_URL);
 
-function contentSecurityPolicy(): string {
-  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/$/, "");
-  let apiOrigin = "https://api.selorg.com";
-  let apiWs = "wss://api.selorg.com";
-  if (configured) {
-    try {
-      const url = new URL(configured);
-      apiOrigin = url.origin;
-      apiWs = `${url.protocol === "https:" ? "wss:" : "ws:"}//${url.host}`;
-    } catch {
-      /* keep the production default */
-    }
-  }
-  return [
-    "default-src 'self'",
-    "base-uri 'self'",
-    "object-src 'none'",
-    "frame-ancestors 'self'",
-    "script-src 'self' 'unsafe-inline' https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://maps.googleapis.com https://maps.gstatic.com",
-    "style-src 'self' 'unsafe-inline' https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://fonts.googleapis.com",
-    // flagcdn.com serves the country icons on the phone login picker. This
-    // policy is production-only, so those icons load on localhost and are
-    // blocked on the live host unless the CDN is listed here.
-    "img-src 'self' data: blob: https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://cdn.selorg.com https://d28izrv1rzt34w.cloudfront.net https://images.pexels.com https://flagcdn.com https://selorg-product-images.s3.ap-south-1.amazonaws.com https://maps.gstatic.com https://maps.googleapis.com https://*.google.com https://*.googleapis.com https://*.gstatic.com https://*.ggpht.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
-    "font-src 'self' data: https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://fonts.gstatic.com",
-    `connect-src 'self' ${apiOrigin} ${apiWs} https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://maps.googleapis.com https://maps.gstatic.com`,
-    "frame-src 'self' https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://www.google.com https://maps.google.com https://www.youtube-nocookie.com https://www.youtube.com",
-    "media-src 'self' blob: https://cdn.selorg.com https://d28izrv1rzt34w.cloudfront.net https://selorg-product-images.s3.ap-south-1.amazonaws.com",
-    "worker-src 'self' blob:",
-  ].join("; ");
-}
+const BRAND = resolveBrandKey(process.env.BRAND);
+const brandProblems = brandEnvProblems(BRAND, process.env, process.env.NODE_ENV === "production");
+if (brandProblems.length) throw new Error(brandProblems.join("\n"));
 
 /**
  * Normalize NEXT_ALLOWED_DEV_ORIGINS entries to hostnames Next expects
@@ -67,41 +41,12 @@ const nextConfig: NextConfig = {
   // Produces .next/standalone (minimal server.js + traced deps) for the Docker runner stage.
   output: "standalone",
   allowedDevOrigins,
+  turbopack: {
+    // Only the selected brand's module is bundled.
+    resolveAlias: { "@brand/active": `./src/brands/${BRAND}/index.ts` },
+  },
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.pexels.com",
-        pathname: "/**",
-      },
-      // Storefront assets only. New buckets should go through cdn.selorg.com
-      // or be added here — the image optimizer must not proxy arbitrary S3 hosts.
-      {
-        protocol: "https",
-        hostname: "selorg-product-images.s3.ap-south-1.amazonaws.com",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "d28izrv1rzt34w.cloudfront.net",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "cdn.selorg.com",
-        pathname: "/**",
-      },
-      {
-        protocol: "http",
-        hostname: "localhost",
-        pathname: "/uploads/**",
-      },
-      {
-        protocol: "http",
-        hostname: "127.0.0.1",
-        pathname: "/uploads/**",
-      },
-    ],
+    remotePatterns: imageRemotePatterns(BRAND, process.env),
   },
   async headers() {
     const serviceWorker = {
@@ -116,7 +61,7 @@ const nextConfig: NextConfig = {
       serviceWorker,
       {
         source: "/:path*",
-        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy() }],
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy(BRAND, process.env) }],
       },
     ];
   },

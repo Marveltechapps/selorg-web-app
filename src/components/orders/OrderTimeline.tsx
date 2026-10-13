@@ -12,7 +12,7 @@ export function OrderTimeline({ steps }: { steps: OrderTimelineStep[] }) {
           <span
             className={cn(
               "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-extrabold leading-none",
-              step.done ? "border-accent bg-accent text-white" : "border-line bg-white text-[#c9ccc0]",
+              step.done ? "border-accent bg-accent text-on-accent" : "border-line bg-white text-[#c9ccc0]",
               step.active && "ring-4 ring-accent/20",
             )}
           >

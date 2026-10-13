@@ -54,7 +54,7 @@ export function FaqClient() {
           <button
             onClick={() => setActiveCategory(null)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${
-              !activeCategory ? "bg-accent text-white" : "border border-line"
+              !activeCategory ? "bg-accent text-on-accent" : "border border-line"
             }`}
           >
             All
@@ -64,7 +64,7 @@ export function FaqClient() {
               key={c}
               onClick={() => setActiveCategory(c)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-bold capitalize ${
-                activeCategory === c ? "bg-accent text-white" : "border border-line"
+                activeCategory === c ? "bg-accent text-on-accent" : "border border-line"
               }`}
             >
               {c}

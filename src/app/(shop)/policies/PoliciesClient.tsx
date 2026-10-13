@@ -11,7 +11,9 @@ import {
   POLICY_SECTIONS,
   STATIC_POLICY_CONTENT,
   type PolicySectionId,
+  type StaticPolicyId,
 } from "@/lib/policyContent";
+import { brand } from "@/brands";
 
 function sectionFromHash(): PolicySectionId {
   if (typeof window === "undefined") return "terms";
@@ -61,7 +63,7 @@ export function PoliciesClient({ embedded = false }: { embedded?: boolean }) {
           ? {
               title: terms.value.title || next.terms?.title || "Terms of Service",
               content: terms.value.content || "",
-              updated: "Loaded from Selorg’s published legal documents",
+              updated: `Loaded from ${brand.name}’s published legal documents`,
               version: terms.value.version,
             }
           : next.terms?.content
@@ -76,7 +78,7 @@ export function PoliciesClient({ embedded = false }: { embedded?: boolean }) {
           ? {
               title: privacy.value.title || next.privacy?.title || "Privacy Policy",
               content: privacy.value.content || "",
-              updated: "Loaded from Selorg’s published legal documents",
+              updated: `Loaded from ${brand.name}’s published legal documents`,
               version: privacy.value.version,
             }
           : next.privacy?.content
@@ -124,7 +126,7 @@ export function PoliciesClient({ embedded = false }: { embedded?: boolean }) {
     if (doc && (doc.content || doc.error)) {
       return {
         title: doc.title,
-        subtitle: doc.updated || "Loaded from Selorg",
+        subtitle: doc.updated || `Loaded from ${brand.name}`,
         body: doc.content,
         error: doc.error,
         loading: loadingApi && !doc.content,
@@ -133,13 +135,22 @@ export function PoliciesClient({ embedded = false }: { embedded?: boolean }) {
     if (active === "terms" || active === "privacy" || active === "license") {
       return {
         title: meta?.label || "Policy",
-        subtitle: "Loaded from Selorg",
+        subtitle: `Loaded from ${brand.name}`,
         body: "",
         error: loadingApi ? undefined : "This document could not be loaded right now.",
         loading: loadingApi,
       };
     }
-    const staticDoc = STATIC_POLICY_CONTENT[active as Exclude<PolicySectionId, "terms" | "privacy" | "license">];
+    const staticDoc = STATIC_POLICY_CONTENT?.[active as StaticPolicyId];
+    if (!staticDoc) {
+      return {
+        title: meta?.label || "Policy",
+        subtitle: "",
+        body: "",
+        error: "This policy has not been published yet.",
+        loading: false,
+      };
+    }
     return {
       title: staticDoc.title,
       subtitle: staticDoc.updated,
@@ -153,13 +164,13 @@ export function PoliciesClient({ embedded = false }: { embedded?: boolean }) {
     <div className={cn(embedded ? "pb-2" : "wrap max-w-[1100px] pb-14 pt-6 sm:pt-8")}>
       <section
         className={cn(
-          "relative overflow-hidden border border-line bg-gradient-to-br from-[#f4f7ef] via-white to-[#eef4e6]",
+          "relative overflow-hidden border border-line bg-gradient-to-br from-[#f4f7ef] via-white to-accent-tint",
           embedded ? "rounded-2xl px-5 py-5 sm:px-6 sm:py-6" : "rounded-[22px] px-5 py-7 sm:px-8 sm:py-9",
         )}
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-[560px]">
-            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-accent-dark">Selorg Policies</p>
+            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-accent-dark">{`${brand.name} Policies`}</p>
             <h1
               className={cn(
                 "mt-2 font-extrabold leading-tight tracking-tight",

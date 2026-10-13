@@ -63,7 +63,7 @@ export function DeliveryTrackingScreen({
   return (
     <div className="flex flex-col gap-3.5">
       <div className="overflow-hidden rounded-app border border-line bg-white">
-        <div className="bg-gradient-to-br from-[#eef4e6] to-white px-[22px] py-5">
+        <div className="bg-gradient-to-br from-accent-tint to-white px-[22px] py-5">
           <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-accent-dark">
             Delivery tracking
           </p>

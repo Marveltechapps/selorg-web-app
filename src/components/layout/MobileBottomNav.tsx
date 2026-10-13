@@ -73,8 +73,8 @@ export function MobileBottomNav() {
           >
             <span
               className={cn(
-                "relative -mt-7 mb-1 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-[0_10px_24px_-8px_rgba(68,106,32,0.65)]",
-                isCart ? "bg-accent-dark" : "bg-accent",
+                "relative -mt-7 mb-1 flex h-14 w-14 items-center justify-center rounded-full shadow-[0_10px_24px_-8px_rgb(var(--brand-shadow-rgb)/0.65)]",
+                isCart ? "bg-accent-dark text-white" : "bg-accent text-on-accent",
               )}
             >
               <ShoppingCart size={22} />

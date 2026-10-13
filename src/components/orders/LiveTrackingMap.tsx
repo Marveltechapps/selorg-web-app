@@ -1,3 +1,5 @@
+import { brand } from "@/brands";
+
 /** Waypoints of the illustrated delivery route, in the 310×260 SVG viewBox. */
 const WAY: [number, number][] = [
   [42, 232],
@@ -187,7 +189,7 @@ export function LiveTrackingMap({
           />
           <path
             d={traveledD(progress)}
-            stroke="#446a20"
+            style={{ stroke: "var(--color-accent-dark)" }}
             strokeWidth="6.5"
             fill="none"
             strokeLinecap="round"
@@ -196,7 +198,7 @@ export function LiveTrackingMap({
           />
           <path
             d={traveledD(progress)}
-            stroke="#5E8C3A"
+            style={{ stroke: "var(--color-accent-ink)" }}
             strokeWidth="4.2"
             fill="none"
             strokeLinecap="round"
@@ -205,26 +207,26 @@ export function LiveTrackingMap({
 
           {/* Store */}
           <g filter="url(#mkShadow)">
-            <circle cx="42" cy="232" r="8.5" fill="#fff" stroke="#446a20" strokeWidth="3" />
-            <circle cx="42" cy="232" r="2.6" fill="#446a20" />
+            <circle cx="42" cy="232" r="8.5" fill="#fff" style={{ stroke: "var(--color-accent-dark)" }} strokeWidth="3" />
+            <circle cx="42" cy="232" r="2.6" style={{ fill: "var(--color-accent-dark)" }} />
           </g>
           <g filter="url(#mkShadow)">
             <rect x="15" y="242" width="54" height="14" rx="7" fill="#fff" />
           </g>
           <text x="42" y="251.8" textAnchor="middle" fontSize="8" fontWeight="800" fill="#3d4636" fontFamily="system-ui">
-            Selorg Store
+            {`${brand.name} Store`}
           </text>
 
           {/* Destination */}
           <g filter="url(#mkShadow)">
             <path
               d="M268 74c-6.4-7.6-9.6-12.2-9.6-16.6a9.6 9.6 0 0 1 19.2 0c0 4.4-3.2 9-9.6 16.6z"
-              fill="#446a20"
+              style={{ fill: "var(--color-accent-dark)" }}
             />
             <circle cx="268" cy="57" r="3.6" fill="#fff" />
           </g>
           <g filter="url(#mkShadow)">
-            <rect x="248" y="30" width="40" height="14" rx="7" fill="#446a20" />
+            <rect x="248" y="30" width="40" height="14" rx="7" style={{ fill: "var(--color-accent-dark)" }} />
           </g>
           <text x="268" y="39.8" textAnchor="middle" fontSize="8" fontWeight="800" fill="#fff" fontFamily="system-ui">
             You
@@ -232,14 +234,14 @@ export function LiveTrackingMap({
 
           {/* Rider */}
           <g transform={`translate(${rider.x},${rider.y})`}>
-            <circle r="20" fill="#5E8C3A" opacity="0.14">
+            <circle r="20" style={{ fill: "var(--color-accent-ink)" }} opacity="0.14">
               <animate attributeName="r" values="12;22;12" dur="2.4s" repeatCount="indefinite" />
               <animate attributeName="opacity" values="0.22;0.02;0.22" dur="2.4s" repeatCount="indefinite" />
             </circle>
             <circle r="12.5" fill="#fff" filter="url(#mkShadow)" />
-            <circle r="12.5" fill="none" stroke="#5E8C3A" strokeWidth="2.4" />
+            <circle r="12.5" fill="none" style={{ stroke: "var(--color-accent-ink)" }} strokeWidth="2.4" />
             <g
-              stroke="#446a20"
+              style={{ stroke: "var(--color-accent-dark)" }}
               strokeWidth="1.5"
               fill="none"
               strokeLinecap="round"

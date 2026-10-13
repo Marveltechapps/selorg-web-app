@@ -198,7 +198,7 @@ export function FailedClient() {
               <button
                 type="button"
                 onClick={changeMethod}
-                className="min-h-[44px] px-2 font-bold text-accent-dark hover:text-accent"
+                className="min-h-[44px] px-2 font-bold text-accent-dark hover:text-accent-ink"
               >
                 Use a different payment method
               </button>

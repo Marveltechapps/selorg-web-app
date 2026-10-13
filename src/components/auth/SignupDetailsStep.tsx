@@ -117,7 +117,7 @@ function ProfileSteps({ step }: { step: 1 | 2 }) {
             <span
               className={cn(
                 "flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] text-[11px] font-extrabold",
-                done || on ? "border-accent bg-accent text-white" : "border-line bg-white text-[#9a9c93]",
+                done || on ? "border-accent bg-accent text-on-accent" : "border-line bg-white text-[#9a9c93]",
               )}
             >
               {done ? "✓" : item.n}

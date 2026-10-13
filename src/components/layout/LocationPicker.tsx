@@ -265,7 +265,7 @@ export function LocationPicker({ compact = false }: { compact?: boolean }) {
                     <span
                       className={cn(
                         "mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-accent text-[11px] font-extrabold",
-                        selected ? "bg-accent text-white" : "bg-white text-accent-dark",
+                        selected ? "bg-accent text-on-accent" : "bg-white text-accent-dark",
                       )}
                     >
                       {selected ? "✓" : ""}
@@ -281,7 +281,7 @@ export function LocationPicker({ compact = false }: { compact?: boolean }) {
                           {a.type}
                         </b>
                         {a.def ? (
-                          <span className="rounded-[20px] border border-[#dbe6cb] bg-white px-[7px] py-px text-[10px] font-extrabold text-accent-dark">
+                          <span className="rounded-[20px] border border-accent-line bg-white px-[7px] py-px text-[10px] font-extrabold text-accent-dark">
                             DEFAULT
                           </span>
                         ) : null}
@@ -303,7 +303,7 @@ export function LocationPicker({ compact = false }: { compact?: boolean }) {
                 setLocOpen(false);
                 openModal({ type: "address" });
               }}
-              className="h-11 w-full rounded-xl bg-accent text-[13.5px] font-extrabold text-white"
+              className="h-11 w-full rounded-xl bg-accent text-[13.5px] font-extrabold text-on-accent"
             >
               + Add a new address
             </button>

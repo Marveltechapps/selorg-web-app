@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/money";
 import { productDisplayName } from "@/lib/products";
 import { QuantityStepper } from "@/components/product/QuantityStepper";
 import type { CartLine } from "@/types";
+import { brand } from "@/brands";
 
 export function CartItemRow({ line }: { line: CartLine }) {
   const { increment, decrement, removeItem, saveForLater } = useCart();
@@ -30,9 +31,11 @@ export function CartItemRow({ line }: { line: CartLine }) {
           {line.variant.label}
           {line.qty > 1 ? ` × ${line.qty}` : ""} · {line.product.brand}
         </div>
-        <div className="mt-[6px] inline-flex items-center gap-[5px] text-[11.5px] font-bold text-accent-dark">
-          <Leaf size={12} /> Assured Organic
-        </div>
+        {brand.copy.cleanFoodPromise ? (
+          <div className="mt-[6px] inline-flex items-center gap-[5px] text-[11.5px] font-bold text-accent-dark">
+            <Leaf size={12} /> Assured Organic
+          </div>
+        ) : null}
         <div className="mt-[6px] flex items-center gap-2">
           <span className="text-[15px] font-extrabold">{formatMoney(line.variant.price)}</span>
           {hasDiscount ? (

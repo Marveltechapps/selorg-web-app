@@ -21,7 +21,7 @@ export function HomeSidebar() {
   return (
     <aside className="sticky top-0 flex max-h-[calc(100dvh-5.5rem)] flex-col self-start">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-white">
-        <div className="flex shrink-0 items-center gap-2 bg-accent px-4 py-[13px] text-sm font-extrabold text-white">
+        <div className="flex shrink-0 items-center gap-2 bg-accent px-4 py-[13px] text-sm font-extrabold text-on-accent">
           <LayoutGrid size={16} />
           All Categories
         </div>

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PoliciesClient } from "./PoliciesClient";
+import { brand } from "@/brands";
 
 export const metadata: Metadata = {
   title: "Policies",
   description:
-    "Selorg terms, privacy, refund, cancellation, delivery, payments, wallet, and grievance policies.",
+    `${brand.name} terms, privacy, refund, cancellation, delivery, payments, wallet, and grievance policies.`,
 };
 
 function PoliciesFallback() {

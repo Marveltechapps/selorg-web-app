@@ -38,8 +38,8 @@ export function QuantityStepper({
         variant === "outline"
           ? "rounded-[14px] border-[1.5px] border-accent bg-accent-tint text-accent-dark"
           : isCircle
-            ? "rounded-full bg-accent px-0.5 text-white shadow-[0_6px_14px_-4px_rgba(68,106,32,0.55)]"
-            : "rounded-[10px] bg-accent text-white",
+            ? "rounded-full bg-accent px-0.5 text-on-accent shadow-[0_6px_14px_-4px_rgb(var(--brand-shadow-rgb)/0.55)]"
+            : "rounded-[10px] bg-accent text-on-accent",
         isCircle ? (compact ? "h-7" : "h-[38px]") : h,
         className,
       )}

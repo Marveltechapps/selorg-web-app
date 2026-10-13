@@ -5,6 +5,7 @@ import { useAppConfig } from "@/context/AppConfigContext";
 import { formatMoney } from "@/lib/money";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { CartTotals } from "@/types";
+import { brand } from "@/brands";
 
 export function BillSummary({
   totals,
@@ -60,7 +61,7 @@ export function BillSummary({
       />
       <Row label={variant === "cart" ? "Handling fee" : "Handling & taxes"} value={feeValue(totals.handling)} />
       {totals.usesWallet ? (
-        <Row label="Selorg Wallet" value={`-${formatMoney(totals.walletUsed)}`} tone="accent" />
+        <Row label={`${brand.name} Wallet`} value={`-${formatMoney(totals.walletUsed)}`} tone="accent" />
       ) : null}
 
       {showWalletToggle}

@@ -8,6 +8,7 @@ import { useCart } from "@/context/CartContext";
 import { useCheckout } from "@/context/CheckoutContext";
 import { useOrders } from "@/context/OrdersContext";
 import { paymentService } from "@/services/paymentService";
+import { brand } from "@/brands";
 
 export function ConfirmationClient() {
   const searchParams = useSearchParams();
@@ -149,7 +150,7 @@ export function ConfirmationClient() {
     <OrderResultCard
       variant="success"
       title="Order placed successfully!"
-      subtitle="Thank you for shopping with Selorg. Your fresh picks are on the way."
+      subtitle={`Thank you for shopping with ${brand.name}. Your fresh picks are on the way.`}
       order={order}
       etaLabel="Estimated Arrival"
       etaValue={etaDisplay}

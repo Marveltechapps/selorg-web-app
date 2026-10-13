@@ -1,4 +1,6 @@
-/** Default Selorg customer support contacts (overridden by bootstrap `appConfig.support`). */
+/** Default support contacts for the active brand (overridden by bootstrap `appConfig.support`). */
+
+import { brand } from "@/brands";
 
 export interface SupportContactConfig {
   phone: string;
@@ -9,14 +11,7 @@ export interface SupportContactConfig {
   liveChatEnabled: boolean;
 }
 
-export const DEFAULT_SUPPORT_CONTACT: SupportContactConfig = {
-  phone: "+919444183378",
-  email: "support@selorg.com",
-  whatsapp: "+919444183378",
-  workingHours: "Mon–Sat, 9:00 AM – 8:00 PM IST",
-  responseTime: "Typically within 2–4 hours on business days",
-  liveChatEnabled: true,
-};
+export const DEFAULT_SUPPORT_CONTACT: SupportContactConfig = brand.support;
 
 /** Digits-only for tel:/wa.me links. */
 export function digitsOnlyPhone(phone: string): string {
@@ -39,12 +34,12 @@ export function telHref(phone: string): string {
   return d ? `tel:+${d}` : `tel:${DEFAULT_SUPPORT_CONTACT.phone}`;
 }
 
-export function mailtoHref(email: string, subject = "Selorg Support"): string {
+export function mailtoHref(email: string, subject = `${brand.name} Support`): string {
   const addr = email || DEFAULT_SUPPORT_CONTACT.email;
   return `mailto:${addr}?subject=${encodeURIComponent(subject)}`;
 }
 
-export function whatsappHref(phone: string, message = "Hi Selorg Support, I need help with my order."): string {
+export function whatsappHref(phone: string, message = `Hi ${brand.name} Support, I need help with my order.`): string {
   const d = digitsOnlyPhone(phone || DEFAULT_SUPPORT_CONTACT.whatsapp);
   return `https://wa.me/${d}?text=${encodeURIComponent(message)}`;
 }

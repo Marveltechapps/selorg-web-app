@@ -16,6 +16,7 @@ import {
   buildWalletTopupReturnHref,
   isWalletTopupReturn,
 } from "@/lib/walletTopupSession";
+import { brand } from "@/brands";
 
 function goToFailed(
   router: ReturnType<typeof useRouter>,
@@ -356,14 +357,14 @@ export function PaymentClient() {
         <div className="flex flex-col gap-3 bg-[#20241c] px-4 py-3.5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-[22px] sm:py-4">
           <div className="flex min-w-0 items-center gap-3">
             <Image
-              src="/selorg-logo.png"
-              alt="Selorg"
+              src={brand.logo}
+              alt={brand.name}
               width={38}
               height={38}
               className="shrink-0 rounded-[11px] object-cover"
             />
             <div className="min-w-0">
-              <div className="truncate text-sm font-extrabold">Selorg Secure Checkout</div>
+              <div className="truncate text-sm font-extrabold">{`${brand.name} Secure Checkout`}</div>
               <div className="text-[11px] opacity-70">Payments processed over TLS 1.3</div>
             </div>
           </div>

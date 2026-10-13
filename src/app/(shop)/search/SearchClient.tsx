@@ -130,7 +130,7 @@ export function SearchClient() {
             <button
               type="button"
               onClick={() => void runSearch(query)}
-              className="inline-flex h-11 items-center rounded-xl bg-accent px-5 text-sm font-extrabold text-white"
+              className="inline-flex h-11 items-center rounded-xl bg-accent px-5 text-sm font-extrabold text-on-accent"
             >
               Try again
             </button>
@@ -149,7 +149,7 @@ export function SearchClient() {
             action={
               <Link
                 href="/"
-                className="inline-flex h-11 items-center rounded-xl bg-accent px-5 text-sm font-extrabold text-white"
+                className="inline-flex h-11 items-center rounded-xl bg-accent px-5 text-sm font-extrabold text-on-accent"
               >
                 Browse all products
               </Link>

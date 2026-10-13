@@ -4,6 +4,10 @@
   --color-accent: #5e8c3a;
   --color-accent-dark: #446a20;
   --color-accent-tint: #eef4e6;
+  --color-accent-line: #dbe6cb;
+  --color-accent-ink: #5e8c3a;
+  --color-accent-hover: #446a20;
+  --color-on-accent: #ffffff;
   --color-ink: #1b1d17;
   --color-muted: #6f7268;
   --color-line: #e8e9e2;
@@ -20,6 +24,14 @@
 }
 
 @layer base {
+  /* Space-separated RGB for rgb(var(--x) / alpha). Partner brands override these in layout.tsx. */
+  :root {
+    --brand-shadow-rgb: 68 106 32;
+    --brand-scrim-1: 94 140 58;
+    --brand-scrim-2: 68 106 32;
+    --brand-scrim-3: 40 64 18;
+  }
+
   * {
     box-sizing: border-box;
   }
@@ -36,7 +48,7 @@
     text-decoration: none;
   }
   a:hover {
-    color: var(--color-accent);
+    color: var(--color-accent-ink);
   }
 
   input,

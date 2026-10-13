@@ -16,6 +16,7 @@ import { useDelivery } from "@/context/DeliveryContext";
 import { TRUST } from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/cn";
+import { brand, brandColors } from "@/brands";
 
 /**
  * Outline feature icons (Tabler via react-icons):
@@ -69,7 +70,7 @@ export function PromoStrip() {
       icon: TbTruckDelivery,
       title: "Free delivery",
       sub: pricingPending ? "Checking the free-delivery threshold" : `On orders over ${formatMoney(pricing.freeDeliveryThreshold)}`,
-      bg: "#eef4e6",
+      bg: brandColors.accentTint,
     },
     {
       icon: TbBolt,
@@ -77,11 +78,19 @@ export function PromoStrip() {
       sub: "Lightning-fast & fresh",
       bg: "#f4e7d1",
     },
-    { icon: TbLeaf, title: "100% Organic", sub: "Certified & farm-sourced", bg: "#e9f1ec" },
+    ...(brand.copy.cleanFoodPromise
+      ? [{ icon: TbLeaf, title: "100% Organic", sub: "Certified & farm-sourced", bg: "#e9f1ec" }]
+      : []),
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-3 pdp:grid-cols-3 pdp:gap-4">
+    <div
+      className={
+        tiles.length === 3
+          ? "grid grid-cols-1 gap-3 pdp:grid-cols-3 pdp:gap-4"
+          : "grid grid-cols-1 gap-3 pdp:grid-cols-2 pdp:gap-4"
+      }
+    >
       {tiles.map(({ icon, ...p }) => (
         <div
           key={p.title}
@@ -101,9 +110,9 @@ export function PromoStrip() {
 export function TrustGrid() {
   return (
     <div className="grid grid-cols-1 gap-x-5 gap-y-4 xs:grid-cols-2 min-[861px]:grid-cols-3">
-      {TRUST.map((t, i) => {
-        const Icon = TRUST_ICONS[i] ?? TbLeaf;
-        return (
+      {TRUST.map((t, i) => ({ t, Icon: TRUST_ICONS[i] ?? TbLeaf }))
+        .filter(({ t }) => brand.copy.cleanFoodPromise || !t.cleanFoodClaim)
+        .map(({ t, Icon }) => (
           <div key={t.title} className="flex items-center gap-3">
             <FeatureIcon icon={Icon} bg="var(--color-accent-tint)" size="sm" />
             <div className="min-w-0">
@@ -111,8 +120,7 @@ export function TrustGrid() {
               <div className="mt-0.5 text-[11.5px] leading-snug text-muted">{t.sub}</div>
             </div>
           </div>
-        );
-      })}
+        ))}
     </div>
   );
 }

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { HelpClient } from "./HelpClient";
+import { brand } from "@/brands";
 
 export const metadata: Metadata = {
   title: "Help & Support",
-  description: "Call, chat, or email Selorg support. Track tickets, FAQs, and policies.",
+  description: `Call, chat, or email ${brand.name} support. Track tickets, FAQs, and policies.`,
 };
 
 function HelpFallback() {

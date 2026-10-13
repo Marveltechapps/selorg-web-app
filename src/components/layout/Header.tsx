@@ -25,6 +25,7 @@ import { productService } from "@/services/productService";
 import { formatMoney } from "@/lib/money";
 import { productDisplayName } from "@/lib/products";
 import { cn } from "@/lib/cn";
+import { brand } from "@/brands";
 
 /**
  * SSR + first client paint render context-free chrome so hydration cannot diverge
@@ -179,7 +180,7 @@ function HeaderLive() {
         {opts?.showSearchButton ? (
           <button
             type="submit"
-            className="ml-2 hidden h-[44px] shrink-0 items-center rounded-[13px] bg-accent px-3.5 text-[13px] font-extrabold text-white min-[480px]:inline-flex"
+            className="ml-2 hidden h-[44px] shrink-0 items-center rounded-[13px] bg-accent px-3.5 text-[13px] font-extrabold text-on-accent min-[480px]:inline-flex"
           >
             Search
           </button>
@@ -228,18 +229,24 @@ function HeaderLive() {
       <div>
         {showPromo ? (
           <div
-            className="flex flex-wrap items-center justify-center gap-2.5 px-4 py-2 text-center text-[13px] font-semibold text-white"
-            style={{ background: "linear-gradient(90deg, var(--color-accent-dark), var(--color-accent))" }}
+            className="flex flex-wrap items-center justify-center gap-2.5 px-4 py-2 text-center text-[13px] font-semibold text-on-accent"
+            style={{ background: "linear-gradient(90deg, var(--color-accent-hover), var(--color-accent))" }}
           >
-            <Zap size={15} className="shrink-0 fill-white" />
+            <Zap size={15} className="shrink-0 fill-on-accent" />
             <span>
               {pricingPending ? (
                 "Free delivery on qualifying orders"
               ) : (
                 <>Free delivery on orders over {formatMoney(pricing.freeDeliveryThreshold)}</>
               )}{" "}
-              · Fresh &amp;
-              organic, delivered in {deliveryLabel}
+              {brand.copy.cleanFoodPromise ? (
+                <>
+                  · Fresh &amp;
+                  organic, delivered in {deliveryLabel}
+                </>
+              ) : (
+                <>· Delivered in {deliveryLabel}</>
+              )}
             </span>
             <Link
               href={categories[0] ? categoryHref(categories[0]) : "/"}
@@ -253,7 +260,7 @@ function HeaderLive() {
         {showActiveOrderBar && activeOrder ? (
           <Link
             href={`/orders/${activeOrder.id}`}
-            className="flex items-center justify-center gap-2 bg-accent px-4 py-2 text-center text-[12.5px] font-bold text-white"
+            className="flex items-center justify-center gap-2 bg-accent px-4 py-2 text-center text-[12.5px] font-bold text-on-accent"
           >
             <Package size={14} />
             Active order · {activeOrder.status} · {activeOrder.eta}
@@ -278,8 +285,8 @@ function HeaderLive() {
         <div className="wrap hidden h-[70px] items-center gap-4 min-[861px]:flex">
           <Link href="/" className="flex shrink-0 items-center gap-2">
             <Image
-              src="/selorg-logo.png"
-              alt="Selorg"
+              src={brand.logo}
+              alt={brand.name}
               width={56}
               height={56}
               className="rounded-2xl object-cover"
@@ -327,7 +334,7 @@ function HeaderLive() {
 
           <button
             onClick={openDrawer}
-            className="relative flex h-[46px] shrink-0 items-center gap-2 rounded-[13px] bg-accent px-[18px] text-sm font-bold text-white"
+            className="relative flex h-[46px] shrink-0 items-center gap-2 rounded-[13px] bg-accent px-[18px] text-sm font-bold text-on-accent"
           >
             <ShoppingCart size={18} />
             <span>Cart</span>
@@ -344,8 +351,8 @@ function HeaderLive() {
           <div className="relative z-10 flex items-center gap-2.5 overflow-visible">
             <Link href="/" className="flex shrink-0 items-center">
               <Image
-                src="/selorg-logo.png"
-                alt="Selorg"
+                src={brand.logo}
+                alt={brand.name}
                 width={44}
                 height={44}
                 className="rounded-[14px] object-cover"
@@ -385,7 +392,7 @@ function HeaderLive() {
             <span
               className={cn(
                 "flex h-[52px] w-[52px] items-center justify-center rounded-[14px]",
-                pathname === "/" ? "bg-accent text-white" : "bg-accent-tint text-accent-dark",
+                pathname === "/" ? "bg-accent text-on-accent" : "bg-accent-tint text-accent-dark",
               )}
             >
               <LayoutGrid size={22} />

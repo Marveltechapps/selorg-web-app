@@ -117,7 +117,7 @@ export function ProductCard({ product }: { product: Product }) {
                     e.stopPropagation();
                     addToCart(product.id, undefined, product);
                   }}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-white shadow-[0_4px_10px_-3px_rgba(68,106,32,0.55)] transition-transform duration-150 hover:scale-105 active:scale-95"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-on-accent shadow-[0_4px_10px_-3px_rgb(var(--brand-shadow-rgb)/0.55)] transition-transform duration-150 hover:scale-105 active:scale-95"
                 >
                   <Plus size={14} strokeWidth={2.8} />
                 </button>

@@ -4,6 +4,7 @@ import { ApiError } from "@/services/api";
 import { categoryService, type CategorySubcategory } from "@/services/categoryService";
 import type { Category } from "@/types";
 import { CategoryClient } from "../CategoryClient";
+import { brandColors } from "@/brands";
 
 /** Always hit the live catalog — never serve a stale static 404 from a prior build. */
 export const dynamic = "force-dynamic";
@@ -100,7 +101,7 @@ export default async function CategoryPage({
     slug: data.category.slug,
     name: data.category.name,
     photoId: 0,
-    bg: "#eef4e6",
+    bg: brandColors.accentTint,
     subs: data.subcategories.map((s) => s.name),
     photo: data.category.bannerImage || data.category.imageUrl || "",
   };

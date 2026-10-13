@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LayoutGrid, Search, ShoppingCart, Tag, User } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { brand } from "@/brands";
 
 /**
  * Context-free header markup used for SSR + the client's first hydration paint.
@@ -19,8 +20,8 @@ export function HeaderStaticChrome({
         <div className="wrap hidden h-[70px] items-center gap-4 min-[861px]:flex">
           <Link href="/" className="flex shrink-0 items-center gap-2">
             <Image
-              src="/selorg-logo.png"
-              alt="Selorg"
+              src={brand.logo}
+              alt={brand.name}
               width={56}
               height={56}
               className="rounded-2xl object-cover"
@@ -69,7 +70,7 @@ export function HeaderStaticChrome({
             <span className="text-[13.5px] font-bold">Account</span>
           </Link>
 
-          <span className="relative flex h-[46px] shrink-0 items-center gap-2 rounded-[13px] bg-accent px-[18px] text-sm font-bold text-white">
+          <span className="relative flex h-[46px] shrink-0 items-center gap-2 rounded-[13px] bg-accent px-[18px] text-sm font-bold text-on-accent">
             <ShoppingCart size={18} />
             <span>Cart</span>
           </span>
@@ -79,8 +80,8 @@ export function HeaderStaticChrome({
           <div className="relative z-10 flex items-center gap-2.5 overflow-visible">
             <Link href="/" className="flex shrink-0 items-center">
               <Image
-                src="/selorg-logo.png"
-                alt="Selorg"
+                src={brand.logo}
+                alt={brand.name}
                 width={44}
                 height={44}
                 className="rounded-[14px] object-cover"
@@ -116,7 +117,7 @@ export function HeaderStaticChrome({
                   aria-hidden
                 />
               </div>
-              <span className="ml-2 hidden h-[44px] shrink-0 items-center rounded-[13px] bg-accent px-3.5 text-[13px] font-extrabold text-white min-[480px]:inline-flex">
+              <span className="ml-2 hidden h-[44px] shrink-0 items-center rounded-[13px] bg-accent px-3.5 text-[13px] font-extrabold text-on-accent min-[480px]:inline-flex">
                 Search
               </span>
             </div>
@@ -130,7 +131,7 @@ export function HeaderStaticChrome({
           )}
         >
           <Link href="/" className="flex w-[58px] shrink-0 flex-col items-center gap-1.5">
-            <span className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-accent text-white">
+            <span className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-accent text-on-accent">
               <LayoutGrid size={22} />
             </span>
             <span className="max-w-[58px] truncate text-center text-[11px] font-bold text-accent-dark">All</span>

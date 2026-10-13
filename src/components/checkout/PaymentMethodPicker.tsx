@@ -7,12 +7,13 @@ import { useWallet } from "@/context/WalletContext";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/money";
 import type { PaymentMethod } from "@/types";
+import { brand } from "@/brands";
 
 const METHODS: { id: PaymentMethod; label: string; sub: string; Icon: typeof Smartphone }[] = [
   { id: "upi", label: "UPI", sub: "Pay via any UPI app", Icon: Smartphone },
   { id: "card", label: "Credit / Debit Card", sub: "Visa, Mastercard, RuPay", Icon: CreditCard },
   { id: "netbanking", label: "Netbanking", sub: "All major banks", Icon: Landmark },
-  { id: "wallet", label: "Selorg Wallet", sub: "Pay from your wallet balance", Icon: Wallet },
+  { id: "wallet", label: `${brand.name} Wallet`, sub: "Pay from your wallet balance", Icon: Wallet },
   { id: "cod", label: "Cash on Delivery", sub: "Pay when it arrives", Icon: Banknote },
 ];
 

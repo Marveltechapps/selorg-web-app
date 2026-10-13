@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
 import { formatOrderRef } from "@/lib/orders";
 import type { Order } from "@/types";
+import { brand } from "@/brands";
 
 /** Same catalogue as the customer mobile CancelOrderSheet. */
 const CANCEL_REASONS = [
@@ -40,7 +41,7 @@ export function refundOptionsFor(order: Order): RefundMethod[] {
 }
 
 const REFUND_OPTIONS: Record<RefundMethod, { title: string; sub: string }> = {
-  wallet: { title: "Selorg Wallet", sub: "Credit the amount back to your Selorg Wallet" },
+  wallet: { title: `${brand.name} Wallet`, sub: `Credit the amount back to your ${brand.name} Wallet` },
   bank_transfer: { title: "Account refund", sub: "Worldline refunds the bank, UPI, or card you paid with" },
 };
 
@@ -185,9 +186,9 @@ export function CancelOrderModal() {
         <>
           <div className="mb-4 rounded-[13px] bg-accent-tint px-3.5 py-3 text-[12.5px] font-semibold leading-snug text-accent-dark">
             {walletOnly
-              ? "The rider has not picked this order. You paid with Selorg Wallet, so the refund goes back to your wallet."
+              ? `The rider has not picked this order. You paid with ${brand.name} Wallet, so the refund goes back to your wallet.`
               : chooseRefund
-                ? "The rider has not picked this order. You can cancel it and choose a Selorg Wallet refund or an account refund."
+                ? `The rider has not picked this order. You can cancel it and choose a ${brand.name} Wallet refund or an account refund.`
                 : "You're within the free-cancellation window."}
           </div>
 
@@ -225,7 +226,7 @@ export function CancelOrderModal() {
         <>
           <p className="mb-2 text-[12px] font-semibold leading-snug text-muted">
             {walletOnly
-              ? "Orders paid with Selorg Wallet are refunded to your Selorg Wallet only."
+              ? `Orders paid with ${brand.name} Wallet are refunded to your ${brand.name} Wallet only.`
               : "Account refunds go through Worldline to the bank, UPI, or card you paid with. Enter that account so the request matches."}
           </p>
           <div className="mb-2.5 flex flex-col gap-1.5" role="radiogroup" aria-label="Refund destination">

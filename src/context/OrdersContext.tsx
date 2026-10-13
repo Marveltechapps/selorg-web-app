@@ -31,6 +31,7 @@ import { useCheckout } from "./CheckoutContext";
 import { useUI } from "./UIContext";
 import { useWallet } from "./WalletContext";
 import { useAccountReset } from "./AccountResetContext";
+import { brand } from "@/brands";
 
 const STATUS_MAP: Record<string, { label: Order["status"]; index: number }> = {
   pending: { label: "Order Placed", index: 0 },
@@ -521,7 +522,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         });
         showToast(
           refund?.method === "wallet"
-            ? "Order cancelled. The Selorg Wallet refund is waiting to be credited from the dashboard."
+            ? `Order cancelled. The ${brand.name} Wallet refund is waiting to be credited from the dashboard.`
             : refund?.method === "bank_transfer"
               ? "Order cancelled. Worldline will refund the bank, UPI, or card you paid with once the dashboard sends it."
               : "Order cancelled",

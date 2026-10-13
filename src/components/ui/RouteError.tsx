@@ -17,7 +17,7 @@ export function RouteError({
         <button
           type="button"
           onClick={() => reset()}
-          className="inline-flex h-11 items-center rounded-xl bg-accent px-5 text-sm font-extrabold text-white"
+          className="inline-flex h-11 items-center rounded-xl bg-accent px-5 text-sm font-extrabold text-on-accent"
         >
           Try again
         </button>

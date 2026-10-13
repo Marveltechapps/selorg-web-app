@@ -8,6 +8,7 @@ import { useDeliveryEtaLabel } from "@/context/DeliveryContext";
 import { formatMoney } from "@/lib/money";
 import { BRAND_HEADER, BRAND_ONE_LINER, CLEAN_FOOD_SHORT } from "@/lib/cleanFood";
 import { CleanFoodBadges } from "@/components/brand/CleanFood";
+import { brand } from "@/brands";
 
 interface Perk {
   Icon: LucideIcon;
@@ -40,7 +41,9 @@ function useAuthPerks(): { isSignup: boolean; perks: Perk[]; eta: string | null 
         { Icon: Lock, title: "Secure & private", sub: "Your details are encrypted" },
       ]
     : [
-        { Icon: Leaf, title: "100% certified organic", sub: "Sourced from trusted farms" },
+        ...(brand.copy.cleanFoodPromise
+          ? [{ Icon: Leaf, title: "100% certified organic", sub: "Sourced from trusted farms" }]
+          : []),
         {
           Icon: Truck,
           title: pricingPending
@@ -59,7 +62,7 @@ export function AuthMobileBrand() {
   const { isSignup } = useAuthPerks();
 
   return (
-    <div className="relative overflow-hidden bg-accent px-4 py-3 text-white min-[720px]:hidden">
+    <div className="relative overflow-hidden bg-accent px-4 py-3 text-on-accent min-[720px]:hidden">
       <Image
         src={isSignup ? HERO_PHOTO.signup : HERO_PHOTO.login}
         alt=""
@@ -72,23 +75,27 @@ export function AuthMobileBrand() {
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(165deg,rgba(94,140,58,.94) 0%,rgba(68,106,32,.92) 55%,rgba(40,64,18,.96) 100%)",
+            "linear-gradient(165deg,rgb(var(--brand-scrim-1)/.94) 0%,rgb(var(--brand-scrim-2)/.92) 55%,rgb(var(--brand-scrim-3)/.96) 100%)",
         }}
       />
       <div className="relative flex items-center gap-2.5">
         <Image
-          src="/selorg-logo.png"
-          alt="Selorg"
+          src={brand.logo}
+          alt={brand.name}
           width={40}
           height={40}
           className="h-10 w-10 rounded-[10px] object-cover shadow-md"
         />
         <div className="min-w-0">
           <div className="font-sans text-[15px] font-extrabold leading-tight tracking-tight">
-            {BRAND_ONE_LINER}
+            {BRAND_ONE_LINER || brand.name}
           </div>
-          <p className="mt-0.5 text-[11.5px] font-semibold leading-snug opacity-95">{BRAND_HEADER}</p>
-          <p className="mt-0.5 text-[10.5px] leading-snug opacity-85">{CLEAN_FOOD_SHORT}</p>
+          {BRAND_HEADER ? (
+            <p className="mt-0.5 text-[11.5px] font-semibold leading-snug opacity-95">{BRAND_HEADER}</p>
+          ) : null}
+          {brand.copy.cleanFoodPromise ? (
+            <p className="mt-0.5 text-[10.5px] leading-snug opacity-85">{CLEAN_FOOD_SHORT}</p>
+          ) : null}
         </div>
       </div>
     </div>
@@ -101,7 +108,7 @@ export function AuthBrandPanel() {
   // Stretches with the form column (no fixed min-height) so landscape / short
   // frames don't force the card taller than the viewport.
   return (
-    <div className="relative hidden min-h-0 flex-col justify-between overflow-hidden bg-accent p-6 text-white min-[720px]:flex min-[900px]:p-7 [@media(max-height:640px)]:p-5">
+    <div className="relative hidden min-h-0 flex-col justify-between overflow-hidden bg-accent p-6 text-on-accent min-[720px]:flex min-[900px]:p-7 [@media(max-height:640px)]:p-5">
       <Image
         src={isSignup ? HERO_PHOTO.signup : HERO_PHOTO.login}
         alt=""
@@ -114,7 +121,7 @@ export function AuthBrandPanel() {
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(165deg,rgba(94,140,58,.93) 0%,rgba(68,106,32,.9) 55%,rgba(40,64,18,.95) 100%)",
+            "linear-gradient(165deg,rgb(var(--brand-scrim-1)/.93) 0%,rgb(var(--brand-scrim-2)/.9) 55%,rgb(var(--brand-scrim-3)/.95) 100%)",
         }}
       />
       <div className="animate-glowPulse absolute -right-[70px] -top-[70px] h-[200px] w-[200px] rounded-full bg-white opacity-[0.07]" />
@@ -122,8 +129,8 @@ export function AuthBrandPanel() {
 
       <div className="relative flex items-center gap-2">
         <Image
-          src="/selorg-logo.png"
-          alt="Selorg"
+          src={brand.logo}
+          alt={brand.name}
           width={48}
           height={48}
           className="animate-floatY h-10 w-10 rounded-xl object-cover shadow-lg min-[900px]:h-12 min-[900px]:w-12"
@@ -132,16 +139,22 @@ export function AuthBrandPanel() {
 
       <div className="relative my-4 min-w-0 [@media(max-height:640px)]:my-2">
         <div className="font-sans text-[22px] font-extrabold leading-[1.1] tracking-[-0.6px] min-[900px]:text-[26px] min-[900px]:leading-[1.08] [@media(max-height:640px)]:text-[20px]">
-          {BRAND_ONE_LINER}
+          {BRAND_ONE_LINER || brand.name}
         </div>
-        <p className="mt-2 max-w-[260px] text-[13px] font-semibold leading-[1.5] opacity-95 min-[900px]:text-[13.5px] [@media(max-height:640px)]:mt-1.5">
-          {BRAND_HEADER}
-        </p>
-        <CleanFoodBadges
-          tone="onImage"
-          size="sm"
-          className="mb-3.5 mt-3 gap-1.5 min-[900px]:mb-4 [@media(max-height:640px)]:mb-2.5 [@media(max-height:640px)]:mt-2"
-        />
+        {BRAND_HEADER ? (
+          <p className="mt-2 max-w-[260px] text-[13px] font-semibold leading-[1.5] opacity-95 min-[900px]:text-[13.5px] [@media(max-height:640px)]:mt-1.5">
+            {BRAND_HEADER}
+          </p>
+        ) : null}
+        {brand.copy.cleanFoodPromise ? (
+          <CleanFoodBadges
+            tone="onImage"
+            size="sm"
+            className="mb-3.5 mt-3 gap-1.5 min-[900px]:mb-4 [@media(max-height:640px)]:mb-2.5 [@media(max-height:640px)]:mt-2"
+          />
+        ) : (
+          <div className="mb-3.5 mt-3" />
+        )}
         <div className="flex flex-col gap-2.5 [@media(max-height:640px)]:gap-2">
           {perks.map(({ Icon, title, sub }) => (
             <div key={title} className="animate-authFieldIn flex items-center gap-2.5">
@@ -166,10 +179,12 @@ export function AuthBrandPanel() {
             avg delivery
           </div>
         ) : null}
-        <div>
-          <div className="font-sans text-[17px] font-extrabold min-[900px]:text-[18px]">100%</div>
-          organic sourced
-        </div>
+        {brand.copy.cleanFoodPromise ? (
+          <div>
+            <div className="font-sans text-[17px] font-extrabold min-[900px]:text-[18px]">100%</div>
+            organic sourced
+          </div>
+        ) : null}
       </div>
     </div>
   );

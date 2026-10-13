@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { OtpInput } from "@/components/ui/OtpInput";
 import { ApiError } from "@/services/api";
+import { brand } from "@/brands";
 
 type Step = "confirm" | "otp";
 
@@ -86,7 +87,7 @@ export function SettingsClient() {
   return (
     <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
       <h2 className="text-lg font-extrabold">Settings</h2>
-      <p className="mt-1 text-sm text-muted">Manage your Selorg account.</p>
+      <p className="mt-1 text-sm text-muted">{`Manage your ${brand.name} account.`}</p>
 
       <div className="mt-5 rounded-xl border border-line p-4">
         <h3 className="text-[15px] font-extrabold text-warn">Delete account</h3>
@@ -113,7 +114,7 @@ export function SettingsClient() {
               </span>
             </div>
             <p className="text-center text-[15px] font-extrabold text-ink">
-              Delete your Selorg account?
+              {`Delete your ${brand.name} account?`}
             </p>
             <p className="mt-2 text-center text-sm leading-relaxed text-muted">
               This cannot be undone. Your name, mobile number, email, saved addresses, and cart will be removed.

@@ -42,7 +42,7 @@ export function CartDrawer() {
             <p className="text-[13.5px] text-muted">Add fresh picks to get started.</p>
             <button
               onClick={closeDrawer}
-              className="rounded-xl bg-accent px-[22px] py-3 text-sm font-bold text-white"
+              className="rounded-xl bg-accent px-[22px] py-3 text-sm font-bold text-on-accent"
             >
               Start shopping
             </button>
@@ -75,17 +75,17 @@ export function CartDrawer() {
                     </div>
                     <div className="mt-0.5 text-sm font-extrabold">{formatMoney(l.lineTotal)}</div>
                   </div>
-                  <div className="flex h-8 items-center rounded-[9px] bg-accent font-extrabold text-white">
+                  <div className="flex h-8 items-center rounded-[9px] bg-accent font-extrabold text-on-accent">
                     <button
                       onClick={() => decrement(l.product.id, l.variantIndex)}
-                      className="flex h-8 w-7 items-center justify-center text-base text-white"
+                      className="flex h-8 w-7 items-center justify-center text-base text-on-accent"
                     >
                       −
                     </button>
                     <span className="min-w-[18px] text-center text-[13px]">{l.qty}</span>
                     <button
                       onClick={() => increment(l.product.id, l.variantIndex)}
-                      className="flex h-8 w-7 items-center justify-center text-base text-white"
+                      className="flex h-8 w-7 items-center justify-center text-base text-on-accent"
                     >
                       +
                     </button>
@@ -121,7 +121,7 @@ export function CartDrawer() {
                 closeDrawer();
                 router.push("/checkout");
               }}
-              className="flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[13px] bg-accent text-[15px] font-extrabold text-white"
+              className="flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[13px] bg-accent text-[15px] font-extrabold text-on-accent"
             >
               Checkout · {formatMoney(totals.grand)} <span>→</span>
             </button>

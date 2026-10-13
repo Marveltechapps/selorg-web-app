@@ -22,6 +22,7 @@ import { BillSummary } from "@/components/cart/BillSummary";
 import { CouponBox } from "@/components/cart/CouponBox";
 import { ExclusiveOffers } from "@/components/cart/ExclusiveOffers";
 import { CleanFoodPromise } from "@/components/brand/CleanFood";
+import { brand } from "@/brands";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { formatMoney } from "@/lib/money";
@@ -276,7 +277,9 @@ export function CheckoutClient() {
             <SlotPicker selected={slot} onSelect={setSlot} />
           </section>
 
-          <CleanFoodPromise title="Choose clean. Choose SELORG." />
+          {brand.copy.cleanFoodPromise ? (
+            <CleanFoodPromise title={`Choose clean. Choose ${brand.wordmark}.`} />
+          ) : null}
 
           <section className="rounded-app border border-line bg-white p-5">
             <h2 className="mb-3.5 flex items-center gap-2 text-base font-extrabold">
@@ -333,7 +336,7 @@ export function CheckoutClient() {
             }
             showWalletToggle={
               wallet.balance > 0 && paymentMethod !== "wallet" && paymentMethod !== "cod" ? (
-                <div className="flex items-center justify-between gap-3 rounded-[11px] border border-[#dbe6cb] bg-accent-tint px-[13px] py-[11px]">
+                <div className="flex items-center justify-between gap-3 rounded-[11px] border border-accent-line bg-accent-tint px-[13px] py-[11px]">
                   <span className="flex min-w-0 items-center gap-[9px]">
                     <Wallet size={17} className="shrink-0 text-accent-dark" />
                     <span>

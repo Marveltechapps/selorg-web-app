@@ -38,7 +38,7 @@ export function CouponStrip() {
           <button
             type="button"
             onClick={() => void handleCopy(c.code)}
-            className="relative z-10 shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] bg-accent px-3.5 py-[9px] text-[12.5px] font-bold text-white shadow-sm transition hover:bg-accent-dark active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25"
+            className="relative z-10 shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] bg-accent px-3.5 py-[9px] text-[12.5px] font-bold text-on-accent shadow-sm transition hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25"
           >
             Copy code
           </button>

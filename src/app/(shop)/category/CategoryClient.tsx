@@ -23,6 +23,7 @@ import {
 } from "@/lib/products";
 import { SORT_OPTIONS, type SortOptionId } from "@/lib/constants";
 import { formatMoney } from "@/lib/money";
+import { brand } from "@/brands";
 import {
   categoryService,
   type CategoryFilterCounts,
@@ -196,7 +197,7 @@ export function CategoryClient({
             <SlidersHorizontal size={15} className="text-accent-dark" />
             Filters
             {activeFilterCount > 0 ? (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-extrabold text-white">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-extrabold text-on-accent">
                 {activeFilterCount}
               </span>
             ) : null}
@@ -235,7 +236,7 @@ export function CategoryClient({
         </div>
 
         <div className="min-w-0">
-          <div className="relative mb-[18px] flex min-h-[210px] items-stretch overflow-hidden rounded-[16px] bg-[#eef4e6]">
+          <div className="relative mb-[18px] flex min-h-[210px] items-stretch overflow-hidden rounded-[16px] bg-accent-tint">
             <SafeRemoteImage
               src={bannerImage || undefined}
               alt={title}
@@ -264,9 +265,11 @@ export function CategoryClient({
               </div>
             ) : (
               <div className="relative flex max-w-[620px] flex-col justify-center gap-0.5 px-[30px] py-7 text-white">
-                <div className="flex items-center gap-[7px] text-[11.5px] font-extrabold tracking-[1.4px] opacity-90">
-                  <Leaf size={13} /> 100% CERTIFIED ORGANIC
-                </div>
+                {brand.copy.cleanFoodPromise ? (
+                  <div className="flex items-center gap-[7px] text-[11.5px] font-extrabold tracking-[1.4px] opacity-90">
+                    <Leaf size={13} /> 100% CERTIFIED ORGANIC
+                  </div>
+                ) : null}
                 <div className="font-sans text-[clamp(28px,3.4vw,40px)] font-extrabold leading-[1.03] tracking-[-1.2px]">
                   {title}
                 </div>
@@ -274,16 +277,18 @@ export function CategoryClient({
                   Handpicked, quality-checked and delivered to your door
                   {promiseText ? ` in ${promiseText}` : " fast"}.
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="text-[11.5px] font-extrabold tracking-[.6px] opacity-90">
-                    CLEAN FOOD:
-                  </span>
-                  <CleanFoodBadges
-                    tone="onImage"
-                    size="sm"
-                    className="gap-1.5"
-                  />
-                </div>
+                {brand.copy.cleanFoodPromise ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="text-[11.5px] font-extrabold tracking-[.6px] opacity-90">
+                      CLEAN FOOD:
+                    </span>
+                    <CleanFoodBadges
+                      tone="onImage"
+                      size="sm"
+                      className="gap-1.5"
+                    />
+                  </div>
+                ) : null}
                 <div className="mt-4 flex flex-wrap gap-2.5">
                   <span className="rounded-[20px] bg-white px-[15px] py-2 text-[12.5px] font-extrabold text-accent-dark">
                     {pagination.total} products
@@ -293,9 +298,11 @@ export function CategoryClient({
                       ? "Free delivery"
                       : `Free delivery over ${formatMoney(pricing.freeDeliveryThreshold)}`}
                   </span>
-                  <span className="rounded-[20px] border border-white/30 bg-white/[.18] px-[15px] py-2 text-[12.5px] font-bold text-white">
-                    Farm fresh daily
-                  </span>
+                  {brand.copy.cleanFoodPromise ? (
+                    <span className="rounded-[20px] border border-white/30 bg-white/[.18] px-[15px] py-2 text-[12.5px] font-bold text-white">
+                      Farm fresh daily
+                    </span>
+                  ) : null}
                 </div>
               </div>
             )}
@@ -320,14 +327,14 @@ export function CategoryClient({
                 hasActiveFilters(filters) ? (
                   <button
                     onClick={() => setFilters(EMPTY_FILTERS)}
-                    className="rounded-xl bg-accent px-[22px] py-[11px] text-sm font-bold text-white"
+                    className="rounded-xl bg-accent px-[22px] py-[11px] text-sm font-bold text-on-accent"
                   >
                     Clear filters
                   </button>
                 ) : subcategory ? (
                   <Link
                     href={categoryHref}
-                    className="rounded-xl bg-accent px-[22px] py-[11px] text-sm font-bold text-white"
+                    className="rounded-xl bg-accent px-[22px] py-[11px] text-sm font-bold text-on-accent"
                   >
                     Browse all {category.name}
                   </Link>
@@ -381,7 +388,7 @@ export function CategoryClient({
           />
           <button
             onClick={() => setFiltersOpen(false)}
-            className="mt-4 h-[50px] w-full rounded-[13px] bg-accent text-[15px] font-extrabold text-white"
+            className="mt-4 h-[50px] w-full rounded-[13px] bg-accent text-[15px] font-extrabold text-on-accent"
           >
             Show {list.length} products
           </button>

@@ -1,6 +1,7 @@
 import { apiGet } from "./api";
 import type { Category, Product } from "@/types";
 import { toProduct, type BackendProductCard } from "./productAdapters";
+import { brandColors } from "@/brands";
 
 // ── Backend shapes (selorg-service `categories` module — verified against
 // src/modules/categories/{categories.routes,categories.controller,categories.model}.ts) ──
@@ -65,7 +66,7 @@ function toCategory(raw: BackendCategoryListRow): Category {
     slug: raw.slug,
     name: raw.name,
     photoId: 0,
-    bg: "#eef4e6",
+    bg: brandColors.accentTint,
     subs: [],
     photo: raw.imageUrl || raw.cardImageUrl || raw.thumbnailUrl || "",
   };
@@ -196,7 +197,7 @@ export const categoryService = {
           slug: result.category.slug,
           name: result.category.name,
           photoId: 0,
-          bg: "#eef4e6",
+          bg: brandColors.accentTint,
           subs: result.subcategories.map((s) => s.name),
           photo: result.category.imageUrl || result.category.cardImageUrl || "",
         },

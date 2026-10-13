@@ -1,17 +1,16 @@
 import type { OrderInvoice } from "@/services/orderService";
 import { productDisplayName } from "@/lib/products";
+import { brand } from "@/brands";
+import type { InvoiceSeller } from "@/brands/types";
 
-/** Seller block from SELORG customer invoice sample. */
-export const INVOICE_SELLER = {
-  legalName: "SELORG TECHNOLOGIES PRIVATE LIMITED",
-  addressLines: [
-    "No. 24, 2nd Floor, Velachery Main Road, Chennai, Tamil",
-    "Nadu – 600042",
-  ],
-  gstin: "33AABCS1234A1Z5",
-  contact: "+91 90000 12345 • support@selorg.com",
-  tagline: "Fresh groceries. Delivered simply.",
-} as const;
+/** The active brand's seller block; a placeholder until its legal entity is supplied. */
+export const INVOICE_SELLER: InvoiceSeller = brand.invoiceSeller ?? {
+  legalName: brand.name,
+  addressLines: ["Seller details not configured"],
+  gstin: "",
+  contact: "",
+  tagline: "",
+};
 
 export type InvoiceDownloadContext = {
   customerName?: string;
@@ -161,7 +160,7 @@ export function buildCustomerInvoiceHtml(
   const customerName = ctx.customerName?.trim() || "Customer";
   const customerPhone = ctx.customerPhone?.trim();
   const deliveryNote = ctx.deliveryNote?.trim() || "Delivered to customer address";
-  const logoUrl = ctx.logoUrl || "/selorg-logo.png";
+  const logoUrl = ctx.logoUrl || brand.logo;
 
   const rowsHtml = lines
     .map(
@@ -184,7 +183,7 @@ export function buildCustomerInvoiceHtml(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SELORG • Customer Invoice — ${escapeHtml(invoice.invoiceNumber)}</title>
+  <title>${escapeHtml(brand.wordmark)} • Customer Invoice — ${escapeHtml(invoice.invoiceNumber)}</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -226,7 +225,7 @@ export function buildCustomerInvoiceHtml(
       font-size: 22px;
       font-weight: 800;
       letter-spacing: 0.4px;
-      color: #244820;
+      color: ${brand.colors.invoiceAccent};
       line-height: 1;
     }
     .brand-sub {
@@ -242,7 +241,7 @@ export function buildCustomerInvoiceHtml(
       font-size: 20px;
       font-weight: 800;
       letter-spacing: 1.2px;
-      color: #244820;
+      color: ${brand.colors.invoiceAccent};
       margin-bottom: 8px;
     }
     .meta-row {
@@ -273,7 +272,7 @@ export function buildCustomerInvoiceHtml(
       padding: 7px 10px;
       font-weight: 800;
       font-size: 11.5px;
-      color: #244820;
+      color: ${brand.colors.invoiceAccent};
       border-bottom: 1px solid #d7ddd0;
     }
     .box-b { padding: 10px; }
@@ -341,7 +340,7 @@ export function buildCustomerInvoiceHtml(
       background: #e8f1e2;
       font-size: 13.5px;
     }
-    .totals .grand span { color: #244820 !important; font-weight: 800 !important; }
+    .totals .grand span { color: ${brand.colors.invoiceAccent} !important; font-weight: 800 !important; }
     .words {
       margin-top: 12px;
       border: 1px solid #d7ddd0;
@@ -380,10 +379,10 @@ export function buildCustomerInvoiceHtml(
   <div class="sheet">
     <div class="top">
       <div class="brand">
-        <img src="${escapeHtml(logoUrl)}" alt="SELORG" />
+        <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(brand.wordmark)}" />
         <div>
-          <div class="brand-name">SELORG</div>
-          <div class="brand-sub">${escapeHtml(INVOICE_SELLER.tagline)}</div>
+          <div class="brand-name">${escapeHtml(brand.wordmark)}</div>
+          ${INVOICE_SELLER.tagline ? `<div class="brand-sub">${escapeHtml(INVOICE_SELLER.tagline)}</div>` : ""}
         </div>
       </div>
       <div class="inv-meta">
@@ -400,8 +399,8 @@ export function buildCustomerInvoiceHtml(
         <div class="box-b">
           <div class="name">${escapeHtml(INVOICE_SELLER.legalName)}</div>
           ${INVOICE_SELLER.addressLines.map((l) => `<div class="line">${escapeHtml(l)}</div>`).join("")}
-          <div class="line">GSTIN: ${escapeHtml(gstin)}</div>
-          <div class="line">${escapeHtml(INVOICE_SELLER.contact)}</div>
+          ${gstin ? `<div class="line">GSTIN: ${escapeHtml(gstin)}</div>` : ""}
+          ${INVOICE_SELLER.contact ? `<div class="line">${escapeHtml(INVOICE_SELLER.contact)}</div>` : ""}
         </div>
       </div>
       <div class="box">
@@ -469,7 +468,7 @@ export function buildCustomerInvoiceHtml(
       </div>
     </div>
 
-    <div class="footer-line">Thank you for shopping with SELORG</div>
+    <div class="footer-line">Thank you for shopping with ${escapeHtml(brand.wordmark)}</div>
   </div>
 </body>
 </html>`;
@@ -547,7 +546,7 @@ export async function downloadCustomerInvoicePdf(
 ): Promise<void> {
   const html = buildCustomerInvoiceHtml(invoice, {
     ...ctx,
-    logoUrl: ctx.logoUrl || `${window.location.origin}/selorg-logo.png`,
+    logoUrl: ctx.logoUrl || `${window.location.origin}${brand.logo}`,
   });
   const { iframe, sheet } = await mountPrintableInvoice(html);
 

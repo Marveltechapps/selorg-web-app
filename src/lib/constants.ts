@@ -55,8 +55,8 @@ export type SortOptionId = (typeof SORT_OPTIONS)[number]["id"];
 /** Storefront trust badges. Presentational copy with no backend equivalent —
  *  selorg-service exposes no endpoint for these. Icons live in PromoStrip. */
 export const TRUST: TrustBadge[] = [
-  { title: "Farm Fresh", sub: "Sourced daily" },
-  { title: "100% Organic", sub: "Certified produce" },
+  { title: "Farm Fresh", sub: "Sourced daily", cleanFoodClaim: true },
+  { title: "100% Organic", sub: "Certified produce", cleanFoodClaim: true },
   { title: "Fast Delivery", sub: "In minutes" },
   { title: "Easy Returns", sub: "No questions asked" },
   { title: "Secure Payments", sub: "Safe & protected" },

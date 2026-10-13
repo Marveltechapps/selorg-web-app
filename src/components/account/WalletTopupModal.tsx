@@ -76,7 +76,7 @@ export function WalletTopupModal() {
 
           {topupStep === "processing" ? (
             <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-              <Loader2 size={32} className="animate-spin-slow text-accent" />
+              <Loader2 size={32} className="animate-spin-slow text-accent-ink" />
               <span className="text-sm font-bold text-muted">Connecting to payment…</span>
             </div>
           ) : null}

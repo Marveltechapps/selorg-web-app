@@ -1,5 +1,6 @@
 import type { DecoratedOrder, Order, OrderTimelineStep } from "@/types";
 import { ORDER_STATUS_STEPS } from "./constants";
+import { brandColors } from "@/brands";
 
 /** True once checkout is settled (online/wallet paid or COD accepted) and still in flight. */
 export function isLiveTrackableOrder(
@@ -20,8 +21,8 @@ export function formatOrderRef(order: Pick<Order, "id" | "orderNumber">): string
 export function decorateOrder(order: Order): DecoratedOrder {
   const cancelled = order.status === "Cancelled";
   const isDelivered = order.status === "Delivered";
-  const statusColor = cancelled ? "#e4572e" : isDelivered ? "#5E8C3A" : "#c98a3a";
-  const badgeBg = cancelled ? "#fff2ef" : isDelivered ? "#eef4e6" : "#fbf1e0";
+  const statusColor = cancelled ? "#e4572e" : isDelivered ? brandColors.accentInk : "#c98a3a";
+  const badgeBg = cancelled ? "#fff2ef" : isDelivered ? brandColors.accentTint : "#fbf1e0";
   // Backend blocks cancel once the rider has picked up (`pickedUpAt` / on-the-way).
   // Customer steps: 0 Placed, 1 Confirmed, 2 Rider Picked, 3 On the way, 4 Delivered.
   const canCancel = order.statusIndex >= 0 && order.statusIndex < 2 && !cancelled;

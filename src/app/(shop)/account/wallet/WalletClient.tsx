@@ -9,6 +9,7 @@ import { useWallet } from "@/context/WalletContext";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/money";
 import { isWalletTopupPurpose } from "@/lib/walletTopupSession";
+import { brand } from "@/brands";
 
 export function WalletClient() {
   const router = useRouter();
@@ -52,13 +53,13 @@ export function WalletClient() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-app bg-gradient-to-br from-accent to-accent-dark px-6 py-[22px] text-white">
+      <div className="rounded-app bg-gradient-to-br from-accent to-accent-hover px-6 py-[22px] text-on-accent">
         <div className="flex items-center gap-3">
           <span className="flex h-[46px] w-[46px] items-center justify-center rounded-[13px] bg-white/18">
             <WalletIcon size={20} />
           </span>
           <div>
-            <div className="text-xs font-semibold opacity-90">Selorg Wallet balance</div>
+            <div className="text-xs font-semibold opacity-90">{`${brand.name} Wallet balance`}</div>
             <div className="text-[30px] font-extrabold leading-tight tracking-tight">
               {formatMoney(wallet.balance)}
             </div>
@@ -97,7 +98,7 @@ export function WalletClient() {
           </div>
           <button
             onClick={startTopup}
-            className="h-[46px] rounded-[11px] bg-accent px-6 text-sm font-extrabold text-white"
+            className="h-[46px] rounded-[11px] bg-accent px-6 text-sm font-extrabold text-on-accent"
           >
             Add money
           </button>

@@ -10,6 +10,7 @@ import { useWallet } from "@/context/WalletContext";
 import { decorateOrder, isLiveTrackableOrder } from "@/lib/orders";
 import { formatMoney } from "@/lib/money";
 import { orderService } from "@/services/orderService";
+import { brand } from "@/brands";
 
 export function HomeRightRail() {
   const { authReady, auth, profile } = useAuth();
@@ -32,11 +33,11 @@ export function HomeRightRail() {
   return (
     <aside className="hidden min-w-0 min-[1221px]:sticky min-[1221px]:top-0 min-[1221px]:flex min-[1221px]:flex-col min-[1221px]:gap-4 min-[1221px]:self-start min-[1221px]:overflow-x-hidden">
       <div
-        className="overflow-x-hidden rounded-2xl p-[18px] text-white"
-        style={{ background: "linear-gradient(150deg, var(--color-accent), var(--color-accent-dark))" }}
+        className="overflow-x-hidden rounded-2xl p-[18px] text-on-accent"
+        style={{ background: "linear-gradient(150deg, var(--color-accent), var(--color-accent-hover))" }}
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-white/20">
+          <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-on-accent/20">
             <User size={16} />
           </span>
           <div className="min-w-0 flex-1">
@@ -52,16 +53,16 @@ export function HomeRightRail() {
         {isLoggedIn ? (
           <Link
             href="/account/wallet"
-            className="mt-3.5 flex min-w-0 items-center gap-2.5 rounded-xl bg-white/[.14] px-3.5 py-3 text-left text-white"
+            className="mt-3.5 flex min-w-0 items-center gap-2.5 rounded-xl bg-on-accent/[.14] px-3.5 py-3 text-left text-on-accent"
           >
-            <Wallet size={18} className="shrink-0 text-white" />
+            <Wallet size={18} className="shrink-0 text-on-accent" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13.5px] font-extrabold text-white">Selorg Wallet</span>
-              <span className="block truncate text-[11.5px] text-white">
+              <span className="block truncate text-[13.5px] font-extrabold text-on-accent">{`${brand.name} Wallet`}</span>
+              <span className="block truncate text-[11.5px] text-on-accent">
                 Balance {formatMoney(wallet.balance)}
               </span>
             </span>
-            <span className="shrink-0 text-[15px] text-white">›</span>
+            <span className="shrink-0 text-[15px] text-on-accent">›</span>
           </Link>
         ) : null}
 

@@ -7,11 +7,13 @@ import { useCategories } from "@/context/CategoriesContext";
 import { categoryHref } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { CleanFoodBadges } from "@/components/brand/CleanFood";
+import { brand } from "@/brands";
 
 function CleanFoodTrustStrip({ className }: { className?: string }) {
+  if (!brand.copy.cleanFoodPromise) return null;
   return (
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", className)}>
-      <span className="text-[12.5px] font-extrabold text-white">SELORG Clean Food Promise</span>
+      <span className="text-[12.5px] font-extrabold text-white">{`${brand.wordmark} Clean Food Promise`}</span>
       <CleanFoodBadges tone="dark" size="sm" className="gap-1.5" />
     </div>
   );
@@ -30,9 +32,11 @@ function StoreBadges({ className }: { className?: string }) {
   const badgeClass =
     "relative block h-[40px] w-[135px] shrink-0 overflow-hidden rounded-[5px] leading-none transition-opacity hover:opacity-90";
   const imageClass = "object-fill";
+  if (!playStoreUrl && !appStoreUrl) return null;
 
   return (
     <div className={cn("flex flex-wrap items-center gap-2.5", className)}>
+      {appStoreUrl ? (
       <a
         href={appStoreUrl}
         target="_blank"
@@ -49,6 +53,8 @@ function StoreBadges({ className }: { className?: string }) {
           unoptimized
         />
       </a>
+      ) : null}
+      {playStoreUrl ? (
       <a
         href={playStoreUrl}
         target="_blank"
@@ -64,6 +70,7 @@ function StoreBadges({ className }: { className?: string }) {
           className={imageClass}
         />
       </a>
+      ) : null}
     </div>
   );
 }
@@ -83,10 +90,10 @@ export function Footer({ className }: { className?: string } = {}) {
       {/* Compact mobile footer — full multi-column stays desktop */}
       <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-4 px-4 py-6 min-[861px]:hidden">
         <div className="flex items-center gap-3">
-          <Image src="/selorg-logo.png" alt="Selorg" width={40} height={40} className="rounded-xl" />
-          <p className="text-[12.5px] leading-relaxed text-[#9ba093]">
-            Farm-fresh organic groceries, delivered fast.
-          </p>
+          <Image src={brand.logo} alt={brand.name} width={40} height={40} className="rounded-xl" />
+          {brand.copy.footerShort ? (
+            <p className="text-[12.5px] leading-relaxed text-[#9ba093]">{brand.copy.footerShort}</p>
+          ) : null}
         </div>
         <CleanFoodTrustStrip />
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-[12.5px]">
@@ -98,17 +105,16 @@ export function Footer({ className }: { className?: string } = {}) {
         </div>
         <StoreBadges />
         <div className="border-t border-[#333a2c] pt-3 text-[11px] text-[#8a8f81]" suppressHydrationWarning>
-          © {new Date().getFullYear()} Selorg. All rights reserved.
+          © {new Date().getFullYear()}{` ${brand.name}. All rights reserved.`}
         </div>
       </div>
 
       <div className="mx-auto hidden w-full max-w-[1680px] grid-cols-1 gap-9 px-4 pb-5 pt-11 sm:grid-cols-2 sm:px-8 min-[861px]:grid lg:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
         <div>
-          <Image src="/selorg-logo.png" alt="Selorg" width={58} height={58} className="mb-3.5 rounded-[15px]" />
-          <p className="max-w-[280px] text-[13px] leading-relaxed text-[#9ba093]">
-            Farm-fresh, 100% organic groceries delivered to your door in minutes. Sourced
-            responsibly, priced honestly.
-          </p>
+          <Image src={brand.logo} alt={brand.name} width={58} height={58} className="mb-3.5 rounded-[15px]" />
+          {brand.copy.footerLong ? (
+            <p className="max-w-[280px] text-[13px] leading-relaxed text-[#9ba093]">{brand.copy.footerLong}</p>
+          ) : null}
         </div>
 
         <div>
@@ -143,13 +149,15 @@ export function Footer({ className }: { className?: string } = {}) {
           </div>
         </div>
 
-        <div>
-          <div className="mb-3 text-sm font-extrabold text-white">Get the app</div>
-          <p className="mb-3 text-[13px] leading-relaxed text-[#9ba093]">
-            Fresh deals, faster checkout.
-          </p>
-          <StoreBadges />
-        </div>
+        {brand.playStoreUrl || brand.appStoreUrl ? (
+          <div>
+            <div className="mb-3 text-sm font-extrabold text-white">Get the app</div>
+            <p className="mb-3 text-[13px] leading-relaxed text-[#9ba093]">
+              Fresh deals, faster checkout.
+            </p>
+            <StoreBadges />
+          </div>
+        ) : null}
       </div>
 
       <div className="mx-auto hidden w-full max-w-[1680px] border-t border-[#333a2c] px-4 py-4 sm:px-8 min-[861px]:block">
@@ -157,7 +165,7 @@ export function Footer({ className }: { className?: string } = {}) {
       </div>
 
       <div className="mx-auto hidden w-full max-w-[1680px] flex-wrap items-center justify-between gap-2 border-t border-[#333a2c] px-4 py-[18px] text-xs text-[#8a8f81] sm:px-8 min-[861px]:flex">
-        <span suppressHydrationWarning>© {new Date().getFullYear()} Selorg. All rights reserved.</span>
+        <span suppressHydrationWarning>© {new Date().getFullYear()}{` ${brand.name}. All rights reserved.`}</span>
         <span>Secure Payments · Fast Delivery · 24/7 Support</span>
       </div>
     </footer>

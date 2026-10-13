@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { CleanFoodPromise } from "@/components/brand/CleanFood";
+import { brand } from "@/brands";
 import { categoryService } from "@/services/categoryService";
 import type { Product } from "@/types";
 
@@ -58,7 +59,11 @@ export function CartClient() {
         <EmptyState
           icon={ShoppingCart}
           title="Your cart is empty"
-          subtitle="Looks like you haven't added anything yet. Explore fresh organic picks."
+          subtitle={
+            brand.copy.cleanFoodPromise
+              ? "Looks like you haven't added anything yet. Explore fresh organic picks."
+              : "Looks like you haven't added anything yet."
+          }
           action={
             <Link href="/">
               <Button>Start shopping</Button>
@@ -82,7 +87,7 @@ export function CartClient() {
       <div className="grid grid-cols-1 gap-[28px] min-[1041px]:grid-cols-[minmax(0,1fr)_372px]">
         <div className="flex flex-col gap-3">
           {address ? (
-            <div className="flex items-center gap-[9px] rounded-xl border border-[#dbe6cb] bg-accent-tint px-4 py-3 text-[13px] font-bold text-accent-dark">
+            <div className="flex items-center gap-[9px] rounded-xl border border-accent-line bg-accent-tint px-4 py-3 text-[13px] font-bold text-accent-dark">
               <Zap size={16} /> Delivery in {deliveryLoading ? "…" : promiseText ?? "soon"} to {address.area}
             </div>
           ) : null}
@@ -118,13 +123,15 @@ export function CartClient() {
 
         {lines.length > 0 ? (
           <div className="flex flex-col gap-3.5 min-[1041px]:sticky min-[1041px]:top-4 min-[1041px]:self-start">
-            <CleanFoodPromise title="Choose clean. Choose SELORG." />
+            {brand.copy.cleanFoodPromise ? (
+              <CleanFoodPromise title={`Choose clean. Choose ${brand.wordmark}.`} />
+            ) : null}
             <div className="max-[860px]:sticky max-[860px]:bottom-[calc(72px+env(safe-area-inset-bottom))] max-[860px]:z-30">
               <BillSummary
                 totals={totals}
                 showWalletToggle={
                   wallet.balance > 0 ? (
-                    <div className="flex items-center justify-between gap-3 rounded-[11px] border border-[#dbe6cb] bg-accent-tint px-[13px] py-[11px]">
+                    <div className="flex items-center justify-between gap-3 rounded-[11px] border border-accent-line bg-accent-tint px-[13px] py-[11px]">
                       <span className="flex min-w-0 items-center gap-[9px]">
                         <Wallet size={18} className="shrink-0 text-accent-dark" />
                         <span>

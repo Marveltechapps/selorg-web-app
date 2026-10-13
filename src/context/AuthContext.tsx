@@ -25,6 +25,7 @@ import type {
 } from "@/types";
 import { useUI } from "./UIContext";
 import { useAccountReset } from "./AccountResetContext";
+import { brand } from "@/brands";
 
 function missingAccountAlert(method: AuthMethod): string {
   return method === "email"
@@ -399,7 +400,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           };
           const firstName = newProfile.name.split(" ")[0] || newProfile.name;
           triggerAccountReset();
-          finishLoggedIn(newProfile, `Welcome to Selorg, ${firstName}!`);
+          finishLoggedIn(newProfile, `Welcome to ${brand.name}, ${firstName}!`);
         } catch (err) {
           pendingNameRef.current = true;
           setAuth((s) => ({ ...s, submitting: false, step: "details", profileStep: "email" }));
@@ -509,7 +510,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isSignup) triggerAccountReset();
       finishLoggedIn(
         newProfile,
-        isSignup ? `Welcome to Selorg, ${firstName}!` : `Welcome, ${firstName}!`,
+        isSignup ? `Welcome to ${brand.name}, ${firstName}!` : `Welcome, ${firstName}!`,
       );
     } catch (err) {
       pendingNameRef.current = true;

@@ -8,7 +8,7 @@ import type { CategorySubcategory } from "@/services/categoryService";
 import type { Category } from "@/types";
 
 const MARK_BASE =
-  "flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-[1.5px] border-accent text-[11px] text-white";
+  "flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-[1.5px] border-accent text-[11px] text-on-accent";
 
 function Mark({ checked }: { checked: boolean }) {
   return <span className={cn(MARK_BASE, checked ? "bg-accent" : "bg-white")}>{checked ? "✓" : ""}</span>;

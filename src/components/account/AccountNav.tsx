@@ -17,12 +17,13 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useUI } from "@/context/UIContext";
 import { cn } from "@/lib/cn";
+import { brand } from "@/brands";
 
 const NAV_ITEMS = [
   { href: "/account/profile", label: "My Profile", Icon: User },
   { href: "/account/orders", label: "My Orders", Icon: Package },
   { href: "/account/addresses", label: "Saved Addresses", Icon: MapPin },
-  { href: "/account/wallet", label: "Selorg Wallet", Icon: Wallet },
+  { href: "/account/wallet", label: `${brand.name} Wallet`, Icon: Wallet },
   { href: "/account/notifications", label: "Notifications", Icon: Bell },
   { href: "/account/refunds", label: "Refunds", Icon: RefreshCw },
   { href: "/account/help", label: "Help & Support", Icon: Headphones },
@@ -38,7 +39,7 @@ export function AccountNav() {
   return (
     <aside className="rounded-app border border-line bg-white p-4 min-[861px]:sticky min-[861px]:top-4 min-[861px]:self-start">
       <div className="mb-3 flex items-center gap-3 border-b border-line pb-4">
-        <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-accent text-lg font-extrabold text-white">
+        <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-accent text-lg font-extrabold text-on-accent">
           {profile.name.charAt(0)}
         </span>
         <div className="min-w-0">

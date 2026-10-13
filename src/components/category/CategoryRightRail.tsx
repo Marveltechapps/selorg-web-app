@@ -4,9 +4,10 @@ import Link from "next/link";
 import { Leaf, Lock, MessageCircle, Phone, RefreshCw, Truck } from "lucide-react";
 import { useDelivery } from "@/context/DeliveryContext";
 import { useCouponList } from "@/hooks/useCouponList";
+import { brand } from "@/brands";
 
 const WHY_ITEMS_BASE = [
-  { Icon: Leaf, title: "100% Organic", sub: "Certified & farm-sourced" },
+  ...(brand.copy.cleanFoodPromise ? [{ Icon: Leaf, title: "100% Organic", sub: "Certified & farm-sourced" }] : []),
   { Icon: Truck, title: "Fast delivery", sub: "Fresh, at your door" },
   { Icon: RefreshCw, title: "Easy returns", sub: "On-delivery quality check" },
   { Icon: Lock, title: "Secure payments", sub: "Safe & encrypted" },
@@ -37,7 +38,7 @@ export function CategoryRightRail() {
           </div>
           <Link
             href="/offers"
-            className="block h-[42px] w-full rounded-[11px] bg-accent text-center text-sm font-extrabold leading-[42px] text-white"
+            className="block h-[42px] w-full rounded-[11px] bg-accent text-center text-sm font-extrabold leading-[42px] text-on-accent"
           >
             View all offers
           </Link>
@@ -45,7 +46,7 @@ export function CategoryRightRail() {
       ) : null}
 
       <div className="rounded-2xl border border-line bg-white p-[18px]">
-        <div className="mb-3.5 text-[15px] font-extrabold">Why shop on Selorg?</div>
+        <div className="mb-3.5 text-[15px] font-extrabold">{`Why shop on ${brand.name}?`}</div>
         <div className="flex flex-col gap-3.5">
           {WHY_ITEMS.map(({ Icon, title, sub }) => (
             <div key={title} className="flex items-start gap-[11px]">

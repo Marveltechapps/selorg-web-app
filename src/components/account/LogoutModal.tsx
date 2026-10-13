@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useUI } from "@/context/UIContext";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { brand } from "@/brands";
 
 export function LogoutModal() {
   const { modal, closeModal } = useUI();
@@ -13,7 +14,7 @@ export function LogoutModal() {
   const open = modal?.type === "logout";
 
   return (
-    <Modal open={open} onClose={closeModal} title="Log out of Selorg?">
+    <Modal open={open} onClose={closeModal} title={`Log out of ${brand.name}?`}>
       <p className="mb-5 text-sm text-muted">
         You can always log back in to access your orders, wallet, and saved addresses.
       </p>

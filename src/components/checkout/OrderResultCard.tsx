@@ -90,7 +90,7 @@ export function OrderResultCard({
             )}
           >
             {isSuccess ? (
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-white sm:h-12 sm:w-12">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-on-accent sm:h-12 sm:w-12">
                 <Check size={22} strokeWidth={3} className="sm:hidden" />
                 <Check size={28} strokeWidth={3} className="hidden sm:block" />
               </span>

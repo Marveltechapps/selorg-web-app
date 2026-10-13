@@ -4,8 +4,9 @@ import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { isUnresolvableImageUrl } from "@/lib/imageUrl";
+import { brand } from "@/brands";
 
-const PLACEHOLDER = "/selorg-logo.png";
+const PLACEHOLDER = brand.logo;
 
 /** True for Selorg S3/CloudFront URLs — optimizer proxying these can 5xx and
  *  abort the RSC Suspense stream ("server could not finish this Suspense boundary"). */
