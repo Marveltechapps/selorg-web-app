@@ -7,6 +7,8 @@ export interface AssignedStore {
   distanceKm: number;
   avgPickPackTime?: number;
   operatingHours?: unknown;
+  areaName?: string | null;
+  areaCode?: string | null;
 }
 
 export type StoreAssignResult =

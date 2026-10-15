@@ -33,12 +33,10 @@ export function BannerVideoButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-[20px] bg-white px-[15px] py-2 text-[12.5px] font-extrabold text-accent-dark shadow-sm transition-transform hover:scale-[1.03]"
+        aria-label={`Play ${title} video`}
+        className="flex h-12 w-12 items-center justify-center rounded-full bg-[#ff0000] text-white shadow-md transition-transform hover:scale-105"
       >
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#ff0000] text-white">
-          <Play size={11} fill="currentColor" />
-        </span>
-        Watch video
+        <Play size={20} fill="currentColor" className="ml-0.5" />
       </button>
 
       {open ? (

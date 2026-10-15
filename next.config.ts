@@ -23,7 +23,10 @@ function contentSecurityPolicy(): string {
     "frame-ancestors 'self'",
     "script-src 'self' 'unsafe-inline' https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://maps.googleapis.com https://maps.gstatic.com",
     "style-src 'self' 'unsafe-inline' https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://fonts.googleapis.com",
-    "img-src 'self' data: blob: https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://cdn.selorg.com https://d28izrv1rzt34w.cloudfront.net https://images.pexels.com https://selorg-product-images.s3.ap-south-1.amazonaws.com https://maps.gstatic.com https://maps.googleapis.com https://*.google.com https://*.googleapis.com https://*.gstatic.com https://*.ggpht.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
+    // flagcdn.com serves the country icons on the phone login picker. This
+    // policy is production-only, so those icons load on localhost and are
+    // blocked on the live host unless the CDN is listed here.
+    "img-src 'self' data: blob: https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://cdn.selorg.com https://d28izrv1rzt34w.cloudfront.net https://images.pexels.com https://flagcdn.com https://selorg-product-images.s3.ap-south-1.amazonaws.com https://maps.gstatic.com https://maps.googleapis.com https://*.google.com https://*.googleapis.com https://*.gstatic.com https://*.ggpht.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
     "font-src 'self' data: https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://fonts.gstatic.com",
     `connect-src 'self' ${apiOrigin} ${apiWs} https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://maps.googleapis.com https://maps.gstatic.com`,
     "frame-src 'self' https://www.paynimo.com https://*.paynimo.com https://*.worldline.com https://www.google.com https://maps.google.com https://www.youtube-nocookie.com https://www.youtube.com",

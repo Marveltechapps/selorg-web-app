@@ -150,7 +150,7 @@ export function DeliveryEtaCard() {
         </span>
         {store?.name ? (
           <span className="flex items-center gap-1">
-            <Store size={12} /> {store.name}
+            <Store size={12} /> {store.areaName ? `${store.name} · ${store.areaName}` : store.name}
           </span>
         ) : null}
         {address ? (
