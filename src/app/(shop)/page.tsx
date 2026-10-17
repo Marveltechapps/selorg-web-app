@@ -32,8 +32,7 @@ async function resolveSections(): Promise<{ sections: ResolvedHomeSection[]; loa
   const resolved = await Promise.all(
     home.sectionDefinitions.map(async (def): Promise<ResolvedHomeSection | null> => {
       // Drop the CMS categories rail — sidebar / mobile strip cover browsing.
-      // Also hide the Moringa home promo banner.
-      if (def.key === "categories" || /moringa/i.test(def.key) || /moringa/i.test(def.label || "")) {
+      if (def.key === "categories" || def.type === "super_category") {
         return null;
       }
 

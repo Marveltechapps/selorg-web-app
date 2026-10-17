@@ -35,6 +35,14 @@ export interface HomeBanner {
   /** Some CMS / mastersheet rows only populate bannerImageUrl — treat as imageUrl fallback. */
   bannerImageUrl?: string;
   videoUrl?: string;
+  /** Set in the media library: auto play, click to play, or hover to play. */
+  videoPlayback?: {
+    mode: "autoplay" | "click" | "hover";
+    muted: boolean;
+    loop: boolean;
+    controls: boolean;
+    playsInline: boolean;
+  };
   link?: string;
   redirectType?: string;
   redirectValue?: string;

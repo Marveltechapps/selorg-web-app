@@ -4,6 +4,7 @@ const sub = (category: string, subcategory: string) => `/category/${category}/su
 
 /** Fallback targets for CMS banners saved without a redirect (`redirectType: "none"`). */
 const BY_BANNER_ID: Record<string, string> = {
+  "Ban-052": "/search?q=Moringa",
   "Ban-053": sub("dry-fruits-seeds", "dry-fruits-nuts"),
   "Ban-054": sub("dry-powder-mix", "fruits-mix"),
   "Ban-055": sub("millet-mandi", "millet-noodles-pasta"),
@@ -14,6 +15,7 @@ const BY_BANNER_ID: Record<string, string> = {
 
 /** Builder-created banners have no bannerId, so match on the uploaded image file. */
 const BY_IMAGE_FILE: Record<string, string> = {
+  "1792066451016-747b156b.webp": "/search?q=Moringa",
   "1790663887198-b4f91e56.webp": sub("vegetables", "native-vegetables"),
   "1790665594489-406ec1bb.webp": sub("groceries-kitchen", "honey"),
   "1790667036299-8a0a237e.webp": sub("fruits", "premium-fruits"),
@@ -23,7 +25,9 @@ const BY_IMAGE_FILE: Record<string, string> = {
 };
 
 const BY_TITLE: Record<string, string> = {
-  "hero banner": sub("vegetables", "native-vegetables"),
+  "hero banner": sub("fruits", "highly-nutritious-fruits"),
+  "moringa banner": "/search?q=Moringa",
+  moringa: "/search?q=Moringa",
   "honey banner": sub("groceries-kitchen", "honey"),
   "tini tummies": sub("dry-fruits-seeds", "dry-fruits-nuts"),
   "toddler treats": sub("millet-mandi", "millet-noodles-pasta"),

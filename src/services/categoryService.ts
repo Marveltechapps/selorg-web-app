@@ -28,6 +28,13 @@ interface BackendSubcategoryRow {
   bannerId?: string | null;
   bannerVideo?: string | null;
   youtubeUrl?: string | null;
+  videoPlayback?: {
+    mode: "autoplay" | "click" | "hover";
+    muted: boolean;
+    loop: boolean;
+    controls: boolean;
+    playsInline: boolean;
+  } | null;
   productCount?: number;
 }
 
@@ -104,6 +111,13 @@ export interface CategorySubcategory {
   bannerId?: string;
   bannerVideo?: string;
   youtubeUrl?: string;
+  videoPlayback?: {
+    mode: "autoplay" | "click" | "hover";
+    muted: boolean;
+    loop: boolean;
+    controls: boolean;
+    playsInline: boolean;
+  };
 }
 
 export interface CategoryFilterCounts {
@@ -178,6 +192,7 @@ export const categoryService = {
         bannerId: s.bannerId || undefined,
         bannerVideo: s.bannerVideo || undefined,
         youtubeUrl: s.youtubeUrl || undefined,
+        videoPlayback: s.videoPlayback || undefined,
       })),
       products,
       pagination: result.pagination,
