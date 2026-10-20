@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Maximize2, Minimize2, Minus, Play, X } from "lucide-react";
+import { Maximize2, Minimize2, Minus, Play, Volume2, VolumeX, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { getYouTubeId, youTubeEmbedUrl } from "@/lib/youtube";
 
@@ -97,11 +97,44 @@ export function BannerVideoButton({
   }, [source, size]);
 
   const mode = playback?.mode ?? "click";
+  const savedMuted = playback?.muted !== false;
+  const [silent, setSilent] = useState(savedMuted);
   const videoRef = useRef<HTMLVideoElement>(null);
   const videoIsYouTube = Boolean(getYouTubeId(videoUrl));
   const youtubeId = getYouTubeId(youtubeUrl) || (videoIsYouTube ? getYouTubeId(videoUrl) : null);
   const ownUrl = videoUrl && /^https?:\/\//i.test(videoUrl) && !videoIsYouTube ? videoUrl : null;
   const youtubeHref = (youtubeUrl || (videoIsYouTube ? videoUrl : "") || "").trim();
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || mode !== "autoplay" || !ownUrl) return;
+    let cancelled = false;
+    setSilent(savedMuted);
+    video.muted = savedMuted;
+    void video.play().catch((error: unknown) => {
+      if (cancelled || savedMuted) return;
+      if (!(error instanceof DOMException) || error.name !== "NotAllowedError") return;
+      video.muted = true;
+      setSilent(true);
+      void video.play().catch(() => undefined);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, savedMuted, ownUrl]);
+
+  function toggleSound(event: React.MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    const video = videoRef.current;
+    if (!video) return;
+    const nextSilent = !video.muted;
+    video.muted = nextSilent;
+    video.volume = 1;
+    setSilent(nextSilent);
+    if (!nextSilent) void video.play();
+  }
+
   if (!youtubeId && !ownUrl) return null;
 
   function open(next: Source) {
@@ -235,7 +268,7 @@ export function BannerVideoButton({
                 <video
                   ref={videoRef}
                   src={ownUrl}
-                  muted={mode === "autoplay" || playback?.muted !== false}
+                  muted={silent}
                   loop={playback?.loop !== false}
                   playsInline={playback?.playsInline !== false}
                   autoPlay={mode === "autoplay"}
@@ -261,6 +294,17 @@ export function BannerVideoButton({
                   )}
                 </button>
               )}
+              {mode === "autoplay" && !savedMuted ? (
+                <button
+                  type="button"
+                  onClick={toggleSound}
+                  aria-label={silent ? "Unmute video" : "Mute video"}
+                  className="absolute bottom-2 right-2 z-[3] flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-bold text-white"
+                >
+                  {silent ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                  {silent ? "Unmute" : "Sound on"}
+                </button>
+              ) : null}
             </div>
           </div>
         ) : null}
