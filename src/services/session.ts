@@ -9,7 +9,7 @@
  * HttpOnly. The token therefore lives in a first-party cookie (Path=/,
  * SameSite=Lax, Secure on https) and is not written to localStorage.
  *
- * Max-Age is 7 days, matching the access JWT. There is no refresh token, so
+ * Max-Age is 7 days, matching auth.service ACCESS_EXPIRES_SECONDS. There is no refresh token, so
  * any XSS can read a token that stays valid for that whole window. Logout
  * calls /auth/logout best-effort; unless the API denylists the JWT, a stolen
  * token remains valid after the cookie is cleared. Content-Security-Policy
