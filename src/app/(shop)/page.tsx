@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { SERVING_STORE_COOKIE } from "@/lib/servingStore";
 import { homeService } from "@/services/homeService";
 import type { HomeBanner, HomeCategory, HomeLifestyleItem } from "@/services/homeService";
 import { PromoStrip, TrustGrid } from "@/components/home/PromoStrip";
@@ -26,6 +28,7 @@ export const dynamic = "force-dynamic";
  * mobile nav — the home "Shop by Category" rail is intentionally omitted.
  */
 async function resolveSections(): Promise<{ sections: ResolvedHomeSection[]; loaded: boolean }> {
+  const storeId = (await cookies()).get(SERVING_STORE_COOKIE)?.value;
   const home = await homeService.getHome();
   if (!home) return { sections: [], loaded: false };
 
@@ -75,7 +78,7 @@ async function resolveSections(): Promise<{ sections: ResolvedHomeSection[]; loa
 
       // No inline payload → treat as a product carousel (collections_* / legacy HomeSection).
       try {
-        const productSection = await homeService.getSectionProducts(def.key);
+        const productSection = await homeService.getSectionProducts(def.key, { storeId });
         if (!productSection) return null; // genuine 404 — not a product section
         return {
           key: def.key,
