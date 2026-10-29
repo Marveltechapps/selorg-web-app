@@ -101,6 +101,7 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
       "order.handed_over",
       "order.rider_accepted",
       "order.out_for_delivery",
+      "order.arrived",
       "order.delivered",
       "order.cancelled",
     ];

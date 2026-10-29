@@ -694,6 +694,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         "order.handed_over",
         "order.rider_accepted",
         "order.out_for_delivery",
+        "order.arrived",
         "order.delivered",
         "order.cancelled",
       ] as const;
