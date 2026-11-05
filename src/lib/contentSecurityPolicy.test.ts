@@ -13,5 +13,27 @@ describe("contentSecurityPolicy", () => {
     );
     expect(policy).not.toMatch(/frame-src 'self' https:(?:;|\s|$)/);
     expect(policy).not.toContain("script-src 'self' https:");
+    expect(policy).not.toContain("router.project-osrm.org");
+    expect(policy).not.toContain("api.postalpincode.in");
+    expect(policy).not.toMatch(/connect-src[^;]*\s\*/);
+    expect(policy).toContain("https://maps.googleapis.com");
+    expect(policy).toContain("'nonce-abc'");
+  });
+
+  it("keeps browser fetches on the API origin instead of public demo services", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const files = [
+      "src/components/orders/GoogleDeliveryMap.tsx",
+      "src/services/locationService.ts",
+    ];
+    for (const file of files) {
+      const source = readFileSync(resolve(process.cwd(), file), "utf8");
+      expect(source).not.toContain("router.project-osrm.org");
+      expect(source).not.toContain("api.postalpincode.in");
+    }
+    const location = readFileSync(resolve(process.cwd(), "src/services/locationService.ts"), "utf8");
+    expect(location).toContain("/locations/pincode/");
+    expect(location).toContain("/locations/driving-route");
   });
 });

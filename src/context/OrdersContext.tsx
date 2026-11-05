@@ -275,6 +275,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     statusEvents: readonly string[];
   } | null>(null);
   const ordersRef = useRef(orders);
+  const cancelInFlight = useRef(new Set<string>());
   useEffect(() => {
     ordersRef.current = orders;
   }, [orders]);
@@ -502,47 +503,55 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         showToast("Please select a reason to cancel");
         throw new Error("Please select a reason to cancel");
       }
+      if (cancelInFlight.current.has(orderId)) {
+        throw new Error("Cancellation is already in progress");
+      }
+      cancelInFlight.current.add(orderId);
       let snapshot: Order | undefined;
-      setOrders((prev) => {
-        snapshot = prev.find((o) => o.id === orderId);
-        return prev.map((o) =>
-          o.id === orderId ? { ...o, status: "Cancelled" as const, statusIndex: -1 } : o,
-        );
-      });
-      setActiveOrder((prev) => (prev?.id === orderId ? null : prev));
       try {
-        if (!getToken()) {
-          throw new Error("Please sign in to cancel this order");
-        }
-        await orderService.cancelOrder(orderId, {
-          reason: trimmed,
-          refundMethod: refund?.method,
-          bankAccount: refund?.bankAccount,
+        setOrders((prev) => {
+          snapshot = prev.find((o) => o.id === orderId);
+          return prev.map((o) =>
+            o.id === orderId ? { ...o, status: "Cancelled" as const, statusIndex: -1 } : o,
+          );
         });
-        showToast(
-          refund?.method === "wallet"
-            ? "Order cancelled. The Selorg Wallet refund is waiting to be credited from the dashboard."
-            : refund?.method === "bank_transfer"
-              ? "Order cancelled. Worldline will refund the bank, UPI, or card you paid with once the dashboard sends it."
-              : "Order cancelled",
-        );
-      } catch (err) {
-        const message =
-          err instanceof ApiError
-            ? err.message
-            : err instanceof Error
-              ? err.message
-              : "Could not cancel order";
-        showToast(message);
-        if (snapshot) {
-          const restored = snapshot;
-          setOrders((prev) => prev.map((o) => (o.id === orderId ? restored : o)));
-          if (isLiveTrackableOrder(restored)) {
-            setActiveOrder((prev) => prev ?? restored);
+        setActiveOrder((prev) => (prev?.id === orderId ? null : prev));
+        try {
+          if (!getToken()) {
+            throw new Error("Please sign in to cancel this order");
           }
+          await orderService.cancelOrder(orderId, {
+            reason: trimmed,
+            refundMethod: refund?.method,
+            bankAccount: refund?.bankAccount,
+          });
+          showToast(
+            refund?.method === "wallet"
+              ? "Order cancelled. The Selorg Wallet refund is waiting to be credited from the dashboard."
+              : refund?.method === "bank_transfer"
+                ? "Order cancelled. Worldline will refund the bank, UPI, or card you paid with once the dashboard sends it."
+                : "Order cancelled",
+          );
+        } catch (err) {
+          const message =
+            err instanceof ApiError
+              ? err.message
+              : err instanceof Error
+                ? err.message
+                : "Could not cancel order";
+          showToast(message);
+          if (snapshot) {
+            const restored = snapshot;
+            setOrders((prev) => prev.map((o) => (o.id === orderId ? restored : o)));
+            if (isLiveTrackableOrder(restored)) {
+              setActiveOrder((prev) => prev ?? restored);
+            }
+          }
+          void refreshActiveOrder();
+          throw err instanceof Error ? err : new Error(message);
         }
-        void refreshActiveOrder();
-        throw err instanceof Error ? err : new Error(message);
+      } finally {
+        cancelInFlight.current.delete(orderId);
       }
     },
     [refreshActiveOrder, showToast],

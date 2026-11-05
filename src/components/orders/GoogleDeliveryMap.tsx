@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DeliveryRouteMap } from "@/components/orders/DeliveryRouteMap";
+import { fetchDrivingRoute } from "@/services/locationService";
 
 export interface MapCoord {
   latitude: number;
@@ -126,22 +127,6 @@ function routePath(from: LatLng, to: LatLng): LatLng[] {
   };
   const bend2 = { lat: bend.lat, lng: to.lng };
   return [from, bend, bend2, to];
-}
-
-async function drivingRoute(from: LatLng, to: LatLng): Promise<LatLng[] | null> {
-  try {
-    const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      routes?: Array<{ geometry?: { coordinates?: Array<[number, number]> } }>;
-    };
-    const coords = data.routes?.[0]?.geometry?.coordinates;
-    if (!coords?.length) return null;
-    return coords.map(([lng, lat]) => ({ lat, lng }));
-  } catch {
-    return null;
-  }
 }
 
 function pointAlong(path: LatLng[], t: number): LatLng {
@@ -321,7 +306,7 @@ export function GoogleDeliveryMap({
                 applyRoad(overview.map((point) => ({ lat: point.lat(), lng: point.lng() })));
                 return;
               }
-              void drivingRoute(hub!, drop!).then((path) => {
+              void fetchDrivingRoute(hub!, drop!).then((path) => {
                 if (path) applyRoad(path);
               });
             },

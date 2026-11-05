@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useOrders } from "@/context/OrdersContext";
 import { useUI } from "@/context/UIContext";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
+import { cancellationNotice, isCancelAllowed, type CancelCheckStatus, type CancelEligibility } from "@/lib/cancellation";
 import { formatOrderRef } from "@/lib/orders";
+import { orderService } from "@/services/orderService";
 import type { Order } from "@/types";
 
 /** Same catalogue as the customer mobile CancelOrderSheet. */
@@ -66,6 +68,9 @@ export function CancelOrderModal() {
   const [bankName, setBankName] = useState("");
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const [cancelStatus, setCancelStatus] = useState<CancelCheckStatus>("idle");
+  const [eligibility, setEligibility] = useState<CancelEligibility | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -79,8 +84,31 @@ export function CancelOrderModal() {
       setBankName("");
       setFormError("");
       setSubmitting(false);
+      submittingRef.current = false;
+      setCancelStatus("idle");
+      setEligibility(null);
+      return;
     }
-  }, [open]);
+    if (!orderId) return;
+    let cancelled = false;
+    setCancelStatus("loading");
+    setEligibility(null);
+    void orderService
+      .getCancelEligibility(orderId)
+      .then((next) => {
+        if (cancelled) return;
+        setEligibility(next);
+        setCancelStatus("ready");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setEligibility(null);
+        setCancelStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, orderId]);
 
   if (!open) return null;
 
@@ -99,7 +127,8 @@ export function CancelOrderModal() {
   })();
 
   const handleConfirm = async () => {
-    if (!reason || submitting) return;
+    if (!reason || submittingRef.current) return;
+    if (cancelStatus !== "ready" || !isCancelAllowed(eligibility)) return;
     if (chooseRefund && step === "reason") {
       if (refundOptions.length === 1) setRefundMethod(refundOptions[0] ?? null);
       setStep("refund");
@@ -114,6 +143,7 @@ export function CancelOrderModal() {
       return;
     }
     setFormError("");
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       await cancelOrder(
@@ -138,9 +168,12 @@ export function CancelOrderModal() {
     } catch {
       // Toast + rollback live in OrdersContext.cancelOrder
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
+
+  const confirmDisabled = !reason || submitting || cancelStatus !== "ready" || !isCancelAllowed(eligibility);
 
   return (
     <Modal
@@ -168,7 +201,7 @@ export function CancelOrderModal() {
                 event.stopPropagation();
                 void handleConfirm();
               }}
-              disabled={!reason || submitting}
+              disabled={confirmDisabled}
               className="flex-1 border-warn bg-warn text-white hover:bg-warn/90 disabled:cursor-not-allowed disabled:border-transparent disabled:opacity-40"
             >
               {submitting ? "Cancelling…" : step === "reason" && chooseRefund ? "Continue" : "Confirm cancel"}
@@ -184,11 +217,14 @@ export function CancelOrderModal() {
       {step === "reason" ? (
         <>
           <div className="mb-4 rounded-[13px] bg-accent-tint px-3.5 py-3 text-[12.5px] font-semibold leading-snug text-accent-dark">
-            {walletOnly
-              ? "The rider has not picked this order. You paid with Selorg Wallet, so the refund goes back to your wallet."
-              : chooseRefund
-                ? "The rider has not picked this order. You can cancel it and choose a Selorg Wallet refund or an account refund."
-                : "You're within the free-cancellation window."}
+            {cancellationNotice(eligibility, cancelStatus)}
+            {cancelStatus === "ready" && isCancelAllowed(eligibility) ? (
+              walletOnly
+                ? " You paid with Selorg Wallet, so the refund goes back to your wallet."
+                : chooseRefund
+                  ? " You can choose a Selorg Wallet refund or an account refund."
+                  : ""
+            ) : null}
           </div>
 
           <p className="mb-3 text-sm font-extrabold">Why are you cancelling?</p>

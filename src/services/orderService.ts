@@ -1,4 +1,5 @@
 import { apiGet, apiPost } from "./api";
+import type { CancelEligibility } from "@/lib/cancellation";
 
 // ── Types (aligned with selorg-service orders.service formatOrderForApp) ─────
 
@@ -123,7 +124,7 @@ export interface OrderTrackingResult {
 export interface DeliveryChatMessage {
   messageId: string;
   orderId: string;
-  senderType: "rider" | "customer";
+  senderType: "rider" | "customer" | "admin";
   senderId: string;
   body: string;
   createdAt: string;
@@ -174,6 +175,10 @@ export const orderService = {
 
   async getOrderById(id: string): Promise<ApiOrder> {
     return apiGet<ApiOrder>(`/orders/${id}`);
+  },
+
+  async getCancelEligibility(id: string): Promise<CancelEligibility> {
+    return apiGet<CancelEligibility>(`/orders/${encodeURIComponent(id)}/can-cancel`);
   },
 
   async createOrder(input: CreateOrderInput, opts?: { idempotencyKey?: string }): Promise<ApiOrder> {

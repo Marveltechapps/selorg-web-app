@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Order } from "@/types";
 
 const cancelOrder = vi.fn();
 const closeModal = vi.fn();
+const getCancelEligibility = vi.fn();
 
 const baseOrder: Order = {
   id: "ord-1",
@@ -39,6 +40,12 @@ vi.mock("@/context/OrdersContext", () => ({
   }),
 }));
 
+vi.mock("@/services/orderService", () => ({
+  orderService: {
+    getCancelEligibility: (...args: unknown[]) => getCancelEligibility(...args),
+  },
+}));
+
 import { CancelOrderModal, refundOptionsFor } from "@/components/orders/CancelOrderModal";
 
 function openRefundStep() {
@@ -46,16 +53,32 @@ function openRefundStep() {
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 }
 
+async function allowFreeCancel() {
+  getCancelEligibility.mockResolvedValue({
+    allowed: true,
+    canCancel: true,
+    cancellationFee: 0,
+    isPastFreeWindow: false,
+  });
+}
+
 describe("CancelOrderModal refund confirm", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   beforeEach(() => {
     cancelOrder.mockReset();
     closeModal.mockReset();
+    getCancelEligibility.mockReset();
     currentOrder = baseOrder;
+    void allowFreeCancel();
   });
 
   it("cancels after Selorg Wallet is selected", async () => {
     cancelOrder.mockResolvedValueOnce(undefined);
     render(<CancelOrderModal />);
+    expect(await screen.findByText(/cancel this order for free/i)).toBeInTheDocument();
     openRefundStep();
     fireEvent.click(screen.getByRole("radio", { name: /Selorg Wallet/ }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm cancel" }));
@@ -65,8 +88,9 @@ describe("CancelOrderModal refund confirm", () => {
     });
   });
 
-  it("shows a bank error instead of ignoring Confirm cancel", () => {
+  it("shows a bank error instead of ignoring Confirm cancel", async () => {
     render(<CancelOrderModal />);
+    expect(await screen.findByText(/cancel this order for free/i)).toBeInTheDocument();
     openRefundStep();
     fireEvent.click(screen.getByRole("radio", { name: /Account refund/ }));
     const confirm = screen.getByRole("button", { name: "Confirm cancel" });
@@ -76,10 +100,11 @@ describe("CancelOrderModal refund confirm", () => {
     expect(cancelOrder).not.toHaveBeenCalled();
   });
 
-  it("offers only the wallet refund for a Selorg Wallet order", () => {
+  it("offers only the wallet refund for a Selorg Wallet order", async () => {
     cancelOrder.mockResolvedValueOnce(undefined);
     currentOrder = { ...baseOrder, payment: "Selorg Wallet", paymentType: "wallet", onlineAmount: 0 };
     render(<CancelOrderModal />);
+    expect(await screen.findByText(/cancel this order for free/i)).toBeInTheDocument();
     openRefundStep();
     expect(screen.queryByRole("radio", { name: /Account refund/ })).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Selorg Wallet/ })).toHaveAttribute("aria-checked", "true");
@@ -88,6 +113,43 @@ describe("CancelOrderModal refund confirm", () => {
       method: "wallet",
       bankAccount: undefined,
     });
+  });
+
+  it("shows a fee before confirmation and blocks a refused or failed check", async () => {
+    getCancelEligibility.mockResolvedValueOnce({
+      allowed: true,
+      cancellationFee: 15,
+      isPastFreeWindow: true,
+    });
+    const { unmount } = render(<CancelOrderModal />);
+    expect(await screen.findByText(/₹15\.00/)).toBeInTheDocument();
+    unmount();
+
+    getCancelEligibility.mockResolvedValueOnce({ allowed: false, reason: "Daily cancellation limit reached" });
+    const refused = render(<CancelOrderModal />);
+    expect(await screen.findByText("Daily cancellation limit reached")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Ordered by mistake" }));
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    refused.unmount();
+
+    getCancelEligibility.mockRejectedValueOnce(new Error("offline"));
+    render(<CancelOrderModal />);
+    expect(await screen.findByText(/stays unavailable/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Ordered by mistake" }));
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(cancelOrder).not.toHaveBeenCalled();
+  });
+
+  it("sends only one cancellation when confirm is clicked twice", async () => {
+    cancelOrder.mockResolvedValueOnce(undefined);
+    currentOrder = { ...baseOrder, payment: "Cash on Delivery", paymentType: "cash", onlineAmount: 0 };
+    render(<CancelOrderModal />);
+    expect(await screen.findByText(/cancel this order for free/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Ordered by mistake" }));
+    const confirm = screen.getByRole("button", { name: "Confirm cancel" });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(cancelOrder).toHaveBeenCalledTimes(1);
   });
 });
 

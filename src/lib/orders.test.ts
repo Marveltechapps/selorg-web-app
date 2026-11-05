@@ -41,16 +41,16 @@ describe("isLiveTrackableOrder", () => {
 });
 
 describe("decorateOrder", () => {
-  it("allows cancellation only before the rider picks up (statusIndex 0-1)", () => {
-    for (const statusIndex of [0, 1]) {
-      expect(decorateOrder(makeOrder({ statusIndex })).canCancel).toBe(true);
+  it("does not allow cancellation from status alone", () => {
+    for (const statusIndex of [0, 1, 2, 3, 4]) {
+      expect(decorateOrder(makeOrder({ statusIndex })).canCancel).toBe(false);
     }
   });
 
-  it("disallows cancellation once the rider has picked up, or later", () => {
-    for (const statusIndex of [2, 3, 4]) {
-      expect(decorateOrder(makeOrder({ statusIndex })).canCancel).toBe(false);
-    }
+  it("allows cancellation only when the server says the order is eligible", () => {
+    expect(decorateOrder(makeOrder({ statusIndex: 2 }), { allowed: true }).canCancel).toBe(true);
+    expect(decorateOrder(makeOrder({ statusIndex: 0 }), { allowed: false, reason: "Daily cancellation limit reached" }).canCancel).toBe(false);
+    expect(decorateOrder(makeOrder({ status: "Cancelled", statusIndex: -1 }), { allowed: true }).canCancel).toBe(false);
   });
 
   it("marks a cancelled order as non-cancellable with no active/done timeline steps", () => {
