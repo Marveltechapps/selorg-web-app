@@ -25,6 +25,11 @@ function formatDay(d: Date): string {
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
 
+function storeAreaLabel(store: { name: string; areaName?: string | null }): string {
+  const area = store.areaName?.trim();
+  return area ? `${store.name} · ${area}` : store.name;
+}
+
 function parsePromiseRange(promiseText?: string | null): [number, number] | null {
   const m = promiseText?.match(/(\d+)\s*[-–]\s*(\d+)/);
   const loText = m?.[1];
@@ -150,7 +155,7 @@ export function DeliveryEtaCard() {
         </span>
         {store?.name ? (
           <span className="flex items-center gap-1">
-            <Store size={12} /> {store.areaName ? `${store.name} · ${store.areaName}` : store.name}
+            <Store size={12} /> {storeAreaLabel(store)}
           </span>
         ) : null}
         {address ? (
