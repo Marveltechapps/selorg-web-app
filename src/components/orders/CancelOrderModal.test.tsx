@@ -84,20 +84,19 @@ describe("CancelOrderModal refund confirm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm cancel" }));
     expect(cancelOrder).toHaveBeenCalledWith("ord-1", "Ordered by mistake", {
       method: "wallet",
-      bankAccount: undefined,
     });
   });
 
-  it("shows a bank error instead of ignoring Confirm cancel", async () => {
+  it("sends an original-payment refund without asking for a bank account", async () => {
+    cancelOrder.mockResolvedValueOnce(undefined);
     render(<CancelOrderModal />);
     expect(await screen.findByText(/cancel this order for free/i)).toBeInTheDocument();
     openRefundStep();
     fireEvent.click(screen.getByRole("radio", { name: /Account refund/ }));
-    const confirm = screen.getByRole("button", { name: "Confirm cancel" });
-    expect(confirm).toBeEnabled();
-    fireEvent.click(confirm);
-    expect(screen.getByText("Enter the account holder name")).toBeInTheDocument();
-    expect(cancelOrder).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm cancel" }));
+    expect(cancelOrder).toHaveBeenCalledWith("ord-1", "Ordered by mistake", {
+      method: "original_payment",
+    });
   });
 
   it("offers only the wallet refund for a Selorg Wallet order", async () => {
@@ -111,7 +110,6 @@ describe("CancelOrderModal refund confirm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm cancel" }));
     expect(cancelOrder).toHaveBeenCalledWith("ord-1", "Ordered by mistake", {
       method: "wallet",
-      bankAccount: undefined,
     });
   });
 
@@ -155,11 +153,11 @@ describe("CancelOrderModal refund confirm", () => {
 
 describe("refundOptionsFor", () => {
   it.each([
-    ["UPI", "upi", 100, ["wallet", "bank_transfer"]],
-    ["Credit/Debit Card", "card", 100, ["wallet", "bank_transfer"]],
-    ["Net Banking", "digital", 100, ["wallet", "bank_transfer"]],
+    ["UPI", "upi", 100, ["wallet", "original_payment"]],
+    ["Credit/Debit Card", "card", 100, ["wallet", "original_payment"]],
+    ["Net Banking", "digital", 100, ["wallet", "original_payment"]],
     ["Selorg Wallet", "wallet", 0, ["wallet"]],
-    ["Selorg Wallet (₹40)\nPhonePe UPI (₹60)", "wallet", 60, ["wallet", "bank_transfer"]],
+    ["Selorg Wallet (₹40)\nPhonePe UPI (₹60)", "wallet", 60, ["wallet", "original_payment"]],
     ["Cash on Delivery", "cash", 0, []],
   ] as const)("%s → %j", (payment, paymentType, onlineAmount, expected) => {
     expect(refundOptionsFor({ ...baseOrder, payment, paymentType, onlineAmount })).toEqual(expected);

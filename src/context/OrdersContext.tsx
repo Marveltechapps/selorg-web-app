@@ -227,7 +227,7 @@ interface OrdersContextValue {
     orderId: string,
     reason?: string,
     refund?: {
-      method: "wallet" | "bank_transfer";
+      method: "wallet" | "original_payment" | "bank_transfer";
       bankAccount?: { accountHolder: string; accountNumber: string; ifsc: string; bankName: string };
     },
   ) => Promise<void>;
@@ -255,7 +255,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const { addresses, selectedAddr } = useAddresses();
   const { profile } = useAuth();
   const { refreshWallet, clearWalletCheckoutFlag } = useWallet();
-  const { paymentMethod, slot, receiver } = useCheckout();
+  const { paymentMethod, slot, receiver, deliveryTip } = useCheckout();
   const { resetToken } = useAccountReset();
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -432,6 +432,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
             deliveryNotes: receiver.note.trim() || undefined,
             deliverySlotOptionId: slot || "now",
             deliveryMode: slot && slot !== "now" ? "scheduled" : "express",
+            deliveryTip: deliveryTip > 0 ? deliveryTip : undefined,
           },
           { idempotencyKey: placeIdempotencyKeyRef.current },
         );
@@ -485,6 +486,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       refreshWallet,
       selectedAddr,
       slot,
+      deliveryTip,
       totals,
     ],
   );
@@ -494,7 +496,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       orderId: string,
       reason?: string,
       refund?: {
-        method: "wallet" | "bank_transfer";
+        method: "wallet" | "original_payment" | "bank_transfer";
         bankAccount?: { accountHolder: string; accountNumber: string; ifsc: string; bankName: string };
       },
     ) => {
@@ -527,9 +529,9 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
           });
           showToast(
             refund?.method === "wallet"
-              ? "Order cancelled. The Selorg Wallet refund is waiting to be credited from the dashboard."
-              : refund?.method === "bank_transfer"
-                ? "Order cancelled. Worldline will refund the bank, UPI, or card you paid with once the dashboard sends it."
+              ? "Order cancelled. The refund is in your Selorg Wallet."
+              : refund?.method === "original_payment" || refund?.method === "bank_transfer"
+                ? "Order cancelled. Worldline is refunding the UPI, card, or net-banking payment."
                 : "Order cancelled",
           );
         } catch (err) {

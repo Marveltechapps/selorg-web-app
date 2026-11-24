@@ -193,7 +193,7 @@ export const orderService = {
     id: string,
     payload?: {
       reason?: string;
-      refundMethod?: "wallet" | "bank_transfer";
+      refundMethod?: "wallet" | "bank_transfer" | "original_payment";
       bankAccount?: { accountHolder: string; accountNumber: string; ifsc: string; bankName: string };
     },
   ): Promise<void> {
