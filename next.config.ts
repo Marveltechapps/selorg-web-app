@@ -35,6 +35,9 @@ const nextConfig: NextConfig = {
   // Produces .next/standalone (minimal server.js + traced deps) for the Docker runner stage.
   output: "standalone",
   allowedDevOrigins,
+  experimental: {
+    agentUpgrade: "security",
+  },
   images: {
     remotePatterns: [
       {
