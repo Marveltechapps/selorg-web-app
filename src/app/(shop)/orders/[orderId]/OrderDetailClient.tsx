@@ -9,6 +9,7 @@ import { ArrowLeft, Download, MapPin, Receipt, ShieldCheck, Thermometer } from "
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useOrders } from "@/context/OrdersContext";
 import { decorateOrder, formatOrderRef } from "@/lib/orders";
+import { useCancelEligibility } from "@/hooks/useCancelEligibility";
 import { formatMoney } from "@/lib/money";
 import { productDisplayName } from "@/lib/products";
 import { orderService } from "@/services/orderService";
@@ -66,7 +67,8 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
     rateOrder,
   } = useOrders();
   const order = getOrder(orderId);
-  const decorated = order ? decorateOrder(order) : null;
+  const cancelCheck = useCancelEligibility(order?.id, order?.status);
+  const decorated = order ? decorateOrder(order, cancelCheck.eligibility) : null;
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const chatFromQuery = useRef(false);
@@ -101,6 +103,7 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
       "order.handed_over",
       "order.rider_accepted",
       "order.out_for_delivery",
+      "order.arrived",
       "order.delivered",
       "order.cancelled",
     ];
@@ -281,6 +284,11 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
               >
                 Cancel order
               </Button>
+            ) : null}
+            {cancelCheck.status === "error" ? (
+              <p className="w-full text-[12px] font-semibold text-muted">
+                Cancellation can&apos;t be confirmed right now, so it stays unavailable.
+              </p>
             ) : null}
           </div>
         </div>

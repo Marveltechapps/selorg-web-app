@@ -45,6 +45,8 @@ interface CheckoutContextValue {
   pollPaymentStatus: (orderId: string) => Promise<"paid" | "pending" | "failed">;
   /** Set when Paynimo finishes in-page (card Next must not leave for the API host). */
   clientGatewayStatus: "paid" | "failed" | "cancelled" | null;
+  deliveryTip: number;
+  setDeliveryTip: (amount: number) => void;
 }
 
 const CheckoutContext = createContext<CheckoutContextValue | null>(null);
@@ -58,6 +60,14 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   const [payTxn, setPayTxn] = useState("");
   const [pendingGatewayTxnId, setPendingGatewayTxnId] = useState<string | null>(null);
   const [clientGatewayStatus, setClientGatewayStatus] = useState<"paid" | "failed" | "cancelled" | null>(null);
+  const [deliveryTip, setDeliveryTipState] = useState(0);
+  const setDeliveryTip = useCallback((amount: number) => {
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setDeliveryTipState(0);
+      return;
+    }
+    setDeliveryTipState(Math.min(500, Math.round(amount)));
+  }, []);
 
   const setReceiverField = useCallback((field: keyof ReceiverInfo, value: string) => {
     setReceiver((s) => ({ ...s, [field]: value }));
@@ -235,6 +245,8 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
         abortGatewayPayment,
         pollPaymentStatus,
         clientGatewayStatus,
+        deliveryTip,
+        setDeliveryTip,
       }}
     >
       {children}

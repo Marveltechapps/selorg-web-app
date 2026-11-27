@@ -1,4 +1,5 @@
 import { apiGet } from "./api";
+import { withStoreId } from "@/lib/servingStore";
 import type { Category, Product } from "@/types";
 import { toProduct, type BackendProductCard } from "./productAdapters";
 
@@ -28,6 +29,13 @@ interface BackendSubcategoryRow {
   bannerId?: string | null;
   bannerVideo?: string | null;
   youtubeUrl?: string | null;
+  videoPlayback?: {
+    mode: "autoplay" | "click" | "hover";
+    muted: boolean;
+    loop: boolean;
+    controls: boolean;
+    playsInline: boolean;
+  } | null;
   productCount?: number;
 }
 
@@ -91,6 +99,7 @@ export interface CategoryProductsParams {
   limit?: number;
   inStock?: boolean;
   subcategory?: string;
+  storeId?: string | null;
 }
 
 export interface CategorySubcategory {
@@ -104,6 +113,13 @@ export interface CategorySubcategory {
   bannerId?: string;
   bannerVideo?: string;
   youtubeUrl?: string;
+  videoPlayback?: {
+    mode: "autoplay" | "click" | "hover";
+    muted: boolean;
+    loop: boolean;
+    controls: boolean;
+    playsInline: boolean;
+  };
 }
 
 export interface CategoryFilterCounts {
@@ -139,7 +155,7 @@ export const categoryService = {
     const qs = query.toString();
 
     const result = await apiGet<CategorySlugProductsResponse>(
-      `/categories/${encodeURIComponent(slug)}/products${qs ? `?${qs}` : ""}`,
+      withStoreId(`/categories/${encodeURIComponent(slug)}/products${qs ? `?${qs}` : ""}`, params.storeId),
     );
 
     // This endpoint's product cards now carry subcategoryName when known.
@@ -178,6 +194,7 @@ export const categoryService = {
         bannerId: s.bannerId || undefined,
         bannerVideo: s.bannerVideo || undefined,
         youtubeUrl: s.youtubeUrl || undefined,
+        videoPlayback: s.videoPlayback || undefined,
       })),
       products,
       pagination: result.pagination,
@@ -188,7 +205,7 @@ export const categoryService = {
   /** GET /categories/:id — detail view (used when only a Mongo id is known, e.g. deep link). */
   async getById(id: string): Promise<{ category: Category; products: Product[] } | undefined> {
     try {
-      const result = await apiGet<CategoryIdDetailResponse>(`/categories/${id}`);
+      const result = await apiGet<CategoryIdDetailResponse>(withStoreId(`/categories/${id}`));
       if (!result?.category) return undefined;
       return {
         category: {

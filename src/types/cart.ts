@@ -32,4 +32,6 @@ export interface CartTotals {
   belowFree: boolean;
   amtToFree: number;
   freeDeliveryThreshold: number;
+  /** Optional rider tip chosen at checkout. Zero on the cart page. */
+  deliveryTip: number;
 }

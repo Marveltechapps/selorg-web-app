@@ -43,7 +43,8 @@ export function PaymentClient() {
   const loggedIn = useRequireAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const totals = useCartTotals();
+  const { deliveryTip } = useCheckout();
+  const totals = useCartTotals(deliveryTip);
   const { clearCart } = useCart();
   const { showToast } = useUI();
   const { placeOrder, refreshActiveOrder } = useOrders();

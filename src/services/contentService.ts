@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiGetBody } from "./api";
+import { withStoreId } from "@/lib/servingStore";
 
 export interface LegalDocument {
   id?: string;
@@ -120,7 +121,7 @@ export const contentService = {
 
   async getCollection(slug: string, page = 1, limit = 20) {
     return apiGet<CollectionPage>(
-      `/collections/${encodeURIComponent(slug)}?page=${page}&limit=${limit}`,
+      withStoreId(`/collections/${encodeURIComponent(slug)}?page=${page}&limit=${limit}`),
       { skipAuth: true },
     );
   },

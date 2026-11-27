@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
+import { headers } from "next/headers";
 import { version as reactVersion } from "react";
 import nextPackage from "next/package.json";
 import "./globals.css";
@@ -9,9 +10,14 @@ import { CartDrawer } from "@/components/layout/CartDrawer";
 import { ModalHost } from "@/components/layout/ModalHost";
 import { reactStreamingPatchScript } from "@/lib/reactStreamingPatch";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+const plusJakarta = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "../../node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../../node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "../../node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-700-normal.woff2", weight: "700", style: "normal" },
+    { path: "../../node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-800-normal.woff2", weight: "800", style: "normal" },
+  ],
   variable: "--font-plus-jakarta",
   display: "swap",
 });
@@ -46,14 +52,15 @@ export const viewport: Viewport = {
  */
 const REACT_STREAMING_PATCH = reactStreamingPatchScript(reactVersion, nextPackage.version);
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" className={plusJakarta.variable} suppressHydrationWarning>
       {REACT_STREAMING_PATCH ? (
         <head>
-          <script dangerouslySetInnerHTML={{ __html: REACT_STREAMING_PATCH }} />
+          <script nonce={nonce} dangerouslySetInnerHTML={{ __html: REACT_STREAMING_PATCH }} />
         </head>
       ) : null}
       <body className="font-sans antialiased" suppressHydrationWarning>

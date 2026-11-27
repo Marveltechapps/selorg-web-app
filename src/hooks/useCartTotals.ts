@@ -12,7 +12,7 @@ import type { CartTotals } from "@/types";
  * Cart totals enriched with live delivery fee / ETA from the backend when available.
  * Falls back to bootstrap pricing config when delivery APIs are unavailable.
  */
-export function useCartTotals(): CartTotals {
+export function useCartTotals(deliveryTip = 0): CartTotals {
   const { lines, couponApplied } = useCart();
   const { wallet } = useWallet();
   const { pricing } = useAppConfig();
@@ -36,6 +36,7 @@ export function useCartTotals(): CartTotals {
         deliveryFee: effectiveDelivery ?? pricing.deliveryFee,
         handlingFee: effectiveHandling + effectivePlatform,
       },
+      deliveryTip,
     );
 
     if (freeDeliveryApplied && fee != null) {
@@ -53,5 +54,6 @@ export function useCartTotals(): CartTotals {
     platformFee,
     freeDeliveryApplied,
     fee,
+    deliveryTip,
   ]);
 }

@@ -9,7 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 
 function statusTone(status: string) {
   const s = status.toLowerCase();
-  if (s.includes("complet") || s.includes("refunded") || s === "approved") return "text-brand";
+  if (s.includes("complet") || s.includes("refunded") || s === "processed") return "text-brand";
   if (s.includes("reject") || s.includes("declin")) return "text-warn";
   return "text-muted";
 }
@@ -21,6 +21,7 @@ export function RefundsClient() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [details, setDetails] = useState<RefundDetails | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -66,7 +67,7 @@ export function RefundsClient() {
     return () => {
       cancelled = true;
     };
-  }, [selectedId, refunds]);
+  }, [selectedId, refunds, reloadTick]);
 
   const closeDetails = () => setSelectedId(null);
 
@@ -134,6 +135,20 @@ export function RefundsClient() {
               </div>
             </div>
 
+            {details.transactionId ? (
+              <div className="mb-3 rounded-xl border border-line px-3 py-2 text-xs">
+                <div className="text-muted">Transaction ID</div>
+                <div className="mt-0.5 break-all font-extrabold">{details.transactionId}</div>
+                {details.destination ? <div className="mt-1 text-muted">To {details.destination}</div> : null}
+              </div>
+            ) : details.destination ? (
+              <p className="mb-3 text-xs font-semibold text-muted">To {details.destination}</p>
+            ) : null}
+
+            {details.needsBankAccount ? (
+              <BankAccountForm refundId={details.id} onSaved={() => setReloadTick((n) => n + 1)} />
+            ) : null}
+
             {details.reasonText ? (
               <div className="mb-4 rounded-xl bg-black/[0.03] px-3 py-2.5">
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">Reason</div>
@@ -187,5 +202,51 @@ export function RefundsClient() {
         )}
       </Modal>
     </>
+  );
+}
+
+function BankAccountForm({ refundId, onSaved }: { refundId: string; onSaved: () => void }) {
+  const [holder, setHolder] = useState("");
+  const [account, setAccount] = useState("");
+  const [ifsc, setIfsc] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const submit = async () => {
+    setSaving(true);
+    setError("");
+    try {
+      await refundService.submitBankAccount(refundId, {
+        accountHolder: holder.trim(),
+        accountNumber: account.trim(),
+        ifsc: ifsc.trim().toUpperCase(),
+        bankName: bankName.trim(),
+      });
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the bank account");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mb-4 rounded-xl border border-line p-3">
+      <div className="text-sm font-extrabold">Bank account for this refund</div>
+      <p className="mt-1 text-xs text-muted">
+        Worldline could not refund the original payment. Support verifies this account before any transfer is sent.
+      </p>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <input className="col-span-2 rounded-lg border border-line px-2 py-1.5 text-sm" placeholder="Account holder" value={holder} onChange={(e) => setHolder(e.target.value)} />
+        <input className="rounded-lg border border-line px-2 py-1.5 text-sm" placeholder="Account number" value={account} onChange={(e) => setAccount(e.target.value)} />
+        <input className="rounded-lg border border-line px-2 py-1.5 text-sm" placeholder="IFSC" value={ifsc} onChange={(e) => setIfsc(e.target.value.toUpperCase())} />
+        <input className="col-span-2 rounded-lg border border-line px-2 py-1.5 text-sm" placeholder="Bank name" value={bankName} onChange={(e) => setBankName(e.target.value)} />
+      </div>
+      {error ? <p className="mt-2 text-xs font-semibold text-warn">{error}</p> : null}
+      <button type="button" disabled={saving} onClick={() => void submit()} className="mt-2 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">
+        {saving ? "Saving…" : "Send account to support"}
+      </button>
+    </div>
   );
 }

@@ -17,6 +17,10 @@ export interface RefundSummary {
   currency?: string;
   reasonCode?: string;
   reasonText?: string;
+  method?: string;
+  destination?: string;
+  transactionId?: string;
+  needsBankAccount?: boolean;
   products?: RefundItem[];
 }
 
@@ -51,5 +55,12 @@ export const refundService = {
     currency?: string;
   }): Promise<RefundSummary> {
     return apiPost<RefundSummary>("/refunds/request", input);
+  },
+
+  async submitBankAccount(
+    id: string,
+    account: { accountHolder: string; accountNumber: string; ifsc: string; bankName: string },
+  ): Promise<RefundSummary> {
+    return apiPost<RefundSummary>(`/refunds/${encodeURIComponent(id)}/bank-account`, account);
   },
 };

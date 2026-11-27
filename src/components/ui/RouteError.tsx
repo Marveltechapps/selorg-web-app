@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 export function RouteError({
   title,
   message,
@@ -21,12 +23,12 @@ export function RouteError({
         >
           Try again
         </button>
-        <a
+        <Link
           href="/"
           className="inline-flex h-11 items-center rounded-xl border border-line px-5 text-sm font-extrabold text-ink"
         >
           Back to home
-        </a>
+        </Link>
       </div>
     </div>
   );

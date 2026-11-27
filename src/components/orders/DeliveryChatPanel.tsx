@@ -5,6 +5,7 @@ import { ArrowLeft, Phone, Send } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { orderService, type DeliveryChatMessage } from "@/services/orderService";
 import { getSocket } from "@/services/socket";
+import { chatEventToMessage, DELIVERY_CHAT_POLL_MS, mergeChatMessages, type DeliveryChatEvent } from "@/lib/deliveryChat";
 
 function telHref(phone: string) {
   const cleaned = phone.replace(/[^\d+]/g, "");
@@ -41,7 +42,7 @@ export function DeliveryChatPanel({
     void orderService
       .listDeliveryChat(orderId)
       .then((rows) => {
-        if (!cancelled) setMessages(rows);
+        if (!cancelled) setMessages((prev) => mergeChatMessages(prev, rows));
       })
       .catch(() => {
         if (!cancelled) setError("Couldn't load messages. Try again in a moment.");
@@ -56,14 +57,21 @@ export function DeliveryChatPanel({
 
   useEffect(() => {
     const socket = getSocket();
-    if (!socket) return;
-    const onMessage = (payload: DeliveryChatMessage) => {
-      if (!payload?.messageId || (payload.orderId && payload.orderId !== orderId)) return;
-      setMessages((prev) => (prev.some((row) => row.messageId === payload.messageId) ? prev : [...prev, payload]));
+    const onMessage = (payload: DeliveryChatEvent) => {
+      const message = chatEventToMessage(payload, orderId);
+      if (!message) return;
+      setMessages((prev) => mergeChatMessages(prev, [message]));
     };
-    socket.on("chat:message", onMessage);
+    if (socket) socket.on("chat:message", onMessage);
+    const timer = window.setInterval(() => {
+      void orderService
+        .listDeliveryChat(orderId)
+        .then((rows) => setMessages((prev) => mergeChatMessages(prev, rows)))
+        .catch(() => undefined);
+    }, DELIVERY_CHAT_POLL_MS);
     return () => {
-      socket.off("chat:message", onMessage);
+      if (socket) socket.off("chat:message", onMessage);
+      window.clearInterval(timer);
     };
   }, [orderId]);
 
@@ -82,7 +90,7 @@ export function DeliveryChatPanel({
     try {
       const saved = await orderService.sendDeliveryChat(orderId, body, clientMessageId);
       setDraft("");
-      setMessages((prev) => (prev.some((row) => row.messageId === saved.messageId) ? prev : [...prev, saved]));
+      setMessages((prev) => mergeChatMessages(prev, [saved]));
     } catch {
       setError("Message wasn't sent. Please try again.");
     } finally {

@@ -28,6 +28,7 @@ import { formatMoney } from "@/lib/money";
 import { productDisplayName } from "@/lib/products";
 import { useUI } from "@/context/UIContext";
 import { isValidPersonName, isValidPhone10 } from "@/lib/validation";
+import { useAppConfig } from "@/context/AppConfigContext";
 import { useEffect, useRef, useState } from "react";
 
 /** Matches selorg-service `WORLDLINE_MIN_AMOUNT_INR` default; the gateway rejects smaller remainders. */
@@ -45,10 +46,13 @@ export function CheckoutClient() {
   const placingLock = useRef(false);
   const { addresses, selectedAddr, selectAddr } = useAddresses();
   const { lines, clearCart } = useCart();
-  const totals = useCartTotals();
-  const { wallet, toggleWalletCheckout, setWalletCheckout } = useWallet();
-  const { slot, setSlot, paymentMethod, setPaymentMethod, receiver, setReceiverField, resetPayStep } =
+  const { slot, setSlot, paymentMethod, setPaymentMethod, receiver, setReceiverField, resetPayStep, deliveryTip, setDeliveryTip } =
     useCheckout();
+  const totals = useCartTotals(deliveryTip);
+  const { tipPresets } = useAppConfig();
+  const { wallet, toggleWalletCheckout, setWalletCheckout } = useWallet();
+  const [customTip, setCustomTip] = useState("");
+  const tipChoices = tipPresets.length > 0 ? tipPresets : [10, 20, 30];
   const { placeOrder } = useOrders();
   const { serviceable, error: deliveryError, loading: deliveryLoading } = useDelivery();
 
@@ -277,6 +281,50 @@ export function CheckoutClient() {
           </section>
 
           <CleanFoodPromise title="Choose clean. Choose SELORG." />
+
+          <section className="rounded-app border border-line bg-white p-5">
+            <h2 className="mb-1 text-base font-extrabold">Delivery tip</h2>
+            <p className="mb-3 text-sm text-muted">Optional. The full tip is paid to your rider after a successful delivery. Skip if you prefer not to tip.</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomTip("");
+                  setDeliveryTip(0);
+                }}
+                className={`rounded-full border px-3 py-1.5 text-sm font-bold ${deliveryTip === 0 ? "border-accent bg-accent-tint text-accent-dark" : "border-line text-muted"}`}
+              >
+                Skip
+              </button>
+              {tipChoices.map((amount) => (
+                <button
+                  key={amount}
+                  type="button"
+                  onClick={() => {
+                    setCustomTip("");
+                    setDeliveryTip(amount);
+                  }}
+                  className={`rounded-full border px-3 py-1.5 text-sm font-bold ${deliveryTip === amount && customTip === "" ? "border-accent bg-accent-tint text-accent-dark" : "border-line text-muted"}`}
+                >
+                  {formatMoney(amount)}
+                </button>
+              ))}
+            </div>
+            <label className="mt-3 block text-sm font-semibold text-muted">
+              Custom amount
+              <input
+                inputMode="numeric"
+                value={customTip}
+                placeholder="Up to ₹500"
+                onChange={(event) => {
+                  const digits = event.target.value.replace(/\D/g, "").slice(0, 3);
+                  setCustomTip(digits);
+                  setDeliveryTip(digits ? Number(digits) : 0);
+                }}
+                className="mt-1 w-full rounded-app border border-line px-3 py-2 text-sm font-bold text-ink outline-none"
+              />
+            </label>
+          </section>
 
           <section className="rounded-app border border-line bg-white p-5">
             <h2 className="mb-3.5 flex items-center gap-2 text-base font-extrabold">

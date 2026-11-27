@@ -8,6 +8,8 @@ import { isUnresolvableImageUrl } from "@/lib/imageUrl";
 import { cn } from "@/lib/cn";
 import { bannerHref } from "@/lib/bannerLinks";
 import type { HomeBanner } from "@/services/homeService";
+import { bannerCreativeVideo } from "@/lib/videoUrl";
+import { PlaybackVideo } from "./PlaybackVideo";
 
 function bannerImageSrc(b: HomeBanner): string | undefined {
   const primary = typeof b.imageUrl === "string" ? b.imageUrl.trim() : "";
@@ -48,31 +50,51 @@ export function DynamicHeroBanner({ banners }: { banners: HomeBanner[] }) {
   const active = slides[Math.min(index, slides.length - 1)];
   if (!active) return null;
 
+  const videoHero = slides.some((b) => bannerCreativeVideo(b));
+
   return (
     <section>
-      <div className="relative aspect-[2.2/1] w-full overflow-hidden rounded-[14px] bg-[#f3f4ef] sm:aspect-[3.2/1] sm:rounded-[18px] min-[941px]:aspect-[4.2/1]">
-        {slides.map((b, i) => (
-          <button
-            key={`slide-${b._id}-${i}`}
-            type="button"
-            onClick={() => router.push(bannerHref(b))}
-            aria-label={b.title?.trim() || "Open banner"}
-            className={cn(
-              "absolute inset-0 block w-full cursor-pointer border-0 p-0",
-              i === index ? "visible" : "invisible",
-            )}
-          >
-            <SafeRemoteImage
-              src={bannerImageSrc(b)}
-              alt={b.title?.trim() || "Banner"}
-              fill
-              sizes="(max-width: 560px) 100vw, (max-width: 1220px) 90vw, 1100px"
-              className="object-cover object-center"
-              fallbackClassName="object-contain opacity-40 p-10"
-              priority={i === 0}
-            />
-          </button>
-        ))}
+      <div
+        className={cn(
+          "relative w-full overflow-hidden rounded-[14px] bg-black sm:rounded-[18px]",
+          videoHero
+            ? "aspect-video"
+            : "aspect-[2.2/1] bg-[#f3f4ef] sm:aspect-[3.2/1] min-[941px]:aspect-[4.2/1]",
+        )}
+      >
+        {slides.map((b, i) => {
+          const videoSrc = bannerCreativeVideo(b);
+          const frameClass = cn(
+            "absolute inset-0 block w-full border-0 p-0",
+            i === index ? "visible" : "invisible",
+          );
+          if (videoSrc) {
+            return (
+              <div key={`slide-${b._id}-${i}`} className={frameClass}>
+                <PlaybackVideo src={videoSrc} playback={b.videoPlayback} active={i === index} />
+              </div>
+            );
+          }
+          return (
+            <button
+              key={`slide-${b._id}-${i}`}
+              type="button"
+              onClick={() => router.push(bannerHref(b))}
+              aria-label={b.title?.trim() || "Open banner"}
+              className={cn(frameClass, "cursor-pointer")}
+            >
+              <SafeRemoteImage
+                src={bannerImageSrc(b)}
+                alt={b.title?.trim() || "Banner"}
+                fill
+                sizes="(max-width: 560px) 100vw, (max-width: 1220px) 90vw, 1100px"
+                className="object-cover object-center"
+                fallbackClassName="object-contain opacity-40 p-10"
+                priority={i === 0}
+              />
+            </button>
+          );
+        })}
 
         {slides.length > 1 ? (
           <div className="absolute bottom-2.5 left-1/2 z-[3] flex -translate-x-1/2 gap-1.5 sm:bottom-3 sm:gap-[7px]">
@@ -94,6 +116,7 @@ export function DynamicHeroBanner({ banners }: { banners: HomeBanner[] }) {
             ))}
           </div>
         ) : null}
+
       </div>
     </section>
   );
