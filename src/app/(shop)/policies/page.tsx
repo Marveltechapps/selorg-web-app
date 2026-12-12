@@ -5,7 +5,7 @@ import { PoliciesClient } from "./PoliciesClient";
 export const metadata: Metadata = {
   title: "Policies",
   description:
-    "Selorg terms, privacy, refund, cancellation, delivery, payments, wallet, and grievance policies.",
+    "Selorg privacy policy, terms and conditions, refunds, delivery, payments, and grievance policies.",
 };
 
 function PoliciesFallback() {

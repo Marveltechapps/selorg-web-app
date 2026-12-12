@@ -14,6 +14,7 @@ export type PolicySectionId =
   | "quality"
   | "account"
   | "grievance"
+  | "workforce"
   | "license";
 
 export interface PolicySectionMeta {
@@ -25,8 +26,9 @@ export interface PolicySectionMeta {
 }
 
 export const POLICY_SECTIONS: PolicySectionMeta[] = [
-  { id: "terms", label: "Terms of Service", short: "Using Selorg", fromApi: "terms" },
-  { id: "privacy", label: "Privacy Policy", short: "Your data", fromApi: "privacy" },
+  { id: "terms", label: "Terms and Conditions", short: "Shopping on Selorg" },
+  { id: "privacy", label: "Privacy Policy", short: "Your data" },
+  { id: "workforce", label: "Workforce Terms", short: "HHD, Picker, Rider" },
   { id: "refund", label: "Refund Policy", short: "Money back" },
   { id: "cancellation", label: "Cancellation Policy", short: "Stop an order" },
   { id: "delivery", label: "Delivery Policy", short: "How we deliver" },
@@ -38,7 +40,7 @@ export const POLICY_SECTIONS: PolicySectionMeta[] = [
 ];
 
 export const STATIC_POLICY_CONTENT: Record<
-  Exclude<PolicySectionId, "terms" | "privacy" | "license">,
+  Exclude<PolicySectionId, "terms" | "privacy" | "workforce" | "license">,
   { title: string; updated: string; body: string }
 > = {
   refund: {

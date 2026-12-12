@@ -21,6 +21,8 @@ function CleanFoodTrustStrip({ className }: { className?: string }) {
 // this app nor a published slug on `GET /pages/:slug`. Only real destinations here.
 const COMPANY_LINKS = [
   { label: "Help & Support", href: "/help" },
+  { label: "Privacy Policy", href: "/legal/privacy" },
+  { label: "Terms & Conditions", href: "/legal/terms" },
   { label: "Policies", href: "/policies" },
   { label: "FAQ", href: "/faq" },
 ];

@@ -28,7 +28,7 @@ export function PhoneStep() {
       setLegal({
         preamble: config.preamble || "By continuing, you agree to our ",
         connector: config.connector || " and ",
-        termsLabel: terms?.label || "Terms of Service",
+        termsLabel: terms?.label || "Terms and Conditions",
         termsHref: terms?.type === "url" && terms.url ? terms.url : "/legal/terms",
         privacyLabel: privacy?.label || "Privacy Policy",
         privacyHref: privacy?.type === "url" && privacy.url ? privacy.url : "/legal/privacy",
