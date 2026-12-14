@@ -239,7 +239,9 @@ export function OrderDetailClient({ orderId }: { orderId: string }) {
             {order.discount > 0 ? (
               <Row label="Discount" value={`– ${formatMoney(order.discount)}`} emphasis />
             ) : null}
-            <Row label="Delivery" value={order.delivery === 0 ? "FREE" : formatMoney(order.delivery)} emphasis />
+            <Row label="Delivery fee" value={order.delivery === 0 ? "FREE" : formatMoney(order.delivery)} emphasis />
+            <Row label="Handling fee" value={formatMoney(order.handling ?? 0)} />
+            {(order.tip ?? 0) > 0 ? <Row label="Delivery tip" value={formatMoney(order.tip ?? 0)} /> : null}
             <Row label="Payment" value={order.payment} />
             <div className="my-2.5 border-t border-dashed border-line" />
             <div className="flex justify-between text-base font-extrabold">

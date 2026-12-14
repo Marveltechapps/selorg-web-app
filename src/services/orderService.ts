@@ -61,6 +61,9 @@ export interface ApiOrder {
   subtotal?: number;
   itemTotal?: number;
   deliveryFee?: number;
+  handlingCharge?: number;
+  totalTax?: number;
+  deliveryTip?: number;
   discount?: number;
   total?: number;
   totalBill?: number;

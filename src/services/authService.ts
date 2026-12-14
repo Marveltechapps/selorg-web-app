@@ -1,6 +1,7 @@
 import { isValidEmailOrEmpty, isValidPhone10 } from "@/lib/validation";
 import { apiPost, apiGet, apiPut } from "./api";
-import { clearSession, getSessionUser, getToken, saveSession, type SessionUser } from "./session";
+import { clearSession, getRefreshToken, getSessionUser, getToken, saveSession, type SessionUser } from "./session";
+import { closeSocket } from "./socket";
 
 export interface AuthValidationResult {
   ok: boolean;
@@ -36,6 +37,8 @@ interface SendOtpResponse {
 
 interface VerifyOtpResponse {
   accessToken: string;
+  refreshToken?: string;
+  expiresInSeconds?: number;
   isNewUser: boolean;
   user: {
     _id: string;
@@ -82,7 +85,7 @@ export async function verifyOtp(sessionId: string, otp: string): Promise<VerifyO
     phone: result.user.phoneNumber,
     phoneVerified: result.user.phoneVerified,
   };
-  saveSession(result.accessToken, user);
+  saveSession(result.accessToken, user, result.refreshToken);
   return result;
 }
 
@@ -107,9 +110,11 @@ export async function confirmDeleteAccount(sessionId: string, otp: string): Prom
 }
 
 export function logout(): void {
+  const refreshToken = getRefreshToken();
   // Best-effort server-side invalidation; never block local logout on it.
-  apiPost("/auth/logout").catch(() => undefined);
+  apiPost("/auth/logout", refreshToken ? { refreshToken } : {}, { skipRefresh: true }).catch(() => undefined);
   clearSession();
+  closeSocket();
 }
 
 export interface ProfileResponse {

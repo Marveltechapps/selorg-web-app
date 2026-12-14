@@ -58,7 +58,8 @@ export function BillSummary({
         value={feeValue(totals.delivery, totals.delivery === 0 && !pricingPending ? "FREE" : undefined)}
         tone={totals.delivery === 0 && !pricingPending ? "accent" : undefined}
       />
-      <Row label={variant === "cart" ? "Handling fee" : "Handling & taxes"} value={feeValue(totals.handling)} />
+      <Row label="Handling fee" value={feeValue(totals.handling)} />
+      {totals.platform > 0 ? <Row label="Platform fee" value={feeValue(totals.platform)} /> : null}
       {totals.deliveryTip > 0 ? <Row label="Delivery tip" value={formatMoney(totals.deliveryTip)} /> : null}
       {totals.usesWallet ? (
         <Row label="Selorg Wallet" value={`-${formatMoney(totals.walletUsed)}`} tone="accent" />

@@ -26,6 +26,22 @@ import { formatMoney } from "@/lib/money";
 import { productDisplayName } from "@/lib/products";
 import { cn } from "@/lib/cn";
 
+/** Terms and Privacy are reading pages — no product search or category strip. */
+function isLegalReadingPage(pathname: string) {
+  return pathname.startsWith("/legal/terms") || pathname.startsWith("/legal/privacy");
+}
+
+function hideCategoryStrip(pathname: string) {
+  return (
+    isLegalReadingPage(pathname) ||
+    pathname.startsWith("/cart") ||
+    pathname.startsWith("/orders") ||
+    pathname.startsWith("/account") ||
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/checkout")
+  );
+}
+
 /**
  * SSR + first client paint render context-free chrome so hydration cannot diverge
  * from auth/cart/categories/delivery. Live header mounts after `useMounted`.
@@ -34,13 +50,12 @@ export function Header() {
   const mounted = useMounted();
   const pathname = usePathname();
   if (!mounted) {
-    const hideMobileCategoryStrip =
-      pathname.startsWith("/cart") ||
-      pathname.startsWith("/orders") ||
-      pathname.startsWith("/account") ||
-      pathname.startsWith("/auth") ||
-      pathname.startsWith("/checkout");
-    return <HeaderStaticChrome hideMobileCategoryStrip={hideMobileCategoryStrip} />;
+    return (
+      <HeaderStaticChrome
+        hideSearch={isLegalReadingPage(pathname)}
+        hideMobileCategoryStrip={hideCategoryStrip(pathname)}
+      />
+    );
   }
   return <HeaderLive />;
 }
@@ -72,12 +87,8 @@ function HeaderLive() {
   const showAuthed = authReady && auth.loggedIn;
   const showActiveOrderBar = showAuthed && !!activeOrder && isLiveTrackableOrder(activeOrder);
   const deliveryLabel = promiseText ?? "fast delivery";
-  const hideMobileCategoryStrip =
-    pathname.startsWith("/cart") ||
-    pathname.startsWith("/orders") ||
-    pathname.startsWith("/account") ||
-    pathname.startsWith("/auth") ||
-    pathname.startsWith("/checkout");
+  const hideSearch = isLegalReadingPage(pathname);
+  const hideMobileCategoryStrip = hideCategoryStrip(pathname);
   const isMobileViewport = useMediaQuery("(max-width: 860px)");
   const showMobileCategoryStrip = isMobileViewport && !hideMobileCategoryStrip;
 
@@ -293,7 +304,7 @@ function HeaderLive() {
             <LocationPicker />
           </div>
 
-          {renderSearch(searchRefDesktop)}
+          {hideSearch ? null : renderSearch(searchRefDesktop)}
 
           <Link
             href="/offers"
@@ -370,7 +381,7 @@ function HeaderLive() {
             </Link>
           </div>
 
-          {renderSearch(searchRefMobile, { showSearchButton: true })}
+          {hideSearch ? null : renderSearch(searchRefMobile, { showSearchButton: true })}
         </div>
 
         {showMobileCategoryStrip ? (

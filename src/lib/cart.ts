@@ -88,6 +88,7 @@ export interface PricingConfig {
   freeDeliveryThreshold: number;
   deliveryFee: number;
   handlingFee: number;
+  platformFee?: number;
 }
 
 export const DEFAULT_PRICING_CONFIG: PricingConfig = {
@@ -119,9 +120,10 @@ export function calculateTotals(
 
   const delivery = sub === 0 || sub >= freeDeliveryThreshold ? 0 : roundInr(deliveryFee);
   const handling = sub > 0 ? roundInr(handlingFee) : 0;
+  const platform = sub > 0 ? roundInr(Math.max(0, pricing.platformFee ?? 0)) : 0;
   const tip = sub > 0 ? roundInr(Math.min(500, Math.max(0, deliveryTip))) : 0;
 
-  const payable = roundInr(Math.max(0, sub - couponAmt + delivery + handling + tip));
+  const payable = roundInr(Math.max(0, sub - couponAmt + delivery + handling + platform + tip));
   const walletUsed = roundInr(
     walletUseAtCheckout && sub > 0 ? Math.min(Math.max(0, walletBalance), payable) : 0,
   );
@@ -137,6 +139,7 @@ export function calculateTotals(
     couponAmt,
     delivery,
     handling,
+    platform,
     payable,
     walletUsed,
     grand,
@@ -165,7 +168,8 @@ export function reconcileDelivery(
 ): CartTotals {
   const nextDelivery = roundInr(Math.max(0, delivery));
   const tip = roundInr(Math.max(0, totals.deliveryTip || 0));
-  const payable = roundInr(Math.max(0, totals.sub - totals.couponAmt + nextDelivery + totals.handling + tip));
+  const platform = roundInr(Math.max(0, totals.platform || 0));
+  const payable = roundInr(Math.max(0, totals.sub - totals.couponAmt + nextDelivery + totals.handling + platform + tip));
   const walletUsed = roundInr(
     walletUseAtCheckout && totals.sub > 0 ? Math.min(Math.max(0, walletBalance), payable) : 0,
   );

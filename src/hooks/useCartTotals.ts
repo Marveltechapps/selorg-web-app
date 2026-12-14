@@ -34,7 +34,8 @@ export function useCartTotals(deliveryTip = 0): CartTotals {
       {
         freeDeliveryThreshold: threshold,
         deliveryFee: effectiveDelivery ?? pricing.deliveryFee,
-        handlingFee: effectiveHandling + effectivePlatform,
+        handlingFee: effectiveHandling,
+        platformFee: effectivePlatform,
       },
       deliveryTip,
     );

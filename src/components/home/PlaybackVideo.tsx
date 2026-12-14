@@ -6,10 +6,22 @@ import type { HomeBanner } from "@/services/homeService";
 
 export type VideoPlayback = NonNullable<HomeBanner["videoPlayback"]>;
 
+function hardStop(video: HTMLVideoElement | null | undefined) {
+  if (!video) return;
+  video.pause();
+  video.muted = true;
+  try {
+    video.currentTime = 0;
+  } catch {
+    /* ignore seek before metadata */
+  }
+}
+
 /**
  * Plays a media-library video with the saved mode.
- * Auto play starts on screen. Sound follows the saved mute setting.
- * If the browser blocks sound, the video keeps playing and an Unmute button turns it on.
+ * Auto play starts only while this slide is active, in view, and the page is
+ * visible. Scroll-away / tab-hide / route leave pauses and mutes immediately;
+ * unmount clears the media element so audio cannot leak.
  */
 export function PlaybackVideo({
   src,
@@ -23,18 +35,56 @@ export function PlaybackVideo({
   className?: string;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const holderRef = useRef<HTMLDivElement>(null);
   const mode = playback?.mode ?? "click";
   const savedMuted = Boolean(playback?.muted);
   const loop = playback?.loop ?? false;
   const controls = playback?.controls ?? true;
   const playsInline = playback?.playsInline !== false;
   const [silent, setSilent] = useState(savedMuted);
+  const [inView, setInView] = useState(true);
+  const [pageVisible, setPageVisible] = useState(
+    typeof document === "undefined" ? true : document.visibilityState === "visible",
+  );
+  const live = active && inView && pageVisible;
+  const audible = live;
+
+  useEffect(() => {
+    const node = holderRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setInView(Boolean(entry?.isIntersecting && entry.intersectionRatio > 0.15));
+      },
+      { threshold: [0, 0.15, 0.5] },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setPageVisible(document.visibilityState === "visible");
+    const onHide = () => {
+      setPageVisible(false);
+      hardStop(ref.current);
+      setSilent(true);
+    };
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("pagehide", onHide);
+    window.addEventListener("freeze", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("freeze", onHide);
+    };
+  }, []);
 
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    if (!active) {
-      video.pause();
+    if (!live) {
+      hardStop(video);
+      setSilent(true);
       return;
     }
     if (mode !== "autoplay") return;
@@ -51,8 +101,19 @@ export function PlaybackVideo({
     });
     return () => {
       cancelled = true;
+      hardStop(video);
     };
-  }, [active, mode, savedMuted, src]);
+  }, [live, mode, savedMuted, src]);
+
+  useEffect(() => {
+    const video = ref.current;
+    return () => {
+      if (!video) return;
+      hardStop(video);
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, []);
 
   function toggleSound(event: React.MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
@@ -69,25 +130,24 @@ export function PlaybackVideo({
   const showSound = mode === "autoplay" && !savedMuted;
 
   return (
-    <div className={className}>
+    <div ref={holderRef} className={className}>
       <video
         ref={ref}
-        src={src}
+        src={active ? src : undefined}
         className="h-full w-full bg-black object-contain"
-        muted={silent}
+        muted={silent || !audible}
         loop={loop}
         controls={controls}
         playsInline={playsInline}
-        autoPlay={active && mode === "autoplay"}
-        preload={active ? "metadata" : "none"}
+        autoPlay={false}
+        preload={live ? "metadata" : "none"}
         onMouseEnter={() => {
           if (active && mode === "hover") void ref.current?.play();
         }}
         onMouseLeave={() => {
           const video = ref.current;
           if (mode !== "hover" || !video) return;
-          video.pause();
-          video.currentTime = 0;
+          hardStop(video);
         }}
       />
       {showSound ? (
