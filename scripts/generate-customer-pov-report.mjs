@@ -39,8 +39,8 @@ const DISCOVERED_SCREENS = [
   "/faq",
   "/support → /account/help#chat",
   "/support/[ticketId]",
-  "/legal/terms",
-  "/legal/privacy",
+  "/terms-and-conditions",
+  "/privacy-policy",
 ];
 
 function readJson() {

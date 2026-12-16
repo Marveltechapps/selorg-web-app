@@ -57,7 +57,7 @@ test.describe("E2E — public pages load with live API data", () => {
   });
 
   test("faq / legal pages load (public content APIs)", async ({ page }) => {
-    for (const path of ["/faq", "/legal/terms", "/legal/privacy"]) {
+    for (const path of ["/faq", "/terms-and-conditions", "/privacy-policy"]) {
       const res = await page.goto(path, { waitUntil: "domcontentloaded" });
       expect(res?.status() ?? 0, path).toBeLessThan(500);
     }

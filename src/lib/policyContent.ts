@@ -21,7 +21,7 @@ export interface PolicySectionMeta {
   id: PolicySectionId;
   label: string;
   short: string;
-  /** When true, body is fetched from `/legal/terms` or `/legal/privacy`. */
+  /** When true, body is fetched from the customer legal API (`/legal/terms` or `/legal/privacy`). */
   fromApi?: "terms" | "privacy";
 }
 

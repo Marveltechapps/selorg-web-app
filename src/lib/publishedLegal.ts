@@ -596,8 +596,8 @@ export const PUBLISHED_LEGAL = {
 
 const LINK_PHRASES: Array<{ phrase: string; href: string }> = [
   { phrase: "Workforce Terms", href: "/legal/workforce" },
-  { phrase: "Privacy Policy", href: "/legal/privacy" },
-  { phrase: "Customer Terms", href: "/legal/terms" },
+  { phrase: "Privacy Policy", href: "/privacy-policy" },
+  { phrase: "Customer Terms", href: "/terms-and-conditions" },
   { phrase: "account deletion page", href: "/account/settings" },
   { phrase: "/account/settings", href: "/account/settings" },
 ];

@@ -29,9 +29,9 @@ export function PhoneStep() {
         preamble: config.preamble || "By continuing, you agree to our ",
         connector: config.connector || " and ",
         termsLabel: terms?.label || "Terms and Conditions",
-        termsHref: terms?.type === "url" && terms.url ? terms.url : "/legal/terms",
+        termsHref: terms?.type === "url" && terms.url ? terms.url : "/terms-and-conditions",
         privacyLabel: privacy?.label || "Privacy Policy",
-        privacyHref: privacy?.type === "url" && privacy.url ? privacy.url : "/legal/privacy",
+        privacyHref: privacy?.type === "url" && privacy.url ? privacy.url : "/privacy-policy",
       });
     }).catch(() => undefined);
     return () => {

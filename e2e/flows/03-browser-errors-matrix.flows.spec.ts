@@ -184,8 +184,8 @@ test.describe("Customer POV — Full screen matrix smoke", () => {
     "/help",
     "/policies",
     "/faq",
-    "/legal/terms",
-    "/legal/privacy",
+    "/terms-and-conditions",
+    "/privacy-policy",
   ];
 
   test("SCREEN-MATRIX every discovered route loads <500 without app crash", async ({ page }) => {

@@ -74,6 +74,21 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    // Old legal page paths → common routes used by all Selorg apps.
+    return [
+      {
+        source: "/legal/terms",
+        destination: "/terms-and-conditions",
+        permanent: true,
+      },
+      {
+        source: "/legal/privacy",
+        destination: "/privacy-policy",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     const serviceWorker = {
       source: "/sw.js",

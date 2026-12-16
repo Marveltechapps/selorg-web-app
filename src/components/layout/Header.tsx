@@ -28,7 +28,10 @@ import { cn } from "@/lib/cn";
 
 /** Terms and Privacy are reading pages — no product search or category strip. */
 function isLegalReadingPage(pathname: string) {
-  return pathname.startsWith("/legal/terms") || pathname.startsWith("/legal/privacy");
+  return (
+    pathname.startsWith("/terms-and-conditions") ||
+    pathname.startsWith("/privacy-policy")
+  );
 }
 
 function hideCategoryStrip(pathname: string) {
