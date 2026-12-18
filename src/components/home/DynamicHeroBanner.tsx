@@ -69,9 +69,27 @@ export function DynamicHeroBanner({ banners }: { banners: HomeBanner[] }) {
             i === index ? "visible" : "invisible",
           );
           if (videoSrc) {
+            // Hero creatives often omit videoPlayback — force autoplay (+ loop) so the
+            // slide is not a permanent black <video> waiting for a click.
+            const playback = b.videoPlayback ?? {
+              mode: "autoplay" as const,
+              muted: false,
+              loop: true,
+              controls: false,
+              playsInline: true,
+            };
             return (
               <div key={`slide-${b._id}-${i}`} className={frameClass}>
-                <PlaybackVideo src={videoSrc} playback={b.videoPlayback} active={i === index} />
+                <PlaybackVideo
+                  src={videoSrc}
+                  playback={{
+                    ...playback,
+                    mode: playback.mode === "click" ? "autoplay" : playback.mode,
+                    loop: playback.loop ?? true,
+                    controls: false,
+                  }}
+                  active={i === index}
+                />
               </div>
             );
           }

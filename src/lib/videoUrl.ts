@@ -6,11 +6,20 @@ export function isDirectVideoUrl(url?: string | null): boolean {
   return Boolean(trimmed) && VIDEO_FILE.test(trimmed);
 }
 
-/** The banner creative itself is a video file (media library replaced the image with one). */
-export function bannerCreativeVideo(banner: { imageUrl?: string; bannerImageUrl?: string; videoUrl?: string }): string | null {
+/**
+ * The banner creative itself is a video file (media library replaced the image with one).
+ * A video URL with no still image is the creative too.
+ * Matches customer-app `bannerCreativeVideo`.
+ */
+export function bannerCreativeVideo(banner: {
+  imageUrl?: string;
+  bannerImageUrl?: string;
+  videoUrl?: string;
+}): string | null {
   const image = (banner.imageUrl || banner.bannerImageUrl || "").trim();
   if (isDirectVideoUrl(image)) return image;
   const video = (banner.videoUrl || "").trim();
-  if (isDirectVideoUrl(video) && video === image) return video;
+  if (!isDirectVideoUrl(video)) return null;
+  if (!image || isDirectVideoUrl(image)) return video;
   return null;
 }
