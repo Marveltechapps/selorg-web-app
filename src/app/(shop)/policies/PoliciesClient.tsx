@@ -7,11 +7,13 @@ import { contentService } from "@/services/contentService";
 import { getToken } from "@/services/session";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
+import { LegalBlocks } from "@/components/legal/LegalArticle";
 import {
   POLICY_SECTIONS,
   STATIC_POLICY_CONTENT,
   type PolicySectionId,
 } from "@/lib/policyContent";
+import { PUBLISHED_LEGAL, type PublishedLegalDocument } from "@/lib/publishedLegal";
 
 function sectionFromHash(): PolicySectionId {
   if (typeof window === "undefined") return "terms";
@@ -120,30 +122,46 @@ export function PoliciesClient({ embedded = false }: { embedded?: boolean }) {
   const meta = useMemo(() => sections.find((s) => s.id === active) ?? sections[0], [active, sections]);
 
   const rendered = useMemo(() => {
+    const published: PublishedLegalDocument | undefined =
+      active === "terms" || active === "privacy" || active === "workforce" ? PUBLISHED_LEGAL[active] : undefined;
+    if (published) {
+      return {
+        title: published.title,
+        subtitle: published.updated,
+        body: "",
+        published,
+        error: undefined as string | undefined,
+        loading: false,
+      };
+    }
     const doc = apiBody[active];
     if (doc && (doc.content || doc.error)) {
       return {
         title: doc.title,
         subtitle: doc.updated || "Loaded from Selorg",
         body: doc.content,
+        published: undefined,
         error: doc.error,
         loading: loadingApi && !doc.content,
       };
     }
-    if (active === "terms" || active === "privacy" || active === "license") {
+    if (active === "license") {
       return {
         title: meta?.label || "Policy",
         subtitle: "Loaded from Selorg",
         body: "",
+        published: undefined,
         error: loadingApi ? undefined : "This document could not be loaded right now.",
         loading: loadingApi,
       };
     }
-    const staticDoc = STATIC_POLICY_CONTENT[active as Exclude<PolicySectionId, "terms" | "privacy" | "license">];
+    const staticDoc =
+      STATIC_POLICY_CONTENT[active as Exclude<PolicySectionId, "terms" | "privacy" | "workforce" | "license">];
     return {
       title: staticDoc.title,
       subtitle: staticDoc.updated,
       body: staticDoc.body,
+      published: undefined,
       error: undefined,
       loading: false,
     };
@@ -249,6 +267,8 @@ export function PoliciesClient({ embedded = false }: { embedded?: boolean }) {
             </div>
           ) : rendered.error ? (
             <p className="text-sm text-muted">{rendered.error}</p>
+          ) : rendered.published ? (
+            <LegalBlocks blocks={rendered.published.blocks} />
           ) : (
             <div className="whitespace-pre-wrap text-[14px] leading-[1.7] text-ink">{rendered.body || "Content coming soon."}</div>
           )}

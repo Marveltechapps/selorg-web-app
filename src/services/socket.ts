@@ -1,5 +1,5 @@
 import { io, type Socket } from "socket.io-client";
-import { getToken } from "./session";
+import { getToken, onAuthChange } from "./session";
 import { resolveApiBaseUrl } from "./api";
 
 let socket: Socket | null = null;
@@ -77,3 +77,22 @@ export function closeSocket(): void {
   }
   setLinkState("idle");
 }
+
+/** Keep the handshake token in step with a rotated access JWT. */
+function applySocketToken() {
+  const token = getToken();
+  if (!token) {
+    closeSocket();
+    return;
+  }
+  if (!socket) return;
+  const previous = (socket.auth as { token?: string } | undefined)?.token;
+  socket.auth = { token };
+  if (previous !== token) {
+    setLinkState("reconnecting");
+    if (socket.connected) socket.disconnect();
+    socket.connect();
+  }
+}
+
+onAuthChange(applySocketToken);

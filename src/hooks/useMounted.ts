@@ -12,7 +12,6 @@ export function useMounted(): boolean {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     // Mount gate only: first client paint must match SSR (mounted=false).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional
     setMounted(true);
   }, []);
   return mounted;

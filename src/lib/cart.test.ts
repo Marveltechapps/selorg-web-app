@@ -129,6 +129,14 @@ describe("calculateTotals", () => {
     expect(totals.grand).toBe(0);
   });
 
+  it("adds a delivery tip to the payable amount and keeps it out of the item subtotal", () => {
+    const totals = calculateTotals(lines, null, false, 0, undefined, 20);
+    expect(totals.deliveryTip).toBe(20);
+    expect(totals.sub).toBe(100);
+    expect(totals.payable).toBe(165);
+    expect(totals.grand).toBe(165);
+  });
+
   it("returns zeroed totals for an empty cart", () => {
     const totals = calculateTotals([], null, true, 500);
     expect(totals.sub).toBe(0);

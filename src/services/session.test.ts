@@ -99,6 +99,14 @@ describe("customer web session", () => {
     if (cookie) Object.defineProperty(document, "cookie", cookie);
   });
 
+  it("keeps the refresh cookie when the access token has expired", () => {
+    const expired = jwtWithExp(Math.floor(Date.now() / 1000) - 60);
+    saveSession(expired, USER, "refresh-token-value");
+    expect(getToken()).toBeNull();
+    expect(document.cookie).not.toContain("selorg_token=");
+    expect(document.cookie).toContain("selorg_refresh=");
+  });
+
   it("drops the session once the 7-day token has expired", () => {
     const expired = jwtWithExp(Math.floor(Date.now() / 1000) - 60);
     saveSession(expired, USER);
@@ -144,6 +152,7 @@ describe("customer web session", () => {
     clearSession();
     expect(getToken()).toBeNull();
     expect(document.cookie).not.toContain("selorg_token=");
+    expect(document.cookie).not.toContain("selorg_refresh=");
     expect(localStorage.getItem("selorg_token")).toBeNull();
   });
 });

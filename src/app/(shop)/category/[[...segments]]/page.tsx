@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { SERVING_STORE_COOKIE } from "@/lib/servingStore";
 import { notFound } from "next/navigation";
 import { ApiError } from "@/services/api";
 import { categoryService, type CategorySubcategory } from "@/services/categoryService";
@@ -45,7 +47,9 @@ function matchSubcategory(
 
 async function loadCategory(categoryId: string, subcategory?: string) {
   try {
+    const storeId = (await cookies()).get(SERVING_STORE_COOKIE)?.value;
     return await categoryService.getBySlug(categoryId, {
+      storeId,
       subcategory,
       limit: 50,
       sort: "sortOrder",

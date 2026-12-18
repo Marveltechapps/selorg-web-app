@@ -24,7 +24,6 @@ export function useRequireAuth(): boolean {
       typeof window !== "undefined"
         ? `${window.location.pathname}${window.location.search}`
         : pathname;
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- auth gate must hard-navigate
     window.location.replace(`/auth?redirect=${encodeURIComponent(returnPath)}`);
   }, [auth.loggedIn, authReady, pathname]);
 

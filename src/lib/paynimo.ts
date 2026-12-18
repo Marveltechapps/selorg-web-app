@@ -181,9 +181,7 @@ function payloadForWebCheckout(sessionPayload: WorldlineSessionPayload): Worldli
       showLoader: true,
       enableExpressPay: false,
       enableInstrumentDeRegistration: false,
-      // Card "Next" otherwise replaces this page with consumerData.returnUrl
-      // (the API on localhost) before the card form is shown.
-      enableNewWindowFlow: true,
+      enableNewWindowFlow: false,
       enableTopWindowRedirection: false,
       singleBankForceRedirect: false,
     },

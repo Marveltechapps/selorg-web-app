@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useOrders } from "@/context/OrdersContext";
 import { useUI } from "@/context/UIContext";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
+import { cancellationNotice, isCancelAllowed, type CancelCheckStatus, type CancelEligibility } from "@/lib/cancellation";
 import { formatOrderRef } from "@/lib/orders";
+import { orderService } from "@/services/orderService";
 import type { Order } from "@/types";
 
 /** Same catalogue as the customer mobile CancelOrderSheet. */
@@ -18,7 +20,7 @@ const CANCEL_REASONS = [
   "Other",
 ] as const;
 
-type RefundMethod = "wallet" | "bank_transfer";
+type RefundMethod = "wallet" | "original_payment";
 
 /**
  * Full Selorg Wallet orders refund to the wallet only. UPI / card / net banking
@@ -35,16 +37,14 @@ export function refundOptionsFor(order: Order): RefundMethod[] {
     label === "selorg wallet" || (walletType && (order.onlineAmount ?? 0) <= 0 && !/upi|card|net\s*bank|worldline/.test(label));
   if (walletOnly) return ["wallet"];
 
-  if (walletType || /upi|card|net\s*bank|wallet|worldline|digital/.test(label)) return ["wallet", "bank_transfer"];
+  if (walletType || /upi|card|net\s*bank|wallet|worldline|digital/.test(label)) return ["wallet", "original_payment"];
   return [];
 }
 
 const REFUND_OPTIONS: Record<RefundMethod, { title: string; sub: string }> = {
   wallet: { title: "Selorg Wallet", sub: "Credit the amount back to your Selorg Wallet" },
-  bank_transfer: { title: "Account refund", sub: "Worldline refunds the bank, UPI, or card you paid with" },
+  original_payment: { title: "Account refund", sub: "Worldline refunds the bank, UPI, or card you paid with" },
 };
-
-const IFSC = /^[A-Za-z]{4}0[A-Za-z0-9]{6}$/;
 
 export function CancelOrderModal() {
   const { modal, closeModal } = useUI();
@@ -59,28 +59,44 @@ export function CancelOrderModal() {
   const [reason, setReason] = useState<string | null>(null);
   const [step, setStep] = useState<"reason" | "refund">("reason");
   const [refundMethod, setRefundMethod] = useState<RefundMethod | null>(null);
-  const [holder, setHolder] = useState("");
-  const [account, setAccount] = useState("");
-  const [confirmAccount, setConfirmAccount] = useState("");
-  const [ifsc, setIfsc] = useState("");
-  const [bankName, setBankName] = useState("");
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const [cancelStatus, setCancelStatus] = useState<CancelCheckStatus>("idle");
+  const [eligibility, setEligibility] = useState<CancelEligibility | null>(null);
 
   useEffect(() => {
     if (!open) {
       setReason(null);
       setStep("reason");
       setRefundMethod(null);
-      setHolder("");
-      setAccount("");
-      setConfirmAccount("");
-      setIfsc("");
-      setBankName("");
       setFormError("");
       setSubmitting(false);
+      submittingRef.current = false;
+      setCancelStatus("idle");
+      setEligibility(null);
+      return;
     }
-  }, [open]);
+    if (!orderId) return;
+    let cancelled = false;
+    setCancelStatus("loading");
+    setEligibility(null);
+    void orderService
+      .getCancelEligibility(orderId)
+      .then((next) => {
+        if (cancelled) return;
+        setEligibility(next);
+        setCancelStatus("ready");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setEligibility(null);
+        setCancelStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, orderId]);
 
   if (!open) return null;
 
@@ -89,17 +105,9 @@ export function CancelOrderModal() {
     closeModal();
   };
 
-  const bankError = (() => {
-    if (holder.trim().length < 2) return "Enter the account holder name";
-    if (!/^\d{9,18}$/.test(account.trim())) return "Enter a valid account number (9–18 digits)";
-    if (account.trim() !== confirmAccount.trim()) return "Account numbers do not match";
-    if (!IFSC.test(ifsc.trim())) return "Enter a valid 11-character IFSC";
-    if (bankName.trim().length < 2) return "Enter the bank name";
-    return "";
-  })();
-
   const handleConfirm = async () => {
-    if (!reason || submitting) return;
+    if (!reason || submittingRef.current) return;
+    if (cancelStatus !== "ready" || !isCancelAllowed(eligibility)) return;
     if (chooseRefund && step === "reason") {
       if (refundOptions.length === 1) setRefundMethod(refundOptions[0] ?? null);
       setStep("refund");
@@ -109,38 +117,25 @@ export function CancelOrderModal() {
       setFormError("Choose where the refund should go");
       return;
     }
-    if (chooseRefund && refundMethod === "bank_transfer" && bankError) {
-      setFormError(bankError);
-      return;
-    }
     setFormError("");
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       await cancelOrder(
         orderId,
         reason,
-        chooseRefund && refundMethod
-          ? {
-              method: refundMethod,
-              bankAccount:
-                refundMethod === "bank_transfer"
-                  ? {
-                      accountHolder: holder.trim(),
-                      accountNumber: account.trim(),
-                      ifsc: ifsc.trim().toUpperCase(),
-                      bankName: bankName.trim(),
-                    }
-                  : undefined,
-            }
-          : undefined,
+        chooseRefund && refundMethod ? { method: refundMethod } : undefined,
       );
       closeModal();
     } catch {
       // Toast + rollback live in OrdersContext.cancelOrder
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
+
+  const confirmDisabled = !reason || submitting || cancelStatus !== "ready" || !isCancelAllowed(eligibility);
 
   return (
     <Modal
@@ -168,7 +163,7 @@ export function CancelOrderModal() {
                 event.stopPropagation();
                 void handleConfirm();
               }}
-              disabled={!reason || submitting}
+              disabled={confirmDisabled}
               className="flex-1 border-warn bg-warn text-white hover:bg-warn/90 disabled:cursor-not-allowed disabled:border-transparent disabled:opacity-40"
             >
               {submitting ? "Cancelling…" : step === "reason" && chooseRefund ? "Continue" : "Confirm cancel"}
@@ -184,11 +179,14 @@ export function CancelOrderModal() {
       {step === "reason" ? (
         <>
           <div className="mb-4 rounded-[13px] bg-accent-tint px-3.5 py-3 text-[12.5px] font-semibold leading-snug text-accent-dark">
-            {walletOnly
-              ? "The rider has not picked this order. You paid with Selorg Wallet, so the refund goes back to your wallet."
-              : chooseRefund
-                ? "The rider has not picked this order. You can cancel it and choose a Selorg Wallet refund or an account refund."
-                : "You're within the free-cancellation window."}
+            {cancellationNotice(eligibility, cancelStatus)}
+            {cancelStatus === "ready" && isCancelAllowed(eligibility) ? (
+              walletOnly
+                ? " You paid with Selorg Wallet, so the refund goes back to your wallet."
+                : chooseRefund
+                  ? " You can choose a Selorg Wallet refund or an account refund."
+                  : ""
+            ) : null}
           </div>
 
           <p className="mb-3 text-sm font-extrabold">Why are you cancelling?</p>
@@ -226,7 +224,7 @@ export function CancelOrderModal() {
           <p className="mb-2 text-[12px] font-semibold leading-snug text-muted">
             {walletOnly
               ? "Orders paid with Selorg Wallet are refunded to your Selorg Wallet only."
-              : "Account refunds go through Worldline to the bank, UPI, or card you paid with. Enter that account so the request matches."}
+              : "Account refunds go back through Worldline to the UPI app, card, or net-banking account you paid with."}
           </p>
           <div className="mb-2.5 flex flex-col gap-1.5" role="radiogroup" aria-label="Refund destination">
             {refundOptions.map((id) => {
@@ -262,47 +260,8 @@ export function CancelOrderModal() {
               );
             })}
           </div>
-
-          {refundMethod === "bank_transfer" ? (
-            <div className="mb-2 grid grid-cols-2 gap-2">
-              <Field className="col-span-2" label="Account holder" value={holder} onChange={setHolder} autoComplete="name" />
-              <Field label="Account number" value={account} onChange={setAccount} inputMode="numeric" autoComplete="off" />
-              <Field label="Confirm number" value={confirmAccount} onChange={setConfirmAccount} inputMode="numeric" autoComplete="off" />
-              <Field label="IFSC" value={ifsc} onChange={(value) => setIfsc(value.toUpperCase())} autoComplete="off" />
-              <Field label="Bank name" value={bankName} onChange={setBankName} autoComplete="off" />
-            </div>
-          ) : null}
         </>
       )}
     </Modal>
-  );
-}
-
-function Field({
-  label,
-  value,
-  onChange,
-  inputMode,
-  autoComplete,
-  className,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  inputMode?: "numeric" | "text";
-  autoComplete?: string;
-  className?: string;
-}) {
-  return (
-    <label className={className}>
-      <span className="mb-0.5 block text-[10.5px] font-bold text-muted">{label}</span>
-      <input
-        value={value}
-        inputMode={inputMode}
-        autoComplete={autoComplete}
-        onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-[9px] border border-line bg-white px-2.5 py-1.5 text-[13px] font-semibold outline-none focus:border-accent"
-      />
-    </label>
   );
 }

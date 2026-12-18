@@ -11,6 +11,7 @@ import {
   MapPin,
   Package,
   RefreshCw,
+  Shield,
   User,
   Wallet,
 } from "lucide-react";
@@ -27,6 +28,8 @@ const NAV_ITEMS = [
   { href: "/account/refunds", label: "Refunds", Icon: RefreshCw },
   { href: "/account/help", label: "Help & Support", Icon: Headphones },
   { href: "/account/policies", label: "Policies", Icon: FileText },
+  { href: "/terms-and-conditions", label: "Terms of Service", Icon: FileText },
+  { href: "/privacy-policy", label: "Privacy Policy", Icon: Shield },
   { href: "/account/settings", label: "Settings", Icon: Settings },
 ];
 
@@ -51,7 +54,9 @@ export function AccountNav() {
         {NAV_ITEMS.map(({ href, label, Icon }) => {
           const active =
             pathname === href ||
-            (href !== "/account/profile" && pathname.startsWith(href));
+            (href.startsWith("/account/") &&
+              href !== "/account/profile" &&
+              pathname.startsWith(href));
           return (
           <Link
             key={href}

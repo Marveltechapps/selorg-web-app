@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 export default function GlobalError({
   reset,
 }: {
@@ -42,7 +44,7 @@ export default function GlobalError({
           >
             Try again
           </button>
-          <a
+          <Link
             href="/"
             style={{
               display: "inline-flex",
@@ -57,7 +59,7 @@ export default function GlobalError({
             }}
           >
             Back to home
-          </a>
+          </Link>
         </div>
       </body>
     </html>

@@ -20,6 +20,8 @@ export interface CartTotals {
   couponAmt: number;
   delivery: number;
   handling: number;
+  /** Charged separately from the handling fee. Zero when the fee API reports none. */
+  platform: number;
   payable: number;
   walletUsed: number;
   grand: number;
@@ -32,4 +34,6 @@ export interface CartTotals {
   belowFree: boolean;
   amtToFree: number;
   freeDeliveryThreshold: number;
+  /** Optional rider tip chosen at checkout. Zero on the cart page. */
+  deliveryTip: number;
 }

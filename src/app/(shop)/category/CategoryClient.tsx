@@ -39,6 +39,31 @@ const EMPTY_FILTERS: ProductFilters = {
 
 const PAGE_LIMIT = 50;
 
+/** Subcategory product lists that should open straight on the products, with no banner. */
+const HIDE_ALL_SUBCATEGORY_BANNERS = new Set(["tea-breakfast", "dairy-products"]);
+const HIDE_SUBCATEGORY_BANNER = new Set([
+  "dry-powder-mix/fruits-mix",
+  "dry-powder-mix/vegetables-mix",
+  "groceries-kitchen/salt-sugar-jaggery",
+  "groceries-kitchen/paste",
+  "groceries-kitchen/vermecelli",
+  "millet-mandi/millet-flours",
+  "millet-mandi/millet-noodles-pasta",
+  "millet-mandi/sprouts",
+  "rice-mandi/boiled-rice",
+  "rice-mandi/basmathi-seeraga-samba-rice",
+  "rice-mandi/red-rice-brown-rice",
+  "rice-mandi/kerala-rice-broken-rice",
+  "rice-mandi/rice-essentials-others",
+]);
+
+function hideSubcategoryBanner(categorySlug: string, subcategorySlug: string): boolean {
+  const category = categorySlug.trim().toLowerCase();
+  const sub = subcategorySlug.trim().toLowerCase();
+  if (!category || !sub) return false;
+  return HIDE_ALL_SUBCATEGORY_BANNERS.has(category) || HIDE_SUBCATEGORY_BANNER.has(`${category}/${sub}`);
+}
+
 interface Pagination {
   page: number;
   limit: number;
@@ -138,6 +163,7 @@ export function CategoryClient({
   const categorySegment = encodeURIComponent(category.slug || category.id);
   const categoryHref = `/category/${categorySegment}`;
   const title = category.name;
+  const showBanner = !hideSubcategoryBanner(category.slug || "", subcategory?.slug || "");
   const bannerImage = (
     subcategory?.bannerImage ||
     subcategory?.imageUrl ||
@@ -235,6 +261,7 @@ export function CategoryClient({
         </div>
 
         <div className="min-w-0">
+          {showBanner ? (
           <div className="relative mb-[18px] flex min-h-[210px] items-stretch overflow-hidden rounded-[16px] bg-[#eef4e6]">
             <SafeRemoteImage
               src={bannerImage || undefined}
@@ -254,15 +281,7 @@ export function CategoryClient({
                 }}
               />
             )}
-            {subcategory ? (
-              <div className="absolute bottom-4 left-4 z-[1]">
-                <BannerVideoButton
-                  youtubeUrl={subcategory.youtubeUrl}
-                  videoUrl={subcategory.bannerVideo}
-                  title={subcategory.name}
-                />
-              </div>
-            ) : (
+            {subcategory ? null : (
               <div className="relative flex max-w-[620px] flex-col justify-center gap-0.5 px-[30px] py-7 text-white">
                 <div className="flex items-center gap-[7px] text-[11.5px] font-extrabold tracking-[1.4px] opacity-90">
                   <Leaf size={13} /> 100% CERTIFIED ORGANIC
@@ -300,6 +319,18 @@ export function CategoryClient({
               </div>
             )}
           </div>
+          ) : null}
+
+          {subcategory && (subcategory.youtubeUrl || subcategory.bannerVideo) ? (
+            <div className="mb-[18px] w-full">
+              <BannerVideoButton
+                youtubeUrl={subcategory.youtubeUrl}
+                videoUrl={subcategory.bannerVideo}
+                title={subcategory.name}
+                playback={subcategory.videoPlayback}
+              />
+            </div>
+          ) : null}
 
           {list.length === 0 ? (
             <EmptyState

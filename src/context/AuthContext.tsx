@@ -10,7 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import * as authService from "@/services/authService";
-import { getSessionUser, getToken, onAuthChange } from "@/services/session";
+import { refreshCustomerSession } from "@/services/api";
+import { getRefreshToken, getSessionUser, getToken, onAuthChange } from "@/services/session";
 import { formatAuthError } from "@/lib/apiError";
 import { ApiError } from "@/services/api";
 import { safeRedirectPath } from "@/lib/safeRedirect";
@@ -131,11 +132,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const pendingNameRef = useRef(false);
 
   // Restore a persisted session on mount / when it changes in another tab.
+  // An expired access cookie is rotated with the refresh cookie before the
+  // UI decides the customer is signed out.
   useEffect(() => {
+    let cancelled = false;
     const hydrate = () => {
+      if (cancelled) return;
       const token = getToken();
+      const refresh = getRefreshToken();
       const user = getSessionUser();
-      if (token) {
+      // Refresh alone is enough — the user cookie can lag a rotation and must
+      // not force a logout when the refresh session is still valid.
+      if (token || refresh) {
         if (user) {
           const restored: UserProfile = {
             name: user.name || "",
@@ -169,8 +177,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setAuthReady(true);
     };
-    hydrate();
-    return onAuthChange(hydrate);
+    void (async () => {
+      const needsRotate = !getToken() && Boolean(getRefreshToken());
+      const needsBootstrap = Boolean(getToken()) && !getRefreshToken();
+      if (needsRotate || needsBootstrap) await refreshCustomerSession();
+      if (!cancelled) hydrate();
+    })();
+    const stop = onAuthChange(() => {
+      if (!cancelled) hydrate();
+    });
+    return () => {
+      cancelled = true;
+      stop();
+    };
   }, []);
 
   const setAuthMode = useCallback((mode: AuthMode) => {

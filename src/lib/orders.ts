@@ -1,4 +1,6 @@
 import type { DecoratedOrder, Order, OrderTimelineStep } from "@/types";
+import type { CancelEligibility } from "./cancellation";
+import { isCancelAllowed } from "./cancellation";
 import { ORDER_STATUS_STEPS } from "./constants";
 
 /** True once checkout is settled (online/wallet paid or COD accepted) and still in flight. */
@@ -17,14 +19,13 @@ export function formatOrderRef(order: Pick<Order, "id" | "orderNumber">): string
   return ref.startsWith("#") ? ref : `#${ref}`;
 }
 
-export function decorateOrder(order: Order): DecoratedOrder {
+export function decorateOrder(order: Order, eligibility?: CancelEligibility | null): DecoratedOrder {
   const cancelled = order.status === "Cancelled";
   const isDelivered = order.status === "Delivered";
   const statusColor = cancelled ? "#e4572e" : isDelivered ? "#5E8C3A" : "#c98a3a";
   const badgeBg = cancelled ? "#fff2ef" : isDelivered ? "#eef4e6" : "#fbf1e0";
-  // Backend blocks cancel once the rider has picked up (`pickedUpAt` / on-the-way).
-  // Customer steps: 0 Placed, 1 Confirmed, 2 Rider Picked, 3 On the way, 4 Delivered.
-  const canCancel = order.statusIndex >= 0 && order.statusIndex < 2 && !cancelled;
+  // Eligibility comes from GET /orders/:id/can-cancel. Status index is not a policy.
+  const canCancel = !cancelled && isCancelAllowed(eligibility);
 
   const timeline: OrderTimelineStep[] = ORDER_STATUS_STEPS.map((label, i) => ({
     label,

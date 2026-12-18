@@ -6,7 +6,7 @@
  * (see selorg-service/src/utils/response.ts — ResponseFormatter).
  */
 import { assertProductionApiBase } from "@/lib/apiBase";
-import { clearSession, getToken } from "./session";
+import { clearSession, getRefreshToken, getSessionUser, getToken, saveSession } from "./session";
 
 let handlingUnauthorized = false;
 let unauthorizedResetTimer: number | null = null;
@@ -125,12 +125,76 @@ export function requestTimeoutMs(method: string, path: string): number {
 interface RequestOptions {
   /** Skip attaching the Bearer token even if one is stored (public endpoints). */
   skipAuth?: boolean;
+  /** Do not rotate the session on 401 (the refresh call itself, OTP, logout). */
+  skipRefresh?: boolean;
   /** AbortSignal passthrough for cancellable requests. */
   signal?: AbortSignal;
   /** Override the default timeout. */
   timeoutMs?: number;
   /** Extra headers merged over the defaults. */
   headers?: Record<string, string>;
+}
+
+const NO_REFRESH_PATHS = ["/auth/send-otp", "/auth/verify-otp", "/auth/resend-otp", "/auth/refresh", "/auth/logout"];
+
+export type RefreshOutcome = "ok" | "rejected" | "unavailable";
+
+let refreshInFlight: Promise<RefreshOutcome> | null = null;
+
+function refreshAppCode(json: Record<string, unknown> | null): string {
+  const err = json?.error as { appCode?: string; code?: string } | undefined;
+  return String(err?.appCode || err?.code || "");
+}
+
+/**
+ * One refresh at a time. Network and 5xx failures keep the cookies.
+ * A revoked or unknown refresh token clears the session.
+ */
+export function refreshCustomerSession(): Promise<RefreshOutcome> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = runCustomerRefresh().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
+async function runCustomerRefresh(): Promise<RefreshOutcome> {
+  const refreshToken = getRefreshToken();
+  const access = getToken();
+  if (!refreshToken && !access) return "rejected";
+  const url = `${resolveApiBaseUrl()}${CUSTOMER_PREFIX}/auth/refresh`;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(!refreshToken && access ? { Authorization: `Bearer ${access}` } : {}),
+      },
+      body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+      cache: "no-store",
+    });
+    const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (res.status >= 500 || res.status === 0) return "unavailable";
+    if (!res.ok || !json || json.success === false) {
+      const code = refreshAppCode(json);
+      if (res.status >= 500) return "unavailable";
+      if (code === "ACCOUNT_BLOCKED" || code === "ACCOUNT_INACTIVE" || res.status === 401 || res.status === 403) {
+        clearSession();
+        return "rejected";
+      }
+      return "unavailable";
+    }
+    const data = (json.data || {}) as { accessToken?: string; refreshToken?: string };
+    if (!data.accessToken || !data.refreshToken) {
+      clearSession();
+      return "rejected";
+    }
+    const user = getSessionUser() || undefined;
+    saveSession(data.accessToken, user, data.refreshToken);
+    return "ok";
+  } catch {
+    return "unavailable";
+  }
 }
 
 function networkErrorMessage(): string {
@@ -190,7 +254,13 @@ async function fetchJson(
   }
 
   const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-  if (res.status === 401 && !opts?.skipAuth) {
+  const skipRotate = opts?.skipAuth || opts?.skipRefresh || NO_REFRESH_PATHS.some((prefix) => path.startsWith(prefix));
+  if (res.status === 401 && !skipRotate) {
+    const outcome = await refreshCustomerSession();
+    if (outcome === "ok") return fetchJson(method, path, body, { ...opts, skipRefresh: true });
+    if (outcome === "unavailable") {
+      throw new ApiError(0, networkErrorMessage(), "NETWORK_ERROR", "AUTH_REFRESH_UNAVAILABLE");
+    }
     handleUnauthorized();
     throw new ApiError(401, "Session expired. Please sign in again.", "UNAUTHORIZED", "UNAUTHORIZED");
   }

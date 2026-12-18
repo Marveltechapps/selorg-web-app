@@ -26,7 +26,7 @@ export function HomeRightRail() {
       ? decorateOrder(contextActiveOrder)
       : null) ??
     orders
-      .map(decorateOrder)
+      .map((order) => decorateOrder(order))
       .find((o) => isLiveTrackableOrder(o));
 
   return (

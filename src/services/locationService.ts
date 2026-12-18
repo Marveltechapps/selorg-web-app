@@ -139,28 +139,16 @@ export async function lookupPincode(pincode: string): Promise<PincodePlace | nul
   if (!/^\d{6}$/.test(pin)) return null;
 
   try {
-    const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
-    if (res.ok) {
-      const data = (await res.json()) as Array<{
-        Status?: string;
-        PostOffice?: Array<{
-          Name?: string;
-          District?: string;
-          State?: string;
-          Division?: string;
-          DeliveryStatus?: string;
-        }> | null;
-      }>;
-      const offices = data?.[0]?.Status === "Success" ? data[0].PostOffice || [] : [];
-      const office = offices.find((row) => row.DeliveryStatus === "Delivery") || offices[0];
-      const city = String(office?.District || office?.Division || "").trim();
-      const state = String(office?.State || "").trim();
-      if (city || state) {
-        return { city, state, area: cleanPinLocality(String(office?.Name || ""), city) };
-      }
+    const place = await apiGet<PincodePlace>(`/locations/pincode/${pin}`, { skipAuth: true });
+    if (place?.city || place?.state) {
+      return {
+        city: place.city || "",
+        state: place.state || "",
+        area: cleanPinLocality(place.area || "", place.city || ""),
+      };
     }
   } catch {
-    // Fall through to the maps geocoder.
+    // The postal service or the API was unavailable. Try the existing geocoder.
   }
 
   const resolved = await geocodeAddressQuery(`${pin}, India`);
@@ -170,6 +158,32 @@ export async function lookupPincode(pincode: string): Promise<PincodePlace | nul
     state: resolved?.state || "",
     area: cleanPinLocality(resolved?.line2 || "", resolved?.city || ""),
   };
+}
+
+/** Driving line for the tracking map. The API key stays on the server. */
+export async function fetchDrivingRoute(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+): Promise<Array<{ lat: number; lng: number }> | null> {
+  if (![from.lat, from.lng, to.lat, to.lng].every((n) => Number.isFinite(n))) return null;
+  const params = new URLSearchParams({
+    originLat: String(from.lat),
+    originLng: String(from.lng),
+    destLat: String(to.lat),
+    destLng: String(to.lng),
+  });
+  try {
+    const data = await apiGet<{ coordinates?: Array<{ lat: number; lng: number }> }>(
+      `/locations/driving-route?${params.toString()}`,
+      { skipAuth: true },
+    );
+    const coordinates = (data?.coordinates || []).filter(
+      (point) => Number.isFinite(point.lat) && Number.isFinite(point.lng),
+    );
+    return coordinates.length > 1 ? coordinates : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

@@ -1,19 +1,21 @@
 /**
  * Customer session on the web app.
  *
- * The API issues one customer access JWT (no customer refresh-token store).
- * That JWT is sent as `Authorization: Bearer` and as the Socket.IO auth token,
- * so the page has to be able to read it. The API host is a different origin
- * from this site, so an HttpOnly cookie set by the API would be a third-party
- * cookie and is not a reliable session. `document.cookie` also cannot set
- * HttpOnly. The token therefore lives in a first-party cookie (Path=/,
- * SameSite=Lax, Secure on https) and is not written to localStorage.
+ * The API issues a customer access JWT plus an opaque refresh token. The
+ * access JWT is sent as `Authorization: Bearer` and as the Socket.IO auth
+ * token, so the page has to be able to read it. The API host is a different
+ * origin from this site, so an HttpOnly cookie set by the API would be a
+ * third-party cookie and is not a reliable session. `document.cookie` also
+ * cannot set HttpOnly. Both values therefore live in first-party cookies
+ * (Path=/, SameSite=Lax, Secure on https) and are not written to localStorage.
  *
- * Max-Age is 7 days, matching the access JWT. There is no refresh token, so
- * any XSS can read a token that stays valid for that whole window. Logout
- * calls /auth/logout best-effort; unless the API denylists the JWT, a stolen
- * token remains valid after the cookie is cleared. Content-Security-Policy
- * on the production response is the mitigation for that storage choice.
+ * The access cookie Max-Age matches the access JWT (7 days). The refresh
+ * cookie lasts 30 days, matching CUSTOMER_REFRESH_EXPIRE_DAYS. An expired
+ * access cookie is not a logout when the refresh cookie is still present —
+ * the API client rotates it. Logout calls /auth/logout with the refresh
+ * token. Content-Security-Policy on the production response is the mitigation
+ * for this storage choice: a script that can read the cookie can read the
+ * refresh token too.
  * A normal browser keeps the cookie across refresh and restart until it
  * expires. A private window uses its own cookie jar and drops every cookie
  * in it — including Max-Age cookies — when the private session ends.
@@ -28,10 +30,13 @@ export interface SessionUser {
 }
 
 const TOKEN_KEY = "selorg_token";
+const REFRESH_KEY = "selorg_refresh";
 const USER_KEY = "selorg_user";
 
-/** Absolute session length. Matches the customer access JWT default. */
+/** Absolute access-token cookie length. Matches the customer access JWT default. */
 export const CUSTOMER_SESSION_MAX_AGE_SEC = 7 * 24 * 60 * 60;
+/** Refresh-session cookie length. Matches the server refresh-token window. */
+export const CUSTOMER_REFRESH_MAX_AGE_SEC = 30 * 24 * 60 * 60;
 
 const AUTH_EVENT = "selorg:auth";
 
@@ -90,13 +95,19 @@ function removeLegacyStorage(key: string) {
   }
 }
 
-export function saveSession(token: string, user?: SessionUser) {
+export function saveSession(token: string, user?: SessionUser, refreshToken?: string | null) {
   if (typeof window === "undefined") return;
   setCookie(TOKEN_KEY, token, CUSTOMER_SESSION_MAX_AGE_SEC);
-  if (user) setCookie(USER_KEY, JSON.stringify(user), CUSTOMER_SESSION_MAX_AGE_SEC);
+  if (user) setCookie(USER_KEY, JSON.stringify(user), CUSTOMER_REFRESH_MAX_AGE_SEC);
+  if (refreshToken) setCookie(REFRESH_KEY, refreshToken, CUSTOMER_REFRESH_MAX_AGE_SEC);
   removeLegacyStorage(TOKEN_KEY);
   removeLegacyStorage(USER_KEY);
   emitAuthChange();
+}
+
+export function getRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return getCookie(REFRESH_KEY);
 }
 
 export function getToken(): string | null {
@@ -113,7 +124,10 @@ export function getToken(): string | null {
     }
   }
   if (token && isJwtExpired(token)) {
-    clearSession();
+    delCookie(TOKEN_KEY);
+    // A refresh cookie can still mint a new access token. Dropping it here
+    // was logging the customer out on the day the access JWT expired.
+    if (!getCookie(REFRESH_KEY)) clearSession();
     return null;
   }
   return token;
@@ -157,6 +171,7 @@ export function getSessionUser(): SessionUser | null {
 export function clearSession() {
   if (typeof window === "undefined") return;
   delCookie(TOKEN_KEY);
+  delCookie(REFRESH_KEY);
   delCookie(USER_KEY);
   removeLegacyStorage(TOKEN_KEY);
   removeLegacyStorage(USER_KEY);

@@ -177,6 +177,31 @@ export function OrderResultCard({
 
               <div className="my-3 border-t border-dashed border-line" />
 
+              <div className="mb-1.5 flex justify-between gap-3 text-[13px] sm:text-[13.5px]">
+                <span className="text-muted">Subtotal</span>
+                <span className="font-bold">{formatMoney(order.sub)}</span>
+              </div>
+              {order.discount > 0 ? (
+                <div className="mb-1.5 flex justify-between gap-3 text-[13px] sm:text-[13.5px]">
+                  <span className="text-muted">Discount</span>
+                  <span className="font-bold text-accent-dark">– {formatMoney(order.discount)}</span>
+                </div>
+              ) : null}
+              <div className="mb-1.5 flex justify-between gap-3 text-[13px] sm:text-[13.5px]">
+                <span className="text-muted">Delivery fee</span>
+                <span className="font-bold">{order.delivery === 0 ? "FREE" : formatMoney(order.delivery)}</span>
+              </div>
+              <div className="mb-1.5 flex justify-between gap-3 text-[13px] sm:text-[13.5px]">
+                <span className="text-muted">Handling fee</span>
+                <span className="font-bold">{formatMoney(order.handling ?? 0)}</span>
+              </div>
+              {(order.tip ?? 0) > 0 ? (
+                <div className="mb-1.5 flex justify-between gap-3 text-[13px] sm:text-[13.5px]">
+                  <span className="text-muted">Delivery tip</span>
+                  <span className="font-bold">{formatMoney(order.tip ?? 0)}</span>
+                </div>
+              ) : null}
+
               {deliveryLine ? (
                 <div className="mb-1.5 flex items-start justify-between gap-3 text-[13px] sm:text-[13.5px]">
                   <span className="shrink-0 text-muted">Delivery to</span>

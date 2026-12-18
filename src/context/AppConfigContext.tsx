@@ -22,6 +22,7 @@ interface AppConfigContextValue {
   support: SupportContactConfig;
   playStoreUrl: string;
   appStoreUrl: string;
+  tipPresets: number[];
 }
 
 const DEFAULT_SEARCH_PLACEHOLDER = "Search for products…";
@@ -39,6 +40,7 @@ const DEFAULT_VALUE: AppConfigContextValue = {
   support: DEFAULT_SUPPORT_CONTACT,
   playStoreUrl: DEFAULT_PLAY_STORE_URL,
   appStoreUrl: DEFAULT_APP_STORE_URL,
+  tipPresets: [10, 20, 30],
 };
 
 function resolveSupport(raw: AppConfig["support"] | undefined): SupportContactConfig {
@@ -99,6 +101,7 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
         support: resolveSupport(config.support),
         playStoreUrl: config.appVersion?.playStoreUrl?.trim() || DEFAULT_PLAY_STORE_URL,
         appStoreUrl: config.appVersion?.appStoreUrl?.trim() || DEFAULT_APP_STORE_URL,
+        tipPresets: (config.checkout?.tipAmounts || []).filter((n) => Number.isFinite(n) && n > 0 && n <= 500).slice(0, 6),
       });
     })();
     return () => {

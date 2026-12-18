@@ -31,6 +31,11 @@ export interface Order {
   eta: string;
   delivery: number;
   discount: number;
+  /** Handling fee billed on top of the item total. */
+  handling?: number;
+  /** Inclusive GST recorded on the order. Not added again on top of item prices. */
+  tax?: number;
+  tip?: number;
   sub: number;
   total: number;
   payment: string;

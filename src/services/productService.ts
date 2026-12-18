@@ -1,4 +1,5 @@
 import { apiGet, apiPost } from "./api";
+import { withStoreId } from "@/lib/servingStore";
 import type { Product } from "@/types";
 import { dedupeVariants, toProduct, toVariantRow, type BackendProductCard, type BackendVariantRow } from "./productAdapters";
 
@@ -27,14 +28,14 @@ function isRealProduct(raw: ProductDetailResponse["product"]): raw is BackendPro
 
 export const productService = {
   /** GET /products/search?q= — requires q.length >= 2 server-side. */
-  async search(query: string, opts: { page?: number; limit?: number; category?: string } = {}): Promise<Product[]> {
+  async search(query: string, opts: { page?: number; limit?: number; category?: string; storeId?: string | null } = {}): Promise<Product[]> {
     const q = query.trim();
     if (q.length < 2) return [];
     const params = new URLSearchParams({ q });
     if (opts.page) params.set("page", String(opts.page));
     if (opts.limit) params.set("limit", String(opts.limit));
     if (opts.category) params.set("category", opts.category);
-    const result = await apiGet<BackendProductCard[]>(`/products/search?${params.toString()}`);
+    const result = await apiGet<BackendProductCard[]>(withStoreId(`/products/search?${params.toString()}`, opts.storeId));
     return (Array.isArray(result) ? result : []).map(toProduct);
   },
 
@@ -57,9 +58,9 @@ export const productService = {
   },
 
   /** GET /products/:id — returns the product, its resolved variants, and related products. */
-  async getById(id: string): Promise<Product | undefined> {
+  async getById(id: string, storeId?: string | null): Promise<Product | undefined> {
     try {
-      const result = await apiGet<ProductDetailResponse>(`/products/${id}`);
+      const result = await apiGet<ProductDetailResponse>(withStoreId(`/products/${id}`, storeId));
       if (!isRealProduct(result?.product)) return undefined;
       const product = toProduct(result!.product!);
       if (result!.variants && result!.variants.length > 0) {
@@ -71,9 +72,9 @@ export const productService = {
     }
   },
 
-  async getWithRelated(id: string): Promise<{ product?: Product; related: Product[] }> {
+  async getWithRelated(id: string, storeId?: string | null): Promise<{ product?: Product; related: Product[] }> {
     try {
-      const result = await apiGet<ProductDetailResponse>(`/products/${id}`);
+      const result = await apiGet<ProductDetailResponse>(withStoreId(`/products/${id}`, storeId));
       if (!isRealProduct(result?.product)) return { product: undefined, related: [] };
       const product = toProduct(result!.product!);
       if (result!.variants && result!.variants.length > 0) {

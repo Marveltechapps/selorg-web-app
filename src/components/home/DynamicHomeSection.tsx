@@ -4,6 +4,9 @@ import { ProductGrid } from "@/components/product/ProductGrid";
 import { SafeRemoteImage } from "@/components/ui/SafeRemoteImage";
 import { isUnresolvableImageUrl } from "@/lib/imageUrl";
 import { bannerHref } from "@/lib/bannerLinks";
+import { BannerVideoButton } from "@/components/category/BannerVideoButton";
+import { bannerCreativeVideo } from "@/lib/videoUrl";
+import { PlaybackVideo } from "./PlaybackVideo";
 import { AutoScrollRow } from "./AutoScrollRow";
 import { DynamicHeroBanner } from "./DynamicHeroBanner";
 import type { Product } from "@/types";
@@ -32,6 +35,32 @@ export function isHeroSection(section: ResolvedHomeSection): boolean {
   if (section.layout === "hero") return true;
   if (section.layout) return false;
   return section.items.some((b) => b.slot === "hero" || b.presentationMode === "carousel");
+}
+
+function BannerCreative({
+  banner,
+  sizes,
+  priority = false,
+}: {
+  banner: HomeBanner;
+  sizes: string;
+  priority?: boolean;
+}) {
+  const videoSrc = bannerCreativeVideo(banner);
+  if (videoSrc) {
+    return <PlaybackVideo src={videoSrc} playback={banner.videoPlayback} />;
+  }
+  return (
+    <SafeRemoteImage
+      src={bannerImageSrc(banner)}
+      alt={banner.title?.trim() || "Banner"}
+      fill
+      sizes={sizes}
+      className="object-cover object-center"
+      fallbackClassName="object-contain opacity-40 p-8"
+      priority={priority}
+    />
+  );
 }
 
 function bannerImageSrc(b: HomeBanner): string | undefined {
@@ -267,29 +296,43 @@ export function DynamicHomeSection({ section }: { section: ResolvedHomeSection }
     }
 
     // Lone banner (Moringa/Honey) stays a full-width wide promo.
+    // A mastersheet video link plays from the card under the banner.
     const single = imageBanners[0]!;
     const strip = section.layout === "strip" || section.key.startsWith("strip_");
+    const creativeVideo = bannerCreativeVideo(single);
+    const videoUrl = typeof single.videoUrl === "string" ? single.videoUrl.trim() : "";
+    const videoTitle =
+      single.title?.trim() || section.label.trim().replace(/\s+banner$/i, "") || "Banner";
+    const frameClass = creativeVideo
+      ? "relative block aspect-video w-full min-w-0 overflow-hidden rounded-[14px] bg-black sm:rounded-[18px]"
+      : strip
+        ? "relative block aspect-[3.4/1] w-full min-w-0 overflow-hidden rounded-[14px] bg-[#f3f4ef] sm:aspect-[6/1] min-[941px]:aspect-[8/1] sm:rounded-[18px]"
+        : "relative block w-full min-w-0 overflow-hidden rounded-[14px] bg-[#f3f4ef] aspect-[2.2/1] sm:aspect-[3.4/1] min-[941px]:aspect-[4.5/1] sm:rounded-[18px]";
     return (
-      <section className="grid w-full grid-cols-1">
-        <Link
-          href={bannerHref(single)}
-          prefetch={false}
-          className={
-            strip
-              ? "relative block aspect-[3.4/1] w-full min-w-0 overflow-hidden rounded-[14px] bg-[#f3f4ef] sm:aspect-[6/1] min-[941px]:aspect-[8/1] sm:rounded-[18px]"
-              : "relative block w-full min-w-0 overflow-hidden rounded-[14px] bg-[#f3f4ef] aspect-[2.2/1] sm:aspect-[3.4/1] min-[941px]:aspect-[4.5/1] sm:rounded-[18px]"
-          }
-          aria-label={single.title?.trim() || "Open banner"}
-        >
-          <SafeRemoteImage
-            src={bannerImageSrc(single)}
-            alt={single.title?.trim() || "Banner"}
-            fill
-            sizes="(max-width: 940px) 100vw, 1100px"
-            className="object-cover object-center"
-            fallbackClassName="object-contain opacity-40 p-8"
-          />
-        </Link>
+      <section className="relative grid w-full grid-cols-1">
+        {creativeVideo ? (
+          <div className={frameClass}>
+            <PlaybackVideo src={creativeVideo} playback={single.videoPlayback} />
+          </div>
+        ) : (
+          <Link
+            href={bannerHref(single)}
+            prefetch={false}
+            className={frameClass}
+            aria-label={single.title?.trim() || "Open banner"}
+          >
+            <BannerCreative banner={single} sizes="(max-width: 940px) 100vw, 1100px" />
+          </Link>
+        )}
+        {videoUrl && !creativeVideo ? (
+          <div className="mt-3 w-full">
+            <BannerVideoButton
+              videoUrl={videoUrl}
+              title={videoTitle}
+              playback={single.videoPlayback}
+            />
+          </div>
+        ) : null}
       </section>
     );
   }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useOrders } from "@/context/OrdersContext";
 import { useUI } from "@/context/UIContext";
 import { decorateOrder, formatOrderRef } from "@/lib/orders";
+import { useCancelEligibility } from "@/hooks/useCancelEligibility";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/cn";
 import type { Order } from "@/types";
@@ -13,7 +14,9 @@ export function OrderCard({ order }: { order: Order }) {
   const { reorder } = useOrders();
   const { openModal } = useUI();
   const router = useRouter();
-  const decorated = decorateOrder(order);
+  const shouldCheck = order.status !== "Cancelled" && order.status !== "Delivered";
+  const cancelCheck = useCancelEligibility(shouldCheck ? order.id : undefined, order.status);
+  const decorated = decorateOrder(order, cancelCheck.eligibility);
   const itemCount = order.items.reduce((sum, i) => sum + i.qty, 0);
 
   return (

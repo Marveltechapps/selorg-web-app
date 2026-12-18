@@ -10,8 +10,10 @@ import { cn } from "@/lib/cn";
  */
 export function HeaderStaticChrome({
   hideMobileCategoryStrip = false,
+  hideSearch = false,
 }: {
   hideMobileCategoryStrip?: boolean;
+  hideSearch?: boolean;
 }) {
   return (
     <div className="relative z-40 shrink-0">
@@ -41,19 +43,21 @@ export function HeaderStaticChrome({
             </div>
           </div>
 
-          <div className="relative min-w-0 flex-1">
+          {hideSearch ? null : (
             <div className="relative min-w-0 flex-1">
-              <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-muted" />
-              <input
-                readOnly
-                placeholder="Search for products…"
-                className="h-[44px] w-full rounded-[13px] border-[1.5px] border-line bg-white pl-[42px] pr-4 text-sm font-medium outline-none min-[861px]:h-[46px]"
-                autoComplete="off"
-                tabIndex={-1}
-                aria-hidden
-              />
+              <div className="relative min-w-0 flex-1">
+                <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-muted" />
+                <input
+                  readOnly
+                  placeholder="Search for products…"
+                  className="h-[44px] w-full rounded-[13px] border-[1.5px] border-line bg-white pl-[42px] pr-4 text-sm font-medium outline-none min-[861px]:h-[46px]"
+                  autoComplete="off"
+                  tabIndex={-1}
+                  aria-hidden
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <Link
             href="/offers"
@@ -103,24 +107,26 @@ export function HeaderStaticChrome({
             </Link>
           </div>
 
-          <div className="relative min-w-0 flex-1">
-            <div className="flex items-center gap-0">
-              <div className="relative min-w-0 flex-1">
-                <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-muted" />
-                <input
-                  readOnly
-                  placeholder="Search for products…"
-                  className="h-[44px] w-full rounded-[13px] border-[1.5px] border-line bg-white pl-[42px] pr-4 text-sm font-medium outline-none focus:border-accent min-[861px]:h-[46px]"
-                  autoComplete="off"
-                  tabIndex={-1}
-                  aria-hidden
-                />
+          {hideSearch ? null : (
+            <div className="relative min-w-0 flex-1">
+              <div className="flex items-center gap-0">
+                <div className="relative min-w-0 flex-1">
+                  <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-muted" />
+                  <input
+                    readOnly
+                    placeholder="Search for products…"
+                    className="h-[44px] w-full rounded-[13px] border-[1.5px] border-line bg-white pl-[42px] pr-4 text-sm font-medium outline-none focus:border-accent min-[861px]:h-[46px]"
+                    autoComplete="off"
+                    tabIndex={-1}
+                    aria-hidden
+                  />
+                </div>
+                <span className="ml-2 hidden h-[44px] shrink-0 items-center rounded-[13px] bg-accent px-3.5 text-[13px] font-extrabold text-white min-[480px]:inline-flex">
+                  Search
+                </span>
               </div>
-              <span className="ml-2 hidden h-[44px] shrink-0 items-center rounded-[13px] bg-accent px-3.5 text-[13px] font-extrabold text-white min-[480px]:inline-flex">
-                Search
-              </span>
             </div>
-          </div>
+          )}
         </div>
 
         <div

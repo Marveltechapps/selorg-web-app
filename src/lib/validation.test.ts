@@ -70,9 +70,10 @@ describe("isValidCardNumber / isValidCvv / isValidExpiry", () => {
 });
 
 describe("isValidAuthOtp", () => {
-  it("accepts any code with at least 4 digits (source has no fixed login OTP)", () => {
+  it("accepts a 4-digit login code", () => {
     expect(isValidAuthOtp("1234")).toBe(true);
     expect(isValidAuthOtp("9999")).toBe(true);
     expect(isValidAuthOtp("123")).toBe(false);
+    expect(isValidAuthOtp("12345")).toBe(false);
   });
 });

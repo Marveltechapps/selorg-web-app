@@ -1,4 +1,5 @@
 import { apiGet, ApiError } from "./api";
+import { withStoreId } from "@/lib/servingStore";
 import { toProduct, type BackendProductCard } from "./productAdapters";
 import type { Product } from "@/types";
 
@@ -35,6 +36,14 @@ export interface HomeBanner {
   /** Some CMS / mastersheet rows only populate bannerImageUrl — treat as imageUrl fallback. */
   bannerImageUrl?: string;
   videoUrl?: string;
+  /** Set in the media library: auto play, click to play, or hover to play. */
+  videoPlayback?: {
+    mode: "autoplay" | "click" | "hover";
+    muted: boolean;
+    loop: boolean;
+    controls: boolean;
+    playsInline: boolean;
+  };
   link?: string;
   redirectType?: string;
   redirectValue?: string;
@@ -112,7 +121,7 @@ export const homeService = {
    */
   async getSectionProducts(
     key: string,
-    params: { page?: number; limit?: number } = {},
+    params: { page?: number; limit?: number; storeId?: string | null } = {},
   ): Promise<SectionProductsResult | null> {
     const query = new URLSearchParams();
     if (params.page) query.set("page", String(params.page));
@@ -124,7 +133,7 @@ export const homeService = {
         title: string;
         products: BackendProductCard[];
         pagination: { page: number; limit: number; total: number; totalPages: number };
-      }>(`/sections/${encodeURIComponent(key)}/products${qs ? `?${qs}` : ""}`);
+      }>(withStoreId(`/sections/${encodeURIComponent(key)}/products${qs ? `?${qs}` : ""}`, params.storeId));
       return {
         title: result.title,
         products: dedupeProducts((result.products ?? []).map(toProduct)),
@@ -145,7 +154,7 @@ export const homeService = {
           name: string;
           products: BackendProductCard[];
           pagination: { page: number; limit: number; total: number; totalPages: number };
-        }>(`/collections/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`);
+        }>(withStoreId(`/collections/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`, params.storeId));
         return {
           title: result.name,
           products: dedupeProducts((result.products ?? []).map(toProduct)),

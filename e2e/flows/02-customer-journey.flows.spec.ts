@@ -799,8 +799,8 @@ test.describe("Customer POV — Wallet / Profile / Settings", () => {
       "/faq",
       "/help",
       "/policies",
-      "/legal/terms",
-      "/legal/privacy",
+      "/terms-and-conditions",
+      "/privacy-policy",
     ];
     for (const path of paths) {
       const monitor = attachApiMonitor(page);

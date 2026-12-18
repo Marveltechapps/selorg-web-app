@@ -5,10 +5,9 @@ import { productDisplayName } from "@/lib/products";
 export const INVOICE_SELLER = {
   legalName: "SELORG TECHNOLOGIES PRIVATE LIMITED",
   addressLines: [
-    "No. 24, 2nd Floor, Velachery Main Road, Chennai, Tamil",
-    "Nadu – 600042",
+    "1st Floor, No. 63, Lattice Bridge Road,",
+    "Adyar, Chennai, Tamil Nadu – 600020",
   ],
-  gstin: "33AABCS1234A1Z5",
   contact: "+91 90000 12345 • support@selorg.com",
   tagline: "Fresh groceries. Delivered simply.",
 } as const;
@@ -157,7 +156,6 @@ export function buildCustomerInvoiceHtml(
     invoice.totalAmount ||
     Math.round((itemSubtotal - discount + deliveryFee + handling + taxTotal) * 100) / 100;
 
-  const gstin = invoice.taxInfo?.gstNumber?.replace(/^GSTIN:\s*/i, "") || INVOICE_SELLER.gstin;
   const customerName = ctx.customerName?.trim() || "Customer";
   const customerPhone = ctx.customerPhone?.trim();
   const deliveryNote = ctx.deliveryNote?.trim() || "Delivered to customer address";
@@ -400,7 +398,6 @@ export function buildCustomerInvoiceHtml(
         <div class="box-b">
           <div class="name">${escapeHtml(INVOICE_SELLER.legalName)}</div>
           ${INVOICE_SELLER.addressLines.map((l) => `<div class="line">${escapeHtml(l)}</div>`).join("")}
-          <div class="line">GSTIN: ${escapeHtml(gstin)}</div>
           <div class="line">${escapeHtml(INVOICE_SELLER.contact)}</div>
         </div>
       </div>
@@ -447,7 +444,7 @@ export function buildCustomerInvoiceHtml(
         <div class="row"><span>Item subtotal</span><span>${formatInr(itemSubtotal)}</span></div>
         <div class="row"><span>Discount</span><span>${discount > 0 ? `− ${formatInr(discount)}` : formatInr(0)}</span></div>
         <div class="row"><span>Delivery fee</span><span>${formatInr(deliveryFee)}</span></div>
-        ${handling > 0 ? `<div class="row"><span>Handling</span><span>${formatInr(handling)}</span></div>` : ""}
+        <div class="row"><span>Handling fee</span><span>${formatInr(handling)}</span></div>
         <div class="row"><span>CGST</span><span>${formatInr(cgst)}</span></div>
         <div class="row"><span>SGST</span><span>${formatInr(sgst)}</span></div>
         <div class="row grand"><span>Grand Total</span><span>${formatInr(grand)}</span></div>

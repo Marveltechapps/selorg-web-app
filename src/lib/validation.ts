@@ -85,5 +85,5 @@ export function isValidCvv(value: string): boolean {
 }
 
 export function isValidAuthOtp(value: string): boolean {
-  return onlyDigits(value).length >= 4;
+  return onlyDigits(value).length === 4;
 }

@@ -6,11 +6,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { deliveryService, type DeliveryEstimate, type DeliveryFeeResult } from "@/services/deliveryService";
 import { storeService, type AssignedStore } from "@/services/storeService";
+import { useRouter } from "next/navigation";
+import { rememberServingStoreId } from "@/lib/servingStore";
 import { useAddresses } from "./AddressContext";
 import { useCart } from "./CartContext";
 import { useAppConfig } from "./AppConfigContext";
@@ -56,6 +59,8 @@ export function DeliveryProvider({ children }: { children: ReactNode }) {
   const { addresses, selectedAddr } = useAddresses();
   const { lines, totals } = useCart();
   const { pricing } = useAppConfig();
+  const router = useRouter();
+  const announcedStoreId = useRef<string | null>(null);
   const [state, setState] = useState<DeliveryState>(DEFAULT_STATE);
 
   const selectedAddress = useMemo(
@@ -111,6 +116,7 @@ export function DeliveryProvider({ children }: { children: ReactNode }) {
       const assign = await storeService.assignStore(lat, lng);
 
       if (!assign.serviceable) {
+        rememberServingStoreId(null);
         setState({
           ...DEFAULT_STATE,
           loading: false,
@@ -122,6 +128,11 @@ export function DeliveryProvider({ children }: { children: ReactNode }) {
       }
 
       const storeId = assign.store.id;
+      rememberServingStoreId(storeId);
+      if (announcedStoreId.current !== storeId) {
+        announcedStoreId.current = storeId;
+        router.refresh();
+      }
       const [estimate, fee] = await Promise.all([
         deliveryService.getEstimate({
           storeId,
@@ -159,7 +170,7 @@ export function DeliveryProvider({ children }: { children: ReactNode }) {
         freeDeliveryApplied: orderSubtotal >= freeDeliveryThreshold,
       }));
     }
-  }, [lat, lng, cartItemCount, orderSubtotal, freeDeliveryThreshold, fallbackDeliveryFee]);
+  }, [lat, lng, cartItemCount, orderSubtotal, freeDeliveryThreshold, fallbackDeliveryFee, router]);
 
   useEffect(() => {
     void refresh();
